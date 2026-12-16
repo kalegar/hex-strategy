@@ -1,0 +1,119 @@
+class_name GameState
+extends RefCounted
+## Everything about a game in progress. Changed only by applying commands, apart
+## from initial setup.
+
+var turn: int = 1
+var players: Dictionary[int, PlayerState] = {}
+var entities: Dictionary[int, SimEntity] = {}
+## The only source of randomness in the simulation.
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+## IDs are shared by players and entities and never reused. 0 means "none".
+var _next_id: int = 1
+
+
+func _init(rng_seed: int = 0) -> void:
+	rng.seed = rng_seed
+
+
+func add_player(player_name: String) -> PlayerState:
+	var player: PlayerState = PlayerState.new(_take_id(), player_name)
+	players[player.id] = player
+	return player
+
+
+## Gives the entity an ID and stores it.
+func add_entity(entity: SimEntity) -> SimEntity:
+	assert(entity.id == 0, "Entity was already added")
+	entity.id = _take_id()
+	entities[entity.id] = entity
+	return entity
+
+
+## The entity with this ID, or null.
+func get_entity(id: int) -> SimEntity:
+	return entities.get(id)
+
+
+func remove_entity(id: int) -> void:
+	entities.erase(id)
+
+
+func to_dict() -> Dictionary:
+	var player_list: Array[Dictionary] = []
+	var player_ids: Array[int] = players.keys()
+	player_ids.sort()
+	for id: int in player_ids:
+		player_list.append(players[id].to_dict())
+	var entity_list: Array[Dictionary] = []
+	var entity_ids: Array[int] = entities.keys()
+	entity_ids.sort()
+	for id: int in entity_ids:
+		entity_list.append(entities[id].to_dict())
+	return {
+		"turn": turn,
+		"next_id": _next_id,
+		# Strings, because these use all 64 bits and JSON numbers cannot.
+		"rng_seed": str(rng.seed),
+		"rng_state": str(rng.state),
+		"players": player_list,
+		"entities": entity_list,
+	}
+
+
+## The decoded state, or null if the input is malformed.
+static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
+	if typeof(input) != TYPE_DICTIONARY:
+		return null
+	var dictionary: Dictionary = input
+	var turn_number: Variant = PlainData.read_int(dictionary, "turn")
+	var next_id: Variant = PlainData.read_int(dictionary, "next_id")
+	var seed_text: Variant = PlainData.read_string(dictionary, "rng_seed")
+	var state_text: Variant = PlainData.read_string(dictionary, "rng_state")
+	var player_list: Variant = PlainData.read_array(dictionary, "players")
+	var entity_list: Variant = PlainData.read_array(dictionary, "entities")
+	if turn_number == null or next_id == null or seed_text == null or state_text == null \
+			or player_list == null or entity_list == null:
+		return null
+	var seed_string: String = seed_text
+	var state_string: String = state_text
+	if not seed_string.is_valid_int() or not state_string.is_valid_int():
+		return null
+
+	var state: GameState = GameState.new()
+	state.turn = turn_number
+	state._next_id = next_id
+	# Setting the seed resets the generator's state, so the seed goes first.
+	state.rng.seed = seed_string.to_int()
+	state.rng.state = state_string.to_int()
+
+	var used_ids: Dictionary[int, bool] = {}
+	var player_inputs: Array = player_list
+	for player_input: Variant in player_inputs:
+		var player: PlayerState = PlayerState.from_dict(player_input)
+		if player == null or not state._claim_id(player.id, used_ids):
+			return null
+		state.players[player.id] = player
+	var entity_inputs: Array = entity_list
+	for entity_input: Variant in entity_inputs:
+		var entity: SimEntity = SimEntity.from_dict(entity_input, entity_types)
+		if entity == null or not state._claim_id(entity.id, used_ids):
+			return null
+		if entity.owner_id != 0 and not state.players.has(entity.owner_id):
+			return null
+		state.entities[entity.id] = entity
+	return state
+
+
+func _take_id() -> int:
+	var id: int = _next_id
+	_next_id += 1
+	return id
+
+
+func _claim_id(id: int, used_ids: Dictionary[int, bool]) -> bool:
+	if id <= 0 or id >= _next_id or used_ids.has(id):
+		return false
+	used_ids[id] = true
+	return true
