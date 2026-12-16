@@ -1,0 +1,33 @@
+class_name EndTurnCommand
+extends Command
+## A player is done for this turn. The turn advances once everyone is.
+
+
+static func create(player: int) -> EndTurnCommand:
+	var command: EndTurnCommand = EndTurnCommand.new()
+	command.player_id = player
+	return command
+
+
+func type_name() -> String:
+	return "end_turn"
+
+
+## Whether the player may act at all is checked for every command by Simulation.
+func validate(_state: GameState, _rules: Ruleset) -> String:
+	return ""
+
+
+func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
+	state.turns.finish(player_id)
+	var events: Array[GameEvent] = [GameEvent.new("turn_ended", {"player_id": player_id})]
+	var everyone_done: bool = state.living_player_ids().all(state.turns.has_finished)
+	if everyone_done:
+		state.turn += 1
+		state.turns.start(state.diplomacy.groups(state.living_player_ids()))
+		for entity: SimEntity in state.entities.values():
+			var unit: Unit = entity as Unit
+			if unit != null:
+				unit.moves_left = rules.units[unit.type_id].movement
+		events.append(GameEvent.new("turn_started", {"turn": state.turn}))
+	return events

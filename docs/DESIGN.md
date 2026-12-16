@@ -48,8 +48,8 @@ A **turn** ends when every living player has finished it.
 - **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
 - **War chains:** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
 - **Declaring war:** takes effect at once, and attacks are allowed immediately.
-- **Rest of the declaring turn (proposed):** actions stay live, first come first served. Alternating order starts with the next turn.
-- **Order within a war:** rotates each turn so nobody always moves first.
+- **Rest of the declaring turn:** actions stay live, first come first served. Alternating order starts with the next turn.
+- **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
 

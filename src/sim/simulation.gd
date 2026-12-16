@@ -22,6 +22,11 @@ func _init(game_state: GameState, command_types: TypeRegistry, rules: Ruleset) -
 func submit(command: Command) -> CommandResult:
 	if not state.players.has(command.player_id):
 		return CommandResult.new("Unknown player")
+	if state.turns.has_finished(command.player_id):
+		return CommandResult.new("You have ended your turn")
+	var ahead: int = state.turns.waiting_for(command.player_id)
+	if ahead != 0:
+		return CommandResult.new("Waiting for %s to finish" % state.players[ahead].name)
 	var error: String = command.validate(state, _rules)
 	if not error.is_empty():
 		return CommandResult.new(error)

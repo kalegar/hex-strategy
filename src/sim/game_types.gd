@@ -5,6 +5,8 @@ class_name GameTypes
 static func commands() -> TypeRegistry:
 	var types: TypeRegistry = TypeRegistry.new()
 	types.register(MoveUnitCommand)
+	types.register(EndTurnCommand)
+	types.register(DeclareWarCommand)
 	return types
 
 

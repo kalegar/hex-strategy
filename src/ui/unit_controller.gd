@@ -3,6 +3,8 @@ extends RefCounted
 ## Turns clicks on the map into unit selection and move commands.
 
 var selected_id: int = 0
+## The player at the screen. Only their units can be selected.
+var player_id: int = 0
 
 var _session: GameSession
 var _rules: Ruleset
@@ -21,7 +23,11 @@ func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
 
 
 ## Takes a new view of the game, after something has changed.
-func show_state(state: GameState) -> void:
+## A change of player clears the selection.
+func show_state(state: GameState, viewer_id: int) -> void:
+	if viewer_id != player_id:
+		player_id = viewer_id
+		selected_id = 0
 	_state = state
 	_map_view.units.show_units(state, _rules, _map_view.layout)
 	_select(selected_id)
@@ -32,7 +38,9 @@ func click(hex: Variant) -> void:
 	var here: Array[Unit] = []
 	if hex != null:
 		var coordinates: Vector2i = hex
-		here = _state.units_at(coordinates)
+		for unit: Unit in _state.units_at(coordinates):
+			if unit.owner_id == player_id:
+				here.append(unit)
 	if here.is_empty():
 		_select(0)
 		return
@@ -52,8 +60,7 @@ func order(hex: Vector2i) -> void:
 	if _search == null or not _search.destinations.has(hex):
 		return
 	var unit: Unit = _state.get_entity(selected_id) as Unit
-	# Until the hand-over screen (#15), either player's units can be moved.
-	_session.submit(MoveUnitCommand.create(unit.owner_id, unit.id, hex))
+	_session.submit(MoveUnitCommand.create(player_id, unit.id, hex))
 
 
 func _select(unit_id: int) -> void:

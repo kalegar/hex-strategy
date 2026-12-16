@@ -2,9 +2,9 @@ class_name Movement
 ## Where a unit can move this turn.
 ##
 ## A unit with any movement left can enter an adjacent tile, even one that costs
-## more than it has left, which then uses up the rest. It can pass through its
-## owner's units but not end on one of the same class. It cannot enter a hex with
-## another player's unit.
+## more than it has left, which then uses up the rest. It can pass through any
+## unit not at war with its owner, but cannot end on another player's unit, nor on
+## one of its own of the same class.
 
 
 class Search:
@@ -65,7 +65,7 @@ static func _can_enter(state: GameState, rules: Ruleset, unit: Unit, hex: Vector
 	if tile == null or not rules.terrain.is_passable(tile):
 		return false
 	for other: Unit in state.units_at(hex):
-		if other.owner_id != unit.owner_id:
+		if state.diplomacy.at_war(unit.owner_id, other.owner_id):
 			return false
 	return true
 
@@ -73,6 +73,6 @@ static func _can_enter(state: GameState, rules: Ruleset, unit: Unit, hex: Vector
 static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> bool:
 	var unit_class: UnitType.UnitClass = rules.units[unit.type_id].unit_class
 	for other: Unit in state.units_at(hex):
-		if rules.units[other.type_id].unit_class == unit_class:
+		if other.owner_id != unit.owner_id or rules.units[other.type_id].unit_class == unit_class:
 			return false
 	return true

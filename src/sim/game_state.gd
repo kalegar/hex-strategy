@@ -4,6 +4,8 @@ extends RefCounted
 ## from initial setup.
 
 var turn: int = 1
+var turns: TurnState = TurnState.new()
+var diplomacy: Diplomacy = Diplomacy.new()
 var map: GameMap = GameMap.new()
 var players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, SimEntity] = {}
@@ -30,6 +32,14 @@ func add_entity(entity: SimEntity) -> SimEntity:
 	entity.id = _take_id()
 	entities[entity.id] = entity
 	return entity
+
+
+## The players still in the game, in ID order.
+func living_player_ids() -> Array[int]:
+	# Elimination arrives with #13; until then every player is living.
+	var ids: Array[int] = players.keys()
+	ids.sort()
+	return ids
 
 
 ## The units on a hex.
@@ -64,6 +74,8 @@ func to_dict() -> Dictionary:
 		entity_list.append(entities[id].to_dict())
 	return {
 		"turn": turn,
+		"turns": turns.to_dict(),
+		"wars": diplomacy.to_data(),
 		"next_id": _next_id,
 		# Strings, because these use all 64 bits and JSON numbers cannot.
 		"rng_seed": str(rng.seed),
@@ -109,6 +121,10 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 		if player == null or not state._claim_id(player.id, used_ids):
 			return null
 		state.players[player.id] = player
+	state.turns = TurnState.from_dict(dictionary.get("turns"), state.players)
+	state.diplomacy = Diplomacy.from_data(dictionary.get("wars"), state.players)
+	if state.turns == null or state.diplomacy == null:
+		return null
 	var entity_inputs: Array = entity_list
 	for entity_input: Variant in entity_inputs:
 		var entity: SimEntity = SimEntity.from_dict(entity_input, entity_types)
