@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://src/view/map_camera.gd" id="3"]
 [ext_resource type="Script" path="res://src/ui/tile_panel.gd" id="4"]
 [ext_resource type="Script" path="res://src/ui/turn_bar.gd" id="5"]
+[ext_resource type="Script" path="res://src/ui/city_panel.gd" id="6"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -52,6 +53,27 @@ offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("5")
+
+[node name="CityPanel" type="PanelContainer" parent="Hud"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -292.0
+offset_top = 40.0
+offset_right = -12.0
+grow_horizontal = 0
+script = ExtResource("6")
+
+[node name="Margin" type="MarginContainer" parent="Hud/CityPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="Label" type="Label" parent="Hud/CityPanel/Margin"]
+layout_mode = 2
 
 [node name="Help" type="Label" parent="Hud"]
 offset_left = 12.0

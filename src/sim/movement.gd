@@ -99,8 +99,11 @@ static func follow(
 	return walked
 
 
-## Whether the hex holds a unit of a player at war with this one's owner.
+## Whether the hex holds a unit or city of a player at war with this one's owner.
 static func _is_hostile(state: GameState, unit: Unit, hex: Vector2i) -> bool:
+	var city: City = state.city_at(hex)
+	if city != null and state.diplomacy.at_war(unit.owner_id, city.owner_id):
+		return true
 	for other: Unit in state.units_at(hex):
 		if state.diplomacy.at_war(unit.owner_id, other.owner_id):
 			return true
@@ -108,6 +111,9 @@ static func _is_hostile(state: GameState, unit: Unit, hex: Vector2i) -> bool:
 
 
 static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> bool:
+	var city: City = state.city_at(hex)
+	if city != null and city.owner_id != unit.owner_id:
+		return false
 	var unit_class: UnitType.UnitClass = rules.units[unit.type_id].unit_class
 	for other: Unit in state.units_at(hex):
 		if other.owner_id != unit.owner_id or rules.units[other.type_id].unit_class == unit_class:

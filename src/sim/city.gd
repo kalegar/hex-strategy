@@ -1,0 +1,69 @@
+class_name City
+extends SimEntity
+## A city. The owner sees all of it; other players only what public_copy keeps.
+
+var name: String
+var position: Vector2i
+var population: int = 1
+var food_stored: int = 0
+## Grows each turn; at the cost of the next tile, the borders expand.
+var border_progress: int = 0
+## Tiles the owner has chosen to work, oldest first. Never more than population.
+var locked: Array[Vector2i] = []
+## Tiles being worked, not counting the center, which is always worked.
+var worked: Array[Vector2i] = []
+
+
+func type_name() -> String:
+	return "city"
+
+
+## What another player may know about this city.
+func public_copy() -> City:
+	var copy: City = City.new()
+	copy.id = id
+	copy.owner_id = owner_id
+	copy.name = name
+	copy.position = position
+	copy.population = population
+	return copy
+
+
+func write_data(data: Dictionary) -> void:
+	data["name"] = name
+	data["position"] = PlainData.hex_to_data(position)
+	data["population"] = population
+	data["food_stored"] = food_stored
+	data["border_progress"] = border_progress
+	data["locked"] = locked.map(PlainData.hex_to_data)
+	data["worked"] = worked.map(PlainData.hex_to_data)
+
+
+func read_data(data: Dictionary) -> bool:
+	var city_name: Variant = PlainData.read_string(data, "name")
+	var hex: Variant = PlainData.read_hex(data, "position")
+	var size: Variant = PlainData.read_int(data, "population")
+	var food: Variant = PlainData.read_int(data, "food_stored")
+	var progress: Variant = PlainData.read_int(data, "border_progress")
+	if city_name == null or hex == null or size == null or food == null or progress == null:
+		return false
+	name = city_name
+	position = hex
+	population = size
+	food_stored = food
+	border_progress = progress
+	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
+
+
+static func _read_hexes(data: Dictionary, key: String, into: Array[Vector2i]) -> bool:
+	var list: Variant = PlainData.read_array(data, key)
+	if list == null:
+		return false
+	var inputs: Array = list
+	for input: Variant in inputs:
+		var hex: Variant = PlainData.read_hex({"hex": input}, "hex")
+		if hex == null:
+			return false
+		var coordinates: Vector2i = hex
+		into.append(coordinates)
+	return true

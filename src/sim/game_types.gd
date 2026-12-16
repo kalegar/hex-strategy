@@ -7,10 +7,13 @@ static func commands() -> TypeRegistry:
 	types.register(MoveUnitCommand)
 	types.register(EndTurnCommand)
 	types.register(DeclareWarCommand)
+	types.register(FoundCityCommand)
+	types.register(ToggleWorkedTileCommand)
 	return types
 
 
 static func entities() -> TypeRegistry:
 	var types: TypeRegistry = TypeRegistry.new()
 	types.register(Unit)
+	types.register(City)
 	return types

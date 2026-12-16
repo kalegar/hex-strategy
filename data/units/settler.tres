@@ -14,3 +14,4 @@ strength = 0
 ranged_strength = 0
 attack_range = 0
 sight = 2
+founds_cities = true

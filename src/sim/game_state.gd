@@ -8,6 +8,9 @@ var turns: TurnState = TurnState.new()
 var diplomacy: Diplomacy = Diplomacy.new()
 ## Per player, every hex they have ever seen.
 var explored: Dictionary[int, Dictionary] = {}
+## Claimed hexes, each as (owning player, city). The city is 0 in a view that does
+## not include it.
+var territory: Dictionary[Vector2i, Vector2i] = {}
 var map: GameMap = GameMap.new()
 var players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, SimEntity] = {}
@@ -42,6 +45,49 @@ func living_player_ids() -> Array[int]:
 	var ids: Array[int] = players.keys()
 	ids.sort()
 	return ids
+
+
+## Every city, in the order founded.
+func cities() -> Array[City]:
+	var result: Array[City] = []
+	var ids: Array[int] = entities.keys()
+	ids.sort()
+	for id: int in ids:
+		var city: City = entities[id] as City
+		if city != null:
+			result.append(city)
+	return result
+
+
+## The city on a hex, or null.
+func city_at(hex: Vector2i) -> City:
+	for city: City in cities():
+		if city.position == hex:
+			return city
+	return null
+
+
+func claim(hex: Vector2i, player_id: int, city_id: int) -> void:
+	territory[hex] = Vector2i(player_id, city_id)
+
+
+## The player who owns a hex, or 0.
+func owner_of(hex: Vector2i) -> int:
+	return territory.get(hex, Vector2i.ZERO).x
+
+
+## The city a hex belongs to, or 0.
+func city_of(hex: Vector2i) -> int:
+	return territory.get(hex, Vector2i.ZERO).y
+
+
+func tiles_of_city(city_id: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in territory:
+		if territory[hex].y == city_id:
+			result.append(hex)
+	result.sort()
+	return result
 
 
 ## The units on a hex.
@@ -79,6 +125,7 @@ func to_dict() -> Dictionary:
 		"turns": turns.to_dict(),
 		"wars": diplomacy.to_data(),
 		"explored": _explored_data(),
+		"territory": _territory_data(),
 		"next_id": _next_id,
 		# Strings, because these use all 64 bits and JSON numbers cannot.
 		"rng_seed": str(rng.seed),
@@ -128,7 +175,8 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 	state.diplomacy = Diplomacy.from_data(dictionary.get("wars"), state.players)
 	if state.turns == null or state.diplomacy == null:
 		return null
-	if not state._read_explored(dictionary.get("explored")):
+	if not state._read_explored(dictionary.get("explored")) \
+			or not state._read_territory(dictionary.get("territory")):
 		return null
 	var entity_inputs: Array = entity_list
 	for entity_input: Variant in entity_inputs:
@@ -174,6 +222,37 @@ func _read_explored(input: Variant) -> bool:
 			hexes[coordinates] = true
 		var player_id: int = id
 		explored[player_id] = hexes
+	return true
+
+
+func _territory_data() -> Array[Array]:
+	var hexes: Array[Vector2i] = territory.keys()
+	hexes.sort()
+	var result: Array[Array] = []
+	for hex: Vector2i in hexes:
+		result.append([hex.x, hex.y, territory[hex].x, territory[hex].y])
+	return result
+
+
+func _read_territory(input: Variant) -> bool:
+	if typeof(input) != TYPE_ARRAY:
+		return false
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_ARRAY:
+			return false
+		var entry: Array = entry_input
+		if entry.size() != 4:
+			return false
+		var hex: Variant = PlainData.read_hex({"v": entry.slice(0, 2)}, "v")
+		var holder: Variant = PlainData.read_hex({"v": entry.slice(2, 4)}, "v")
+		if hex == null or holder == null:
+			return false
+		var coordinates: Vector2i = hex
+		var owner_and_city: Vector2i = holder
+		if not players.has(owner_and_city.x):
+			return false
+		territory[coordinates] = owner_and_city
 	return true
 
 
