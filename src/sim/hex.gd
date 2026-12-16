@@ -1,0 +1,96 @@
+class_name Hex
+## Hex grid math for pointy-top hexes in axial coordinates.
+##
+## A hex is a Vector2i holding (q, r): q increases to the east, r to the south-east.
+## The third cube coordinate is implied: s = -q - r.
+##
+## All neighbour and distance logic belongs here, so that east-west map wrapping
+## can be added in one place. Do not do hex arithmetic elsewhere.
+
+## Offsets to the six neighbours, counter-clockwise on screen starting from east.
+const DIRECTIONS: Array[Vector2i] = [
+	Vector2i(1, 0),  # east
+	Vector2i(1, -1),  # north-east
+	Vector2i(0, -1),  # north-west
+	Vector2i(-1, 0),  # west
+	Vector2i(-1, 1),  # south-west
+	Vector2i(0, 1),  # south-east
+]
+
+## Pushes line samples off hex edges, so ties always break the same way.
+const _NUDGE_Q: float = 1e-6
+const _NUDGE_R: float = 2e-6
+
+
+## The adjacent hex in DIRECTIONS[direction].
+static func neighbor(hex: Vector2i, direction: int) -> Vector2i:
+	return hex + DIRECTIONS[direction]
+
+
+static func neighbors(hex: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for offset: Vector2i in DIRECTIONS:
+		result.append(hex + offset)
+	return result
+
+
+## Number of steps between two hexes, ignoring terrain.
+@warning_ignore("integer_division")  # The sum is always even.
+static func distance(a: Vector2i, b: Vector2i) -> int:
+	var d: Vector2i = a - b
+	return (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2
+
+
+## Hexes exactly `radius` steps from `center`. Empty if the radius is negative.
+static func ring(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if radius < 0:
+		return result
+	if radius == 0:
+		result.append(center)
+		return result
+	var hex: Vector2i = center + DIRECTIONS[4] * radius
+	for direction: int in DIRECTIONS.size():
+		for step: int in radius:
+			result.append(hex)
+			hex = neighbor(hex, direction)
+	return result
+
+
+## Hexes within `radius` steps of `center`, including the center.
+static func hexes_in_range(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for q: int in range(-radius, radius + 1):
+		for r: int in range(maxi(-radius, -q - radius), mini(radius, -q + radius) + 1):
+			result.append(center + Vector2i(q, r))
+	return result
+
+
+## Hexes on the straight line from `a` to `b`, including both ends.
+static func line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var steps: int = distance(a, b)
+	for i: int in steps + 1:
+		var t: float = 0.0 if steps == 0 else float(i) / steps
+		result.append(from_fractional(
+			lerpf(a.x, b.x, t) + _NUDGE_Q,
+			lerpf(a.y, b.y, t) + _NUDGE_R
+		))
+	return result
+
+
+## The hex containing the fractional axial position (q, r).
+static func from_fractional(q: float, r: float) -> Vector2i:
+	var s: float = -q - r
+	var rounded_q: float = roundf(q)
+	var rounded_r: float = roundf(r)
+	var rounded_s: float = roundf(s)
+	var error_q: float = absf(rounded_q - q)
+	var error_r: float = absf(rounded_r - r)
+	var error_s: float = absf(rounded_s - s)
+	# Rounding each axis alone can break q + r + s = 0; recompute the worst one.
+	if error_q > error_r and error_q > error_s:
+		rounded_q = -rounded_r - rounded_s
+	elif error_r > error_s:
+		rounded_r = -rounded_q - rounded_s
+	return Vector2i(int(rounded_q), int(rounded_r))
