@@ -66,15 +66,16 @@ static func hexes_in_range(center: Vector2i, radius: int) -> Array[Vector2i]:
 	return result
 
 
-## Hexes on the straight line from `a` to `b`, including both ends.
-static func line(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+## Hexes on the straight line from `a` to `b`, including both ends. Where the line
+## runs along the edge between two hexes, `side` (1 or -1) picks one of them.
+static func line(a: Vector2i, b: Vector2i, side: float = 1.0) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	var steps: int = distance(a, b)
 	for i: int in steps + 1:
 		var t: float = 0.0 if steps == 0 else float(i) / steps
 		result.append(from_fractional(
-			lerpf(a.x, b.x, t) + _NUDGE_Q,
-			lerpf(a.y, b.y, t) + _NUDGE_R
+			lerpf(a.x, b.x, t) + _NUDGE_Q * side,
+			lerpf(a.y, b.y, t) + _NUDGE_R * side
 		))
 	return result
 

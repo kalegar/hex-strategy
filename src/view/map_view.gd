@@ -21,6 +21,10 @@ const TERRAIN_COLORS: Dictionary[String, Color] = {
 	"mountain": Color("7d7a76"),
 }
 const UNKNOWN_COLOR: Color = Color.MAGENTA
+## Tiles never seen have no terrain ID.
+const UNEXPLORED_COLOR: Color = Color("1c1c22")
+## How much explored tiles out of sight are darkened.
+const FOG_SHADE: float = 0.45
 const OUTLINE_COLOR: Color = Color(0.0, 0.0, 0.0, 0.25)
 const HOVER_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const SELECTION_COLOR: Color = Color("ffd84a")
@@ -37,6 +41,8 @@ var selected: Variant = null
 var units: UnitLayer = UnitLayer.new()
 
 var _map: GameMap = GameMap.new()
+## The hexes in sight now. Everything is shown in full while this is empty.
+var _visible: Dictionary[Vector2i, bool] = {}
 ## Drawn separately so that moving the mouse does not redraw the whole map.
 var _highlights: Node2D = Node2D.new()
 var _reachable: Array[Vector2i] = []
@@ -97,6 +103,14 @@ func show_map(map: GameMap) -> void:
 	queue_redraw()
 
 
+## Redraws a newer view of the same map, keeping the selection. `visible_now`
+## holds the hexes in sight; other explored tiles are dimmed.
+func update_map(map: GameMap, visible_now: Dictionary[Vector2i, bool]) -> void:
+	_map = map
+	_visible = visible_now
+	queue_redraw()
+
+
 ## The hex on the map at a global position, or null.
 func hex_at(global_point: Vector2) -> Variant:
 	var hex: Vector2i = layout.pixel_to_hex(to_local(global_point))
@@ -135,7 +149,10 @@ func _draw() -> void:
 	for hex: Vector2i in _map.tiles:
 		var tile: Tile = _map.tiles[hex]
 		var points: PackedVector2Array = layout.corners(hex)
-		draw_colored_polygon(points, TERRAIN_COLORS.get(tile.terrain_id, UNKNOWN_COLOR))
+		var color: Color = UNEXPLORED_COLOR
+		if not tile.terrain_id.is_empty():
+			color = TERRAIN_COLORS.get(tile.terrain_id, UNKNOWN_COLOR)
+		draw_colored_polygon(points, color)
 		points.append(points[0])
 		draw_polyline(points, OUTLINE_COLOR, 1.5, true)
 		var center: Vector2 = layout.hex_to_pixel(hex)
@@ -148,6 +165,8 @@ func _draw() -> void:
 		elif tile.feature_id == "forest":
 			for offset: Vector2 in [Vector2(-0.3, 0.1), Vector2(0.3, 0.1), Vector2(0.0, -0.2)]:
 				_draw_peak(center + offset * HEX_SIZE, HEX_SIZE * 0.25, Color("2f5a2a"))
+		if not _visible.is_empty() and not _visible.has(hex) and not tile.terrain_id.is_empty():
+			draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
 
 
 func _draw_peak(center: Vector2, radius: float, color: Color) -> void:

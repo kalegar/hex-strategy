@@ -59,6 +59,7 @@ A **turn** ends when every living player has finished it.
 - A unit can move through another player's units unless the two players are at war.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
+- Scouts move farther than they can see.
 - Workers and tile improvements: after the MVP.
 
 ### 4.4 Combat
@@ -78,6 +79,10 @@ A **turn** ends when every living player has finished it.
 ### 4.6 Visibility
 
 Each player has unexplored, explored and visible tiles. The authority decides what each player may know.
+
+Units see in a straight line. Mountains, hills and forests can be seen but not seen past.
+
+A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
 
 ## 5. Victory
 

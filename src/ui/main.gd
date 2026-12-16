@@ -51,7 +51,10 @@ func _declare_war(target_id: int) -> void:
 func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	if player_id != _viewer_id:
 		return
-	_error.text = ""
+	var blocked: bool = events.any(
+		func(event: GameEvent) -> bool: return event.data.get("blocked", false)
+	)
+	_error.text = "The unit stopped short" if blocked else ""
 	_view = _session.get_view(_viewer_id)
 	# A new turn starts again from the first player. The hand-over screen comes with #15.
 	var new_turn: bool = events.any(
@@ -71,6 +74,7 @@ func _on_command_rejected(_player_id: int, reason: String) -> void:
 
 
 func _show_view() -> void:
+	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
 	_units.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _viewer_id)
 	_update_tile_panel()

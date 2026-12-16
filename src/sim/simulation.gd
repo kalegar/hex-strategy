@@ -9,13 +9,14 @@ var state: GameState
 var command_log: Array[Dictionary] = []
 
 var _command_types: TypeRegistry
-var _rules: Ruleset
+var rules: Ruleset
 
 
-func _init(game_state: GameState, command_types: TypeRegistry, rules: Ruleset) -> void:
+func _init(game_state: GameState, command_types: TypeRegistry, game_rules: Ruleset) -> void:
 	state = game_state
 	_command_types = command_types
-	_rules = rules
+	rules = game_rules
+	_reveal_all()
 
 
 ## Validates the command and, if it is allowed, applies it.
@@ -27,12 +28,14 @@ func submit(command: Command) -> CommandResult:
 	var ahead: int = state.turns.waiting_for(command.player_id)
 	if ahead != 0:
 		return CommandResult.new("Waiting for %s to finish" % state.players[ahead].name)
-	var error: String = command.validate(state, _rules)
+	var error: String = command.validate(state, rules)
 	if not error.is_empty():
 		return CommandResult.new(error)
 	# Recorded before applying, in case apply changes the command's own fields.
 	command_log.append(command.to_dict())
-	return CommandResult.new("", command.apply(state, _rules))
+	var events: Array[GameEvent] = command.apply(state, rules)
+	_reveal_all()
+	return CommandResult.new("", events)
 
 
 ## Decodes and submits a command received as plain data.
@@ -41,3 +44,8 @@ func submit_data(input: Variant) -> CommandResult:
 	if command == null:
 		return CommandResult.new("Malformed or unknown command")
 	return submit(command)
+
+
+func _reveal_all() -> void:
+	for player_id: int in state.players:
+		Visibility.reveal(state, rules, player_id)

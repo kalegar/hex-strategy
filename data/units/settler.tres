@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "settler"
 name = "Settler"
+symbol = "S"
 unit_class = 1
 movement = 2
 health = 100

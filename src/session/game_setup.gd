@@ -2,7 +2,7 @@ class_name GameSetup
 ## Creates new games. The UI gets a GameSession from here and uses only that.
 
 ## Each player begins with these, on or next to their start position.
-const STARTING_UNITS: Array[String] = ["settler", "warrior", "archer"]
+const STARTING_UNITS: Array[String] = ["settler", "warrior", "archer", "scout"]
 
 
 class Result:

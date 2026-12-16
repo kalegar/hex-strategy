@@ -12,3 +12,5 @@ extends Resource
 ## Percentage added to a defender's strength.
 @export var defence: int
 @export var passable: bool = true
+## Hides whatever is behind it.
+@export var blocks_sight: bool = false

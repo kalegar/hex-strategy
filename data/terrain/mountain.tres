@@ -11,3 +11,4 @@ production = 0
 gold = 0
 movement_cost = 1
 passable = false
+blocks_sight = true
