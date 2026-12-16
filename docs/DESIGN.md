@@ -56,6 +56,7 @@ A **turn** ends when every living player has finished it.
 ### 4.3 Units
 
 - Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
+- A unit can move through another player's units unless the two players are at war.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
 - Workers and tile improvements: after the MVP.

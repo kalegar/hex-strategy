@@ -1,14 +1,24 @@
 class_name TilePanel
 extends PanelContainer
-## Describes one tile.
+## Describes one tile and the units on it.
 
 @onready var _label: Label = $Margin/Label
 
 
-func show_tile(tile: Tile, catalog: TerrainCatalog) -> void:
+## Hides the panel if the hex is null or off the map.
+func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
+	var tile: Tile = null
+	if hex != null:
+		var coordinates: Vector2i = hex
+		tile = state.map.get_tile(coordinates)
 	visible = tile != null
-	if tile != null:
-		_label.text = describe(tile, catalog)
+	if tile == null:
+		return
+	var lines: PackedStringArray = [describe(tile, rules.terrain)]
+	var position_hex: Vector2i = hex
+	for unit: Unit in state.units_at(position_hex):
+		lines.append(describe_unit(unit, state, rules))
+	_label.text = "\n\n".join(lines)
 
 
 static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
@@ -23,4 +33,12 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 		]
 	return "%s\nFood %d\nProduction %d\nGold %d\n%s" % [
 		title, yields.food, yields.production, yields.gold, movement
+	]
+
+
+static func describe_unit(unit: Unit, state: GameState, rules: Ruleset) -> String:
+	var unit_type: UnitType = rules.units[unit.type_id]
+	return "%s (%s)\nMoves %d/%d\nHealth %d/%d" % [
+		unit_type.name, state.players[unit.owner_id].name,
+		unit.moves_left, unit_type.movement, unit.health, unit_type.health
 	]

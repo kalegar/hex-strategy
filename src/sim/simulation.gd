@@ -9,23 +9,25 @@ var state: GameState
 var command_log: Array[Dictionary] = []
 
 var _command_types: TypeRegistry
+var _rules: Ruleset
 
 
-func _init(game_state: GameState, command_types: TypeRegistry) -> void:
+func _init(game_state: GameState, command_types: TypeRegistry, rules: Ruleset) -> void:
 	state = game_state
 	_command_types = command_types
+	_rules = rules
 
 
 ## Validates the command and, if it is allowed, applies it.
 func submit(command: Command) -> CommandResult:
 	if not state.players.has(command.player_id):
 		return CommandResult.new("Unknown player")
-	var error: String = command.validate(state)
+	var error: String = command.validate(state, _rules)
 	if not error.is_empty():
 		return CommandResult.new(error)
 	# Recorded before applying, in case apply changes the command's own fields.
 	command_log.append(command.to_dict())
-	return CommandResult.new("", command.apply(state))
+	return CommandResult.new("", command.apply(state, _rules))
 
 
 ## Decodes and submits a command received as plain data.

@@ -10,11 +10,11 @@ func type_name() -> String:
 	return "test_roll"
 
 
-func validate(_state: GameState) -> String:
+func validate(_state: GameState, _rules: Ruleset) -> String:
 	return "" if sides >= 2 else "Too few sides"
 
 
-func apply(state: GameState) -> Array[GameEvent]:
+func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	var token: Token = Token.new()
 	token.owner_id = player_id
 	token.value = state.rng.randi_range(1, sides)

@@ -1,0 +1,19 @@
+class_name UnitType
+extends Resource
+## Definition of a unit, stored in data/units/<id>.tres.
+
+## A hex holds at most one unit of each class.
+enum UnitClass { MILITARY, CIVILIAN }
+
+@export var id: String
+@export var name: String
+@export var unit_class: UnitClass = UnitClass.MILITARY
+## Movement points per turn.
+@export var movement: int = 2
+@export var health: int = 100
+## Melee strength, also used when defending.
+@export var strength: int
+## 0 for units that cannot attack at range.
+@export var ranged_strength: int
+@export var attack_range: int
+@export var sight: int = 2

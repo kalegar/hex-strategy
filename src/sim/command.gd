@@ -16,12 +16,12 @@ var player_id: int = 0
 
 ## Why the command is not allowed, or an empty string if it is.
 ## Must not change the state or draw random numbers.
-@abstract func validate(state: GameState) -> String
+@abstract func validate(state: GameState, rules: Ruleset) -> String
 
 
 ## Changes the state and reports what happened. Only called after validate passes.
 ## All randomness must come from state.rng.
-@abstract func apply(state: GameState) -> Array[GameEvent]
+@abstract func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]
 
 
 ## Adds this command's fields to data, as plain data.
