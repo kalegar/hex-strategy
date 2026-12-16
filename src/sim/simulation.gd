@@ -1,0 +1,36 @@
+class_name Simulation
+extends RefCounted
+## Applies commands to a game state, in the order received, and records them.
+##
+## The same starting state and the same log always give the same result.
+
+var state: GameState
+## Every command applied so far, as plain data.
+var command_log: Array[Dictionary] = []
+
+var _command_types: TypeRegistry
+
+
+func _init(game_state: GameState, command_types: TypeRegistry) -> void:
+	state = game_state
+	_command_types = command_types
+
+
+## Validates the command and, if it is allowed, applies it.
+func submit(command: Command) -> CommandResult:
+	if not state.players.has(command.player_id):
+		return CommandResult.new("Unknown player")
+	var error: String = command.validate(state)
+	if not error.is_empty():
+		return CommandResult.new(error)
+	# Recorded before applying, in case apply changes the command's own fields.
+	command_log.append(command.to_dict())
+	return CommandResult.new("", command.apply(state))
+
+
+## Decodes and submits a command received as plain data.
+func submit_data(input: Variant) -> CommandResult:
+	var command: Command = Command.from_dict(input, _command_types)
+	if command == null:
+		return CommandResult.new("Malformed or unknown command")
+	return submit(command)
