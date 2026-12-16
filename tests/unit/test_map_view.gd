@@ -92,6 +92,25 @@ func test_main_scene_shows_the_map_and_selected_tile() -> void:
 	assert_true(panel.visible)
 
 
+func test_every_turn_starts_with_the_first_player() -> void:
+	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var bar: TurnBar = main.get_node("Hud/TurnBar")
+	var title: Label = bar.get_child(0)
+	var seen: Array[String] = [title.text]
+	# Two turns at peace, then war is declared and two more follow.
+	for i: int in 7:
+		if i == 4:
+			bar.declare_war_pressed.emit(main.get("_view").living_player_ids()[1])
+		bar.end_turn_pressed.emit()
+		seen.append(title.text)
+	assert_eq(seen, [
+		"Turn 1: Player 1", "Turn 1: Player 2",
+		"Turn 2: Player 1", "Turn 2: Player 2",
+		"Turn 3: Player 1", "Turn 3: Player 2",
+		"Turn 4: Player 1", "Turn 4: Player 2",
+	] as Array[String])
+
+
 func _map_view() -> MapView:
 	var view: MapView = add_child_autofree(MapView.new())
 	view.show_map(MapLoader.load_file(MAP_PATH, _catalog).map)

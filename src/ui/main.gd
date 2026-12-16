@@ -6,12 +6,14 @@ const MAP_PATH: String = "res://maps/twin_shores.json"
 var _session: GameSession
 var _rules: Ruleset
 var _view: GameState
+## The local player at the screen.
 var _viewer_id: int
 var _units: UnitController
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
 @onready var _tile_panel: TilePanel = $Hud/TilePanel
+@onready var _turn_bar: TurnBar = $Hud/TurnBar
 @onready var _error: Label = $Hud/Error
 
 
@@ -24,7 +26,6 @@ func _ready() -> void:
 		push_error(_error.text)
 		return
 	_session = game.session
-	# Hotseat will switch between players' views in the hand-over screen (#15).
 	_viewer_id = _session.local_player_ids()[0]
 	_view = _session.get_view(_viewer_id)
 	_units = UnitController.new(_session, _rules, _map_view)
@@ -32,22 +33,47 @@ func _ready() -> void:
 	_session.command_rejected.connect(_on_command_rejected)
 	_map_view.hover_changed.connect(_update_tile_panel.unbind(1))
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
+	_turn_bar.end_turn_pressed.connect(_end_turn)
+	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_map_view.show_map(_view.map)
-	_units.show_state(_view)
+	_show_view()
 	_camera.frame(_map_view.bounds())
 
 
-func _on_events_received(player_id: int, _events: Array[GameEvent]) -> void:
+func _end_turn() -> void:
+	_session.submit(EndTurnCommand.create(_viewer_id))
+
+
+func _declare_war(target_id: int) -> void:
+	_session.submit(DeclareWarCommand.create(_viewer_id, target_id))
+
+
+func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	if player_id != _viewer_id:
 		return
 	_error.text = ""
 	_view = _session.get_view(_viewer_id)
-	_units.show_state(_view)
-	_update_tile_panel()
+	# A new turn starts again from the first player. The hand-over screen comes with #15.
+	var new_turn: bool = events.any(
+		func(event: GameEvent) -> bool: return event.type == "turn_started"
+	)
+	if new_turn or not _view.turns.can_act(_viewer_id):
+		for id: int in _session.local_player_ids():
+			if _view.turns.can_act(id):
+				_viewer_id = id
+				_view = _session.get_view(id)
+				break
+	_show_view()
 
 
 func _on_command_rejected(_player_id: int, reason: String) -> void:
 	_error.text = reason
+
+
+func _show_view() -> void:
+	_units.show_state(_view, _viewer_id)
+	_turn_bar.show_state(_view, _viewer_id)
+	_update_tile_panel()
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.

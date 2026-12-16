@@ -85,6 +85,7 @@ func test_enemy_units_block() -> void:
 	var warrior: Unit = _add("warrior", _first, _at(0, 0))
 	var east: Vector2i = Hex.neighbor(warrior.position, 0)
 	_add("settler", _second, east)
+	_state.diplomacy.declare_war(_first, _second)
 	var search: Movement.Search = Movement.search(_state, _rules, warrior)
 	assert_false(search.remaining.has(east), "no sharing or passing through")
 
@@ -154,7 +155,7 @@ func test_controller_selects_cycles_and_moves() -> void:
 	map_view.show_map(_state.map)
 	var session: LocalSession = LocalSession.new(_simulation(), GameTypes.entities())
 	var controller: UnitController = UnitController.new(session, _rules, map_view)
-	controller.show_state(session.get_view(_first))
+	controller.show_state(session.get_view(_first), _first)
 
 	controller.click(warrior.position)
 	assert_eq(controller.selected_id, warrior.id, "military first")
@@ -165,7 +166,7 @@ func test_controller_selects_cycles_and_moves() -> void:
 
 	var target: Vector2i = Hex.neighbor(warrior.position, 0)
 	controller.order(target)
-	controller.show_state(session.get_view(_first))
+	controller.show_state(session.get_view(_first), _first)
 	assert_eq(warrior.position, target)
 	assert_eq(controller.selected_id, warrior.id, "stays selected")
 	assert_eq(map_view.selected, target)
