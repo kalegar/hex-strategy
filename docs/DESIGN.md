@@ -1,8 +1,8 @@
 # Hex Strategy: Design Document
 
-*Working title. Status: draft for review.*
+*Working title.*
 
-Items marked **(proposed)** have not been decided yet and are defaults to confirm or change.
+Items marked **(proposed)** have not been confirmed yet.
 
 ## 1. Vision
 
@@ -38,7 +38,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 - Each tile has a terrain type, optional feature (forest, etc.), optional resource and an owner.
 - Terrain sets yields, movement cost and defence.
 - The MVP loads a hand-made map from a data file. Procedural generation comes later.
-- East-west wrapping: **(proposed)** not in the MVP, but all neighbour and distance logic goes through one module so it can be added.
+- East-west wrapping: not in the MVP, but all neighbour and distance logic goes through one module so it can be added.
 
 ### 4.2 Turns
 
@@ -46,9 +46,10 @@ A **turn** ends when every living player has finished it.
 
 - **At peace:** all players act at the same time. The authority applies actions in the order it receives them.
 - **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
-- **War chains (proposed):** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
-- **Declaring war (proposed):** diplomacy changes at once, but attacks are only allowed from the next turn, when the sequential order applies. This prevents a surprise strike after the victim has already moved.
-- **Order within a war (proposed):** rotates each turn so nobody always moves first.
+- **War chains:** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
+- **Declaring war:** takes effect at once, and attacks are allowed immediately.
+- **Rest of the declaring turn (proposed):** actions stay live, first come first served. Alternating order starts with the next turn.
+- **Order within a war:** rotates each turn so nobody always moves first.
 - **Turn timer:** needed for online play; not in the MVP.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
 
@@ -57,7 +58,7 @@ A **turn** ends when every living player has finished it.
 - Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
-- Workers and tile improvements: **(proposed)** after the MVP.
+- Workers and tile improvements: after the MVP.
 
 ### 4.4 Combat
 
@@ -81,7 +82,7 @@ Each player has unexplored, explored and visible tiles. The authority decides wh
 
 | Victory | Condition | Phase |
 | --- | --- | --- |
-| Domination | Hold every original capital **(proposed)** | MVP |
+| Domination | Hold every original capital | MVP |
 | Science | Complete a final research project | Later |
 | Culture | To be designed | Later |
 | Religion | To be designed | Later |
@@ -131,9 +132,9 @@ Units, buildings, terrain and civilizations are data files (Godot resources ship
 
 ### 7.5 Testing
 
-The simulation has automated tests that run headless. Framework **(proposed)**: GUT.
+The simulation has automated tests that run headless. Framework: GUT.
 
-### 7.6 Layout (proposed)
+### 7.6 Layout
 
 ```
 src/sim/       rules and state
@@ -167,7 +168,7 @@ docs/
 
 ## 9. After the MVP
 
-Rough order **(proposed)**: online multiplayer, research tree, workers and improvements, wonders, unique civilizations, remaining victories, AI, map generation.
+Rough order: online multiplayer, research tree, workers and improvements, wonders, unique civilizations, remaining victories, AI, map generation.
 
 ## 10. Open questions and risks
 
