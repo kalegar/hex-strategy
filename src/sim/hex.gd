@@ -94,3 +94,16 @@ static func from_fractional(q: float, r: float) -> Vector2i:
 	elif error_r > error_s:
 		rounded_r = -rounded_q - rounded_s
 	return Vector2i(int(rounded_q), int(rounded_r))
+
+
+## Axial hex for a (column, row) position in a rectangular map, where odd rows are
+## shifted half a hex to the east.
+@warning_ignore("integer_division")  # The dividend is always even.
+static func from_offset(offset: Vector2i) -> Vector2i:
+	return Vector2i(offset.x - (offset.y - (offset.y & 1)) / 2, offset.y)
+
+
+## The (column, row) position of an axial hex. The reverse of from_offset.
+@warning_ignore("integer_division")  # The dividend is always even.
+static func to_offset(hex: Vector2i) -> Vector2i:
+	return Vector2i(hex.x + (hex.y - (hex.y & 1)) / 2, hex.y)

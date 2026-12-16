@@ -4,6 +4,7 @@ extends RefCounted
 ## from initial setup.
 
 var turn: int = 1
+var map: GameMap = GameMap.new()
 var players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, SimEntity] = {}
 ## The only source of randomness in the simulation.
@@ -59,6 +60,7 @@ func to_dict() -> Dictionary:
 		"rng_state": str(rng.state),
 		"players": player_list,
 		"entities": entity_list,
+		"map": map.to_dict(),
 	}
 
 
@@ -73,8 +75,9 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 	var state_text: Variant = PlainData.read_string(dictionary, "rng_state")
 	var player_list: Variant = PlainData.read_array(dictionary, "players")
 	var entity_list: Variant = PlainData.read_array(dictionary, "entities")
+	var decoded_map: GameMap = GameMap.from_dict(dictionary.get("map"))
 	if turn_number == null or next_id == null or seed_text == null or state_text == null \
-			or player_list == null or entity_list == null:
+			or player_list == null or entity_list == null or decoded_map == null:
 		return null
 	var seed_string: String = seed_text
 	var state_string: String = state_text
@@ -83,6 +86,7 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 
 	var state: GameState = GameState.new()
 	state.turn = turn_number
+	state.map = decoded_map
 	state._next_id = next_id
 	# Setting the seed resets the generator's state, so the seed goes first.
 	state.rng.seed = seed_string.to_int()

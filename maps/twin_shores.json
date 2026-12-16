@@ -1,0 +1,20 @@
+{
+	"name": "Twin Shores",
+	"terrain": {"G": "grassland", "P": "plains", "D": "desert", "W": "water", "M": "mountain"},
+	"features": {"f": "forest", "h": "hills"},
+	"starts": [[3, 3], [16, 8]],
+	"rows": [
+		"W W W W W W W W W W W W W W W W W W W W",
+		"W G G Gf Gf G P P M W W G G P D D Dh D W W",
+		"W G G G G Gh P Pf M G G G Pf P P D D D G W",
+		"W Gf G G P P Ph M G G Gf G P Ph P P G G Gf W",
+		"W G Gh G P Pf P P G Gh G P M M P Gf Gf G G W",
+		"W G G Gf G P D D P P M M P P Gh G G G W W",
+		"W W G G G Gh P P M M P P D D P G Gf G G W",
+		"W G G Gf Gf P M M P G Gh G P P Pf P G Gh G W",
+		"W Gf G G P P Ph P G Gf G G M Ph P P G G Gf W",
+		"W G D D D P P Pf G G G M Pf P Gh G G G G W",
+		"W W D Dh D D P G G W W M P P G Gf Gf G G W",
+		"W W W W W W W W W W W W W W W W W W W W"
+	]
+}

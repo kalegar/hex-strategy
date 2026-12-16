@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FeatureType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/feature_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hills"
+name = "Hills"
+food = -1
+production = 1
+movement_cost = 1
+defence = 25
+allowed_terrain = Array[String](["grassland", "plains", "desert"])
