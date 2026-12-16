@@ -1,0 +1,29 @@
+@abstract
+class_name GameSession
+extends RefCounted
+## The only way the UI and map view reach a game.
+##
+## A session may be local or a connection to a remote host, so submitting a
+## command returns nothing: the outcome arrives by signal, possibly much later.
+## Several players may act at once; a session has no "current player".
+
+## Sent once for each local player after a command is applied.
+@warning_ignore("unused_signal")
+signal events_received(player_id: int, events: Array[GameEvent])
+
+## A local player's command was refused, and nothing changed.
+@warning_ignore("unused_signal")
+signal command_rejected(player_id: int, reason: String)
+
+
+## The players controlled from this machine.
+@abstract func local_player_ids() -> Array[int]
+
+
+## Sends a command for the player named in command.player_id.
+@abstract func submit(command: Command) -> void
+
+
+## A copy of the game as this player is allowed to know it, or null if the player
+## is not local. Changing the copy has no effect on the game.
+@abstract func get_view(player_id: int) -> GameState
