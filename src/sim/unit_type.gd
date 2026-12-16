@@ -19,3 +19,4 @@ enum UnitClass { MILITARY, CIVILIAN }
 @export var ranged_strength: int
 @export var attack_range: int
 @export var sight: int = 2
+@export var founds_cities: bool = false

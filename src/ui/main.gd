@@ -8,12 +8,13 @@ var _rules: Ruleset
 var _view: GameState
 ## The local player at the screen.
 var _viewer_id: int
-var _units: UnitController
+var _selection: SelectionController
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
 @onready var _tile_panel: TilePanel = $Hud/TilePanel
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
+@onready var _city_panel: CityPanel = $Hud/CityPanel
 @onready var _error: Label = $Hud/Error
 
 
@@ -28,13 +29,15 @@ func _ready() -> void:
 	_session = game.session
 	_viewer_id = _session.local_player_ids()[0]
 	_view = _session.get_view(_viewer_id)
-	_units = UnitController.new(_session, _rules, _map_view)
+	_selection = SelectionController.new(_session, _rules, _map_view)
 	_session.events_received.connect(_on_events_received)
 	_session.command_rejected.connect(_on_command_rejected)
 	_map_view.hover_changed.connect(_update_tile_panel.unbind(1))
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
 	_turn_bar.end_turn_pressed.connect(_end_turn)
 	_turn_bar.declare_war_pressed.connect(_declare_war)
+	_turn_bar.found_city_pressed.connect(_selection.found_city)
+	_selection.selection_updated.connect(_update_selection)
 	_map_view.show_map(_view.map)
 	_show_view()
 	_camera.frame(_map_view.bounds())
@@ -55,6 +58,8 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 		func(event: GameEvent) -> bool: return event.data.get("blocked", false)
 	)
 	_error.text = "The unit stopped short" if blocked else ""
+	if events.any(func(event: GameEvent) -> bool: return event.type == "city_blocked"):
+		_error.text = "Too close to another city"
 	_view = _session.get_view(_viewer_id)
 	# A new turn starts again from the first player. The hand-over screen comes with #15.
 	var new_turn: bool = events.any(
@@ -75,9 +80,14 @@ func _on_command_rejected(_player_id: int, reason: String) -> void:
 
 func _show_view() -> void:
 	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
-	_units.show_state(_view, _viewer_id)
+	_selection.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _viewer_id)
 	_update_tile_panel()
+
+
+func _update_selection() -> void:
+	_city_panel.show_city(_view, _selection.selected_city(), _rules)
+	_turn_bar.show_founding(_selection.founding_problem())
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.

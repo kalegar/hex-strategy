@@ -154,7 +154,7 @@ func test_controller_selects_cycles_and_moves() -> void:
 	var map_view: MapView = add_child_autofree(MapView.new())
 	map_view.show_map(_state.map)
 	var session: LocalSession = LocalSession.new(_simulation(), GameTypes.entities())
-	var controller: UnitController = UnitController.new(session, _rules, map_view)
+	var controller: SelectionController = SelectionController.new(session, _rules, map_view)
 	controller.show_state(session.get_view(_first), _first)
 
 	controller.click(warrior.position)

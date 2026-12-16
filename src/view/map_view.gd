@@ -38,6 +38,7 @@ var layout: HexLayout = HexLayout.new(HEX_SIZE)
 var hovered: Variant = null
 ## A Vector2i, or null.
 var selected: Variant = null
+var cities: CityLayer = CityLayer.new()
 var units: UnitLayer = UnitLayer.new()
 
 var _map: GameMap = GameMap.new()
@@ -54,6 +55,7 @@ var _order_press: Variant = null
 func _ready() -> void:
 	_highlights.draw.connect(_draw_highlights)
 	add_child(_highlights)
+	add_child(cities)
 	add_child(units)
 
 

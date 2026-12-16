@@ -74,7 +74,9 @@ A **turn** ends when every living player has finished it.
 - Each population point works one hex within the city's borders, producing food, production and gold.
 - Food drives growth. Production builds one queued item at a time. Gold is a shared treasury.
 - Tiles are assigned automatically, with manual override.
-- Borders expand as the city accumulates growth toward its next tile.
+- Borders expand as the city accumulates growth toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
+- Cities are at least 4 tiles apart. A city the founder cannot see still counts, and trying costs the settler its turn.
+- A player sees their own territory and the tiles next to it.
 
 ### 4.6 Visibility
 

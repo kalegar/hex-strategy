@@ -1,7 +1,8 @@
 class_name Visibility
 ## What each player can see and has seen, and the state they are allowed to know.
 ##
-## A hex is visible while one of the player's units is within sight of it, and
+## A hex is visible while one of the player's units is within sight of it, or it is
+## in or next to the player's territory, and
 ## explored once it has ever been visible.
 ##
 ## Sight runs in a straight line. Mountains, hills and forests can be seen but not
@@ -19,6 +20,13 @@ static func visible_hexes(
 		for hex: Vector2i in Hex.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
 			if state.map.get_tile(hex) != null:
 				_look(state, rules, unit.position, hex, result)
+	for hex: Vector2i in state.territory:
+		if state.owner_of(hex) != player_id:
+			continue
+		result[hex] = true
+		for next: Vector2i in Hex.neighbors(hex):
+			if state.map.get_tile(next) != null:
+				result[next] = true
 	return result
 
 
@@ -72,9 +80,19 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	for id: int in state.entities:
 		var entity: SimEntity = state.entities[id]
 		var unit: Unit = entity as Unit
+		var city: City = entity as City
 		if entity.owner_id == player_id or (unit != null and visible.has(unit.position)):
 			view.entities[id] = entity
-			highest_id = maxi(highest_id, id)
+		elif city != null and visible.has(city.position):
+			view.entities[id] = city.public_copy()
+		else:
+			continue
+		highest_id = maxi(highest_id, id)
+	# Borders are known only where the player can see them now.
+	for hex: Vector2i in state.territory:
+		if visible.has(hex):
+			var city_id: int = state.city_of(hex)
+			view.claim(hex, state.owner_of(hex), city_id if view.entities.has(city_id) else 0)
 	# The real counter would hint at how much others have built.
 	view._next_id = highest_id + 1
 	view.explored[player_id] = explored
