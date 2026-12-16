@@ -23,3 +23,12 @@ func hex_to_pixel(hex: Vector2i) -> Vector2:
 func pixel_to_hex(pixel: Vector2) -> Vector2i:
 	var point: Vector2 = (pixel - origin) / size
 	return Hex.from_fractional(sqrt(3.0) / 3.0 * point.x - point.y / 3.0, 2.0 / 3.0 * point.y)
+
+
+## The six corners of a hex, clockwise on screen from the upper right.
+func corners(hex: Vector2i) -> PackedVector2Array:
+	var center: Vector2 = hex_to_pixel(hex)
+	var result: PackedVector2Array = PackedVector2Array()
+	for i: int in 6:
+		result.append(center + Vector2.from_angle(deg_to_rad(60.0 * i - 30.0)) * size)
+	return result
