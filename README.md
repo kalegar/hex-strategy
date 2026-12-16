@@ -1,0 +1,45 @@
+# Hex Strategy
+
+A turn-based fantasy strategy game on a hex grid, built with Godot. Working title.
+
+The design is in [docs/DESIGN.md](docs/DESIGN.md), and the work is tracked in the [issues](https://github.com/kalegar/hex-strategy/issues).
+
+## Requirements
+
+[Godot 4.7](https://godotengine.org/download) (standard build; .NET is not needed).
+
+## Open and run
+
+In the Godot project manager, choose **Import** and select `project.godot`. Press **F5** to run.
+
+## Tests
+
+Tests use [GUT](https://github.com/bitwes/Gut) 9.7.1, included in `addons/gut`. Put test scripts in `tests/`, named `test_*.gd`.
+
+In the editor, use the **GUT** panel.
+
+Headless, with `godot` standing for your Godot executable (on Windows, use the `_console` build to see output):
+
+```sh
+godot --headless --path . --import   # first run after cloning, or after adding scripts with class_name
+godot --headless --path . -s addons/gut/gut_cmdln.gd
+```
+
+The second command exits with a non-zero code if a test fails.
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/sim/` | Rules and game state. No nodes, rendering or input. |
+| `src/session/` | Local and (later) network sessions |
+| `src/view/` | Map rendering and camera |
+| `src/ui/` | HUD and menus |
+| `data/` | Unit, building and terrain definitions |
+| `maps/` | Hand-made maps |
+| `tests/` | Automated tests |
+| `docs/` | Design documents |
+
+## Code style
+
+Use static types everywhere. Untyped declarations raise a warning.
