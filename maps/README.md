@@ -1,0 +1,17 @@
+# Maps
+
+A map is a JSON file.
+
+| Key | Contents |
+| --- | --- |
+| `name` | Display name |
+| `terrain` | Character to terrain ID (`data/terrain/`) |
+| `features` | Character to feature ID (`data/features/`) |
+| `rows` | One string per row, north first. Tiles are separated by spaces |
+| `starts` | One `[column, row]` per player, counted from 0 |
+
+A tile is a terrain character, optionally followed by a feature character: `G` or `Gf`.
+
+Odd rows (the second, fourth, ...) sit half a hex to the east of even rows.
+
+With an even number of rows, turning the map 180 degrees keeps every hex adjacency, so a map whose south half is the rotated north half is fair to two players. `twin_shores.json` is made this way.
