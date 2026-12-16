@@ -6,6 +6,8 @@ extends RefCounted
 var turn: int = 1
 var turns: TurnState = TurnState.new()
 var diplomacy: Diplomacy = Diplomacy.new()
+## Per player, every hex they have ever seen.
+var explored: Dictionary[int, Dictionary] = {}
 var map: GameMap = GameMap.new()
 var players: Dictionary[int, PlayerState] = {}
 var entities: Dictionary[int, SimEntity] = {}
@@ -76,6 +78,7 @@ func to_dict() -> Dictionary:
 		"turn": turn,
 		"turns": turns.to_dict(),
 		"wars": diplomacy.to_data(),
+		"explored": _explored_data(),
 		"next_id": _next_id,
 		# Strings, because these use all 64 bits and JSON numbers cannot.
 		"rng_seed": str(rng.seed),
@@ -125,6 +128,8 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 	state.diplomacy = Diplomacy.from_data(dictionary.get("wars"), state.players)
 	if state.turns == null or state.diplomacy == null:
 		return null
+	if not state._read_explored(dictionary.get("explored")):
+		return null
 	var entity_inputs: Array = entity_list
 	for entity_input: Variant in entity_inputs:
 		var entity: SimEntity = SimEntity.from_dict(entity_input, entity_types)
@@ -134,6 +139,42 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 			return null
 		state.entities[entity.id] = entity
 	return state
+
+
+func _explored_data() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var player_ids: Array[int] = explored.keys()
+	player_ids.sort()
+	for id: int in player_ids:
+		var hexes: Array = explored[id].keys()
+		hexes.sort()
+		result.append({"player_id": id, "hexes": hexes.map(PlainData.hex_to_data)})
+	return result
+
+
+func _read_explored(input: Variant) -> bool:
+	if typeof(input) != TYPE_ARRAY:
+		return false
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_DICTIONARY:
+			return false
+		var entry: Dictionary = entry_input
+		var id: Variant = PlainData.read_int(entry, "player_id")
+		var hex_list: Variant = PlainData.read_array(entry, "hexes")
+		if id == null or hex_list == null or not players.has(id):
+			return false
+		var hexes: Dictionary[Vector2i, bool] = {}
+		var inputs: Array = hex_list
+		for hex_input: Variant in inputs:
+			var hex: Variant = PlainData.read_hex({"hex": hex_input}, "hex")
+			if hex == null:
+				return false
+			var coordinates: Vector2i = hex
+			hexes[coordinates] = true
+		var player_id: int = id
+		explored[player_id] = hexes
+	return true
 
 
 func _take_id() -> int:

@@ -63,3 +63,12 @@ func movement_cost(tile: Tile) -> int:
 func defence(tile: Tile) -> int:
 	var feature: FeatureType = features.get(tile.feature_id)
 	return terrains[tile.terrain_id].defence + (feature.defence if feature else 0)
+
+
+## Whether the tile hides what is behind it. An unexplored tile does, so that a
+## player's view never counts more as visible than the real state does.
+func blocks_sight(tile: Tile) -> bool:
+	if tile.terrain_id.is_empty():
+		return true
+	var feature: FeatureType = features.get(tile.feature_id)
+	return terrains[tile.terrain_id].blocks_sight or (feature != null and feature.blocks_sight)

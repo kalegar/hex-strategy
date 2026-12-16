@@ -12,3 +12,5 @@ extends Resource
 @export var defence: int
 ## IDs of the terrains this feature can be on.
 @export var allowed_terrain: Array[String]
+## Hides whatever is behind it.
+@export var blocks_sight: bool = false

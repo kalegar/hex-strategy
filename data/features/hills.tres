@@ -11,3 +11,4 @@ production = 1
 movement_cost = 1
 defence = 25
 allowed_terrain = Array[String](["grassland", "plains", "desert"])
+blocks_sight = true

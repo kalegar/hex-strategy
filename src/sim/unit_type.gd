@@ -7,6 +7,8 @@ enum UnitClass { MILITARY, CIVILIAN }
 
 @export var id: String
 @export var name: String
+## Short label drawn on the map.
+@export var symbol: String
 @export var unit_class: UnitClass = UnitClass.MILITARY
 ## Movement points per turn.
 @export var movement: int = 2

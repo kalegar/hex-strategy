@@ -1,6 +1,7 @@
 class_name MoveUnitCommand
 extends Command
-## Moves a unit to a hex it can reach this turn.
+## Moves a unit toward a hex it can reach this turn. Something its owner could
+## not see may stop it short.
 
 var unit_id: int
 var destination: Vector2i
@@ -20,10 +21,9 @@ func type_name() -> String:
 
 func validate(state: GameState, rules: Ruleset) -> String:
 	var unit: Unit = state.get_entity(unit_id) as Unit
-	if unit == null:
+	# The same answer for both, so that guessing IDs reveals nothing.
+	if unit == null or unit.owner_id != player_id:
 		return "No such unit"
-	if unit.owner_id != player_id:
-		return "That unit belongs to another player"
 	if unit.moves_left <= 0:
 		return "The unit has no movement left"
 	if Movement.search(state, rules, unit).path_to(destination).is_empty():
@@ -33,15 +33,25 @@ func validate(state: GameState, rules: Ruleset) -> String:
 
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
-	var search: Movement.Search = Movement.search(state, rules, unit)
-	var path: Array[Array] = []
-	for hex: Vector2i in search.path_to(destination):
-		path.append(PlainData.hex_to_data(hex))
-	unit.position = destination
-	unit.moves_left = search.remaining[destination]
-	return [GameEvent.new("unit_moved", {
-		"unit_id": unit_id, "path": path, "moves_left": unit.moves_left
-	})]
+	var path: Array[Vector2i] = Movement.search(state, rules, unit).path_to(destination)
+	var walked: Array[Vector2i] = Movement.follow(state, rules, unit, path)
+	var events: Array[GameEvent] = [GameEvent.new("unit_moved", {
+		"unit_id": unit_id,
+		"path": walked.map(PlainData.hex_to_data),
+		"moves_left": unit.moves_left,
+		"blocked": unit.position != destination,
+	}, player_id)]
+	# Other players hear only about the steps they can see.
+	for other: int in state.living_player_ids():
+		if other == player_id:
+			continue
+		var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, other)
+		var seen: Array = walked.filter(
+			func(hex: Vector2i) -> bool: return visible.has(hex)
+		).map(PlainData.hex_to_data)
+		if not seen.is_empty():
+			events.append(GameEvent.new("unit_moved", {"unit_id": unit_id, "path": seen}, other))
+	return events
 
 
 func write_data(data: Dictionary) -> void:

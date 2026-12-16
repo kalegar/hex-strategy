@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "warrior"
 name = "Warrior"
+symbol = "W"
 unit_class = 0
 movement = 2
 health = 100

@@ -22,6 +22,8 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 
 
 static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
+	if tile.terrain_id.is_empty():
+		return "Unexplored"
 	var title: String = catalog.terrains[tile.terrain_id].name
 	if not tile.feature_id.is_empty():
 		title += ", " + catalog.features[tile.feature_id].name

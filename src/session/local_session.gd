@@ -37,10 +37,7 @@ func submit(command: Command) -> void:
 func get_view(player_id: int) -> GameState:
 	if not _simulation.state.players.has(player_id):
 		return null
-	var data: Dictionary = _simulation.state.to_dict().duplicate(true)
-	# Knowing these would let a player predict random results.
-	data["rng_seed"] = "0"
-	data["rng_state"] = "0"
+	var data: Dictionary = Visibility.view_data(_simulation.state, _simulation.rules, player_id)
 	return GameState.from_dict(data, _entity_types)
 
 
@@ -53,5 +50,6 @@ func _process(command_data: Dictionary) -> void:
 	for player_id: int in local_player_ids():
 		var copies: Array[GameEvent] = []
 		for event: GameEvent in result.events:
-			copies.append(GameEvent.from_dict(event.to_dict()))
+			if event.audience == 0 or event.audience == player_id:
+				copies.append(GameEvent.from_dict(event.to_dict()))
 		events_received.emit(player_id, copies)

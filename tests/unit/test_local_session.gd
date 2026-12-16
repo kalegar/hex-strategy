@@ -82,7 +82,7 @@ func test_command_submitted_by_a_handler_waits_its_turn() -> void:
 
 func test_view_shows_the_game_without_the_random_generator() -> void:
 	_session.submit(_roll(1, 6))
-	var view: GameState = _session.get_view(2)
+	var view: GameState = _session.get_view(1)
 	assert_eq(view.players.size(), 2)
 	assert_eq(view.entities.size(), 1)
 	assert_ne(view.rng.seed, _simulation.state.rng.seed)

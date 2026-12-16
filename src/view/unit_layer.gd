@@ -1,6 +1,6 @@
 class_name UnitLayer
 extends Node2D
-## Draws units as placeholder discs: the owner's color and the unit's initial.
+## Draws units as placeholder discs: the owner's color and the unit's symbol.
 
 const OWNER_COLORS: Array[Color] = [
 	Color("c0392b"), Color("6c3bb5"), Color("d9822b"), Color("1f8a8a")
@@ -47,5 +47,5 @@ func _draw() -> void:
 		draw_circle(center, RADIUS, color)
 		draw_arc(center, RADIUS, 0.0, TAU, 32,
 				MapView.SELECTION_COLOR if selected else Color.WHITE, 4.0 if selected else 1.5, true)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.name.left(1),
+		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.symbol,
 				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)

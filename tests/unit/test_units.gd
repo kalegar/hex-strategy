@@ -25,7 +25,7 @@ func before_each() -> void:
 
 
 func test_definitions() -> void:
-	assert_eq(_rules.units.size(), 3)
+	assert_eq(_rules.units.size(), 4)
 	assert_eq(_rules.units["settler"].unit_class, UnitType.UnitClass.CIVILIAN)
 	assert_eq(_rules.units["warrior"].unit_class, UnitType.UnitClass.MILITARY)
 	assert_gt(_rules.units["archer"].attack_range, 1)
@@ -139,8 +139,8 @@ func test_new_game_gives_each_player_their_units() -> void:
 	var game: GameSetup.Result = GameSetup.new_local_game(
 		"res://maps/twin_shores.json", names, 1, _rules
 	)
-	var view: GameState = game.session.get_view(1)
 	for player_id: int in game.session.local_player_ids():
+		var view: GameState = game.session.get_view(player_id)
 		var types: Array[String] = []
 		for unit: Unit in view.entities.values():
 			if unit.owner_id == player_id:
