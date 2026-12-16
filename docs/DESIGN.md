@@ -1,0 +1,179 @@
+# Hex Strategy: Design Document
+
+*Working title. Status: draft for review.*
+
+Items marked **(proposed)** have not been decided yet and are defaults to confirm or change.
+
+## 1. Vision
+
+A turn-based 4X strategy game on a hex grid, set in an original fantasy world. Each player leads a civilization, founds cities, raises armies, builds buildings and wonders, and competes for one of several victories. Civilization V is the main genre reference; names, art, text and content are our own.
+
+## 2. Pillars
+
+1. **Position matters.** Terrain and one-unit-per-hex make movement and placement real decisions.
+2. **Several ways to win.** Each victory path should reward a different style of play.
+3. **Multiplayer from the start.** Every rule is designed for several players acting through a single authority.
+4. **Readable.** A player can see why something happened and predict what an action will do.
+
+## 3. Decisions so far
+
+| Topic | Decision |
+| --- | --- |
+| Engine / language | Godot 4.7, statically typed GDScript |
+| Visuals | 2D top-down now, 3D possible later |
+| Setting | Fantasy; magic is expressed through units, abilities and wonders, with no separate mana or spell system |
+| Players | Full game targets 2 to 12+ |
+| Turns | Hybrid: simultaneous at peace, alternating between players at war |
+| Online hosting | Player-hosted and dedicated server, running the same rules code |
+| Unit stacking | One military and one civilian unit per hex |
+| Combat | Instant, both sides take damage, small randomness |
+| Cities | Population works nearby hexes; borders expand |
+| MVP opponent | Hotseat (two humans, one machine) |
+
+## 4. Core game
+
+### 4.1 Map
+
+- Hex grid, pointy-top, stored in axial coordinates.
+- Each tile has a terrain type, optional feature (forest, etc.), optional resource and an owner.
+- Terrain sets yields, movement cost and defence.
+- The MVP loads a hand-made map from a data file. Procedural generation comes later.
+- East-west wrapping: **(proposed)** not in the MVP, but all neighbour and distance logic goes through one module so it can be added.
+
+### 4.2 Turns
+
+A **turn** ends when every living player has finished it.
+
+- **At peace:** all players act at the same time. The authority applies actions in the order it receives them.
+- **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
+- **War chains (proposed):** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
+- **Declaring war (proposed):** diplomacy changes at once, but attacks are only allowed from the next turn, when the sequential order applies. This prevents a surprise strike after the victim has already moved.
+- **Order within a war (proposed):** rotates each turn so nobody always moves first.
+- **Turn timer:** needed for online play; not in the MVP.
+- **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
+
+### 4.3 Units
+
+- Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
+- Stats: movement points, health, melee strength, ranged strength and range, sight.
+- Settlers found cities and are consumed.
+- Workers and tile improvements: **(proposed)** after the MVP.
+
+### 4.4 Combat
+
+- Damage depends on the strength ratio, terrain and health, with a small random factor rolled by the authority.
+- Melee attackers take damage back. Ranged attackers do not.
+- Units heal when they do not act.
+- Cities have health and defence and are captured by a melee unit.
+
+### 4.5 Cities
+
+- Each population point works one hex within the city's borders, producing food, production and gold.
+- Food drives growth. Production builds one queued item at a time. Gold is a shared treasury.
+- Tiles are assigned automatically, with manual override.
+- Borders expand as the city accumulates growth toward its next tile.
+
+### 4.6 Visibility
+
+Each player has unexplored, explored and visible tiles. The authority decides what each player may know.
+
+## 5. Victory
+
+| Victory | Condition | Phase |
+| --- | --- | --- |
+| Domination | Hold every original capital **(proposed)** | MVP |
+| Science | Complete a final research project | Later |
+| Culture | To be designed | Later |
+| Religion | To be designed | Later |
+| Economy | Amass wealth and complete a very expensive great project | Later |
+
+A player with no cities and no settlers is eliminated.
+
+## 6. Civilizations
+
+The full game has distinct fantasy civilizations, each with a unique ability and at least one unique unit or building. The MVP has two that differ only in name and colour. The roster is still to be designed.
+
+## 7. Technical architecture
+
+### 7.1 Layers
+
+```
+UI and map view (Godot scenes)
+        |  sends commands        ^  receives events
+        v                        |
+Session (local hotseat now; network host or client later)
+        |
+Simulation (rules and game state; no nodes, no rendering, no input)
+```
+
+### 7.2 Rules for the simulation
+
+- State changes **only** through commands (`MoveUnit`, `FoundCity`, `Attack`, `SetProduction`, `EndTurn`, ...). Each command names its player, is validated, then applied.
+- Applying a command emits events, which the view animates. The view never edits state.
+- All randomness comes from a generator stored in the game state.
+- Entities refer to each other by integer ID, not object reference.
+- The whole state serializes to plain data, for saves, reconnection and tests.
+- It runs headless, so a dedicated server uses the same code.
+
+### 7.3 Multiplayer readiness
+
+The MVP has no networking, but must not need rework to add it:
+
+- The UI only talks to a session interface, never to the simulation directly.
+- The view reads a per-player filtered view of state, so hidden information is never needed by a client.
+- Commands and events are serializable.
+- There is no single "current player" assumption; the turn system tracks a set of players who may act.
+- Network and save data are decoded as plain data only, never as objects or Godot resources, which could run code from another player.
+
+### 7.4 Content
+
+Units, buildings, terrain and civilizations are data files (Godot resources shipped with the game), referenced by string IDs, so content can be added without changing rules code.
+
+### 7.5 Testing
+
+The simulation has automated tests that run headless. Framework **(proposed)**: GUT.
+
+### 7.6 Layout (proposed)
+
+```
+src/sim/       rules and state
+src/session/   local and (later) network sessions
+src/view/      map rendering, camera
+src/ui/        HUD and menus
+data/          unit, building, terrain definitions
+maps/          hand-made maps
+tests/
+docs/
+```
+
+## 8. MVP
+
+**Goal:** two players on one machine can play a complete game from first settler to captured capital.
+
+**In scope**
+
+- Hand-made map, camera pan and zoom, tile selection
+- Settlers, one melee unit, one ranged unit
+- Movement with terrain costs and pathfinding
+- Fog of war
+- Founding cities, worked tiles, growth, border expansion
+- Production of units and a few buildings, gold treasury
+- Combat and city capture
+- Hybrid turns with war and peace
+- Domination victory
+- Save and load
+
+**Out of scope:** networking, AI, research, culture, religion, wonders, workers, trade, diplomacy beyond war and peace, map generation, 3D, final art and audio.
+
+## 9. After the MVP
+
+Rough order **(proposed)**: online multiplayer, research tree, workers and improvements, wonders, unique civilizations, remaining victories, AI, map generation.
+
+## 10. Open questions and risks
+
+- Title.
+- How culture and religion victories work.
+- How peace is made, and whether war can be refused or delayed.
+- **Turn length with many players:** with 12+ players, a long war chain makes most of the game wait. Turn timers or another resolution rule may be needed.
+- **First come, first served:** at peace, two players can race for the same tile or wonder, and connection speed can decide it.
+- **Large games:** 12+ players affects map size, performance and UI, and relies on AI to fill seats.
