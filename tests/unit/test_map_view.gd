@@ -3,16 +3,18 @@ extends GutTest
 const MAIN_SCENE: PackedScene = preload("res://src/ui/main.tscn")
 const MAP_PATH: String = "res://maps/twin_shores.json"
 
+var _rules: Ruleset
 var _catalog: TerrainCatalog
 
 
 func before_all() -> void:
-	_catalog = TerrainCatalog.load_default()
+	_rules = Ruleset.load_default()
+	_catalog = _rules.terrain
 
 
 func test_setup_creates_a_game_on_the_test_map() -> void:
 	var names: Array[String] = ["A", "B"]
-	var game: GameSetup.Result = GameSetup.new_local_game(MAP_PATH, names, 1, _catalog)
+	var game: GameSetup.Result = GameSetup.new_local_game(MAP_PATH, names, 1, _rules)
 	assert_eq(game.error, "")
 	var view: GameState = game.session.get_view(game.session.local_player_ids()[0])
 	assert_eq(view.map.tiles.size(), 240)
@@ -21,9 +23,9 @@ func test_setup_creates_a_game_on_the_test_map() -> void:
 
 func test_setup_reports_problems() -> void:
 	var too_many: Array[String] = ["A", "B", "C"]
-	assert_null(GameSetup.new_local_game(MAP_PATH, too_many, 1, _catalog).session)
+	assert_null(GameSetup.new_local_game(MAP_PATH, too_many, 1, _rules).session)
 	var names: Array[String] = ["A"]
-	var missing: GameSetup.Result = GameSetup.new_local_game("res://no.json", names, 1, _catalog)
+	var missing: GameSetup.Result = GameSetup.new_local_game("res://no.json", names, 1, _rules)
 	assert_null(missing.session)
 	assert_ne(missing.error, "")
 

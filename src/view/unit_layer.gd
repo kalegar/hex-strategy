@@ -1,0 +1,51 @@
+class_name UnitLayer
+extends Node2D
+## Draws units as placeholder discs: the owner's color and the unit's initial.
+
+const OWNER_COLORS: Array[Color] = [
+	Color("c0392b"), Color("6c3bb5"), Color("d9822b"), Color("1f8a8a")
+]
+const RADIUS: float = 18.0
+
+var _layout: HexLayout
+var _rules: Ruleset
+var _state: GameState
+var _selected_id: int = 0
+
+
+func show_units(state: GameState, rules: Ruleset, layout: HexLayout) -> void:
+	_state = state
+	_rules = rules
+	_layout = layout
+	queue_redraw()
+
+
+func select(unit_id: int) -> void:
+	_selected_id = unit_id
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _state == null:
+		return
+	var player_ids: Array[int] = _state.players.keys()
+	player_ids.sort()
+	for entity: SimEntity in _state.entities.values():
+		var unit: Unit = entity as Unit
+		if unit == null:
+			continue
+		var unit_type: UnitType = _rules.units[unit.type_id]
+		var center: Vector2 = _layout.hex_to_pixel(unit.position)
+		# A military and a civilian unit sharing a hex are drawn side by side.
+		if _state.units_at(unit.position).size() > 1:
+			var side: float = -1.0 if unit_type.unit_class == UnitType.UnitClass.MILITARY else 1.0
+			center.x += side * RADIUS * 0.9
+		var color: Color = OWNER_COLORS[player_ids.find(unit.owner_id) % OWNER_COLORS.size()]
+		if unit.moves_left <= 0:
+			color = color.darkened(0.45)
+		var selected: bool = unit.id == _selected_id
+		draw_circle(center, RADIUS, color)
+		draw_arc(center, RADIUS, 0.0, TAU, 32,
+				MapView.SELECTION_COLOR if selected else Color.WHITE, 4.0 if selected else 1.5, true)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.name.left(1),
+				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)

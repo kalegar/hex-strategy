@@ -41,12 +41,12 @@ layout_mode = 2
 [node name="Help" type="Label" parent="Hud"]
 offset_left = 12.0
 offset_top = 8.0
-offset_right = 812.0
+offset_right = 1000.0
 offset_bottom = 31.0
-text = "Pan: WASD, arrows or right-drag    Zoom: wheel    Select: click    Clear: Esc"
+text = "Pan: WASD, arrows or right-drag    Zoom: wheel    Select: click    Move: right-click    Clear: Esc"
 
 [node name="Error" type="Label" parent="Hud"]
 offset_left = 12.0
 offset_top = 40.0
-offset_right = 812.0
+offset_right = 1000.0
 offset_bottom = 63.0

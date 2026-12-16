@@ -54,7 +54,7 @@ func test_restored_state_continues_identically() -> void:
 		_through_json(original.state.to_dict()), _entity_types
 	)
 	assert_not_null(restored_state)
-	var restored: Simulation = Simulation.new(restored_state, _command_types)
+	var restored: Simulation = Simulation.new(restored_state, _command_types, Ruleset.new())
 	assert_eq(_snapshot(restored), _snapshot(original))
 
 	_play(original, 10)
@@ -147,7 +147,7 @@ func _new_simulation(rng_seed: int) -> Simulation:
 	var state: GameState = GameState.new(rng_seed)
 	state.add_player("First")
 	state.add_player("Second")
-	return Simulation.new(state, _command_types)
+	return Simulation.new(state, _command_types, Ruleset.new())
 
 
 func _play(simulation: Simulation, count: int) -> void:

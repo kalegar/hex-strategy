@@ -18,7 +18,7 @@ func before_each() -> void:
 	var state: GameState = GameState.new(12345)
 	state.add_player("First")
 	state.add_player("Second")
-	_simulation = Simulation.new(state, command_types)
+	_simulation = Simulation.new(state, command_types, Ruleset.new())
 	_session = LocalSession.new(_simulation, entity_types)
 
 	_received = []

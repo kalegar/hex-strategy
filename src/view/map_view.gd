@@ -7,6 +7,10 @@ extends Node2D
 signal hover_changed(hex: Variant)
 ## The selected hex changed. Null when nothing is selected.
 signal selection_changed(hex: Variant)
+## A hex was left-clicked. Null for a click off the map, or when Esc is pressed.
+signal hex_clicked(hex: Variant)
+## A hex on the map was right-clicked without dragging.
+signal hex_ordered(hex: Vector2i)
 
 const HEX_SIZE: float = 48.0
 const TERRAIN_COLORS: Dictionary[String, Color] = {
@@ -20,21 +24,31 @@ const UNKNOWN_COLOR: Color = Color.MAGENTA
 const OUTLINE_COLOR: Color = Color(0.0, 0.0, 0.0, 0.25)
 const HOVER_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const SELECTION_COLOR: Color = Color("ffd84a")
+const REACHABLE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.25)
+const PATH_COLOR: Color = Color.WHITE
+## A right press that moves further than this, in screen pixels, is a drag.
+const CLICK_SLOP: float = 8.0
 
 var layout: HexLayout = HexLayout.new(HEX_SIZE)
 ## A Vector2i, or null.
 var hovered: Variant = null
 ## A Vector2i, or null.
 var selected: Variant = null
+var units: UnitLayer = UnitLayer.new()
 
 var _map: GameMap = GameMap.new()
 ## Drawn separately so that moving the mouse does not redraw the whole map.
 var _highlights: Node2D = Node2D.new()
+var _reachable: Array[Vector2i] = []
+var _path: Array[Vector2i] = []
+## Where the right button went down on screen, or null.
+var _order_press: Variant = null
 
 
 func _ready() -> void:
 	_highlights.draw.connect(_draw_highlights)
 	add_child(_highlights)
+	add_child(units)
 
 
 func _process(_delta: float) -> void:
@@ -45,10 +59,35 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		select(hex_at(get_global_mouse_position()))
+	if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
+		var hex: Variant = hex_at(get_global_mouse_position())
+		select(hex)
+		hex_clicked.emit(hex)
+	elif click and click.button_index == MOUSE_BUTTON_RIGHT:
+		if click.pressed:
+			_order_press = click.position
+		elif _order_press != null:
+			var start: Vector2 = _order_press
+			_order_press = null
+			var target: Variant = hex_at(get_global_mouse_position())
+			if target != null and start.distance_to(click.position) <= CLICK_SLOP:
+				var ordered: Vector2i = target
+				hex_ordered.emit(ordered)
 	elif event.is_action_pressed("ui_cancel"):
 		select(null)
+		hex_clicked.emit(null)
+
+
+## Highlights the hexes a unit can move to. Empty to clear.
+func show_reachable(hexes: Array[Vector2i]) -> void:
+	_reachable = hexes
+	_highlights.queue_redraw()
+
+
+## Draws a line through these hexes. Empty to clear.
+func show_path(hexes: Array[Vector2i]) -> void:
+	_path = hexes
+	_highlights.queue_redraw()
 
 
 func show_map(map: GameMap) -> void:
@@ -120,6 +159,13 @@ func _draw_peak(center: Vector2, radius: float, color: Color) -> void:
 
 
 func _draw_highlights() -> void:
+	for hex: Vector2i in _reachable:
+		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
+	if _path.size() > 1:
+		var line: PackedVector2Array = PackedVector2Array()
+		for hex: Vector2i in _path:
+			line.append(layout.hex_to_pixel(hex))
+		_highlights.draw_polyline(line, PATH_COLOR, 4.0, true)
 	_draw_outline(hovered, HOVER_COLOR, 2.0)
 	_draw_outline(selected, SELECTION_COLOR, 4.0)
 

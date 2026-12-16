@@ -32,6 +32,16 @@ func add_entity(entity: SimEntity) -> SimEntity:
 	return entity
 
 
+## The units on a hex.
+func units_at(hex: Vector2i) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for entity: SimEntity in entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.position == hex:
+			result.append(unit)
+	return result
+
+
 ## The entity with this ID, or null.
 func get_entity(id: int) -> SimEntity:
 	return entities.get(id)
