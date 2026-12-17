@@ -7,7 +7,7 @@ class_name SaveGame
 
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes, and convert older versions in read.
-const VERSION: int = 1
+const VERSION: int = 2
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -92,10 +92,15 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		result.error = "Not a saved game"
 		return result
 	var version: Variant = PlainData.read_int(data, "version")
-	if version != VERSION:
+	if version != 1 and version != VERSION:
 		result.error = "This save is from a different version of the game"
 		return result
-	var state: GameState = GameState.from_dict(data.get("state"), entity_types)
+	var saved: Variant = data.get("state")
+	# Version 1 kept no memory of what players had seen.
+	if version == 1 and typeof(saved) == TYPE_DICTIONARY:
+		var upgraded: Dictionary = saved
+		upgraded["memory"] = []
+	var state: GameState = GameState.from_dict(saved, entity_types)
 	if state == null or not _fits(state, rules):
 		result.error = "The save is damaged"
 		return result
@@ -132,4 +137,19 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 	for hex: Vector2i in state.territory:
 		if not state.map.tiles.has(hex):
 			return false
+	for memory: PlayerMemory in state.memory.values():
+		if not _memory_fits(memory, state, rules):
+			return false
 	return true
+
+
+static func _memory_fits(memory: PlayerMemory, state: GameState, rules: Ruleset) -> bool:
+	for hex: Vector2i in memory.tiles:
+		if not state.map.tiles.has(hex) or not rules.terrain.check_tile(memory.tiles[hex]).is_empty():
+			return false
+	for hex: Vector2i in memory.territory:
+		if not state.map.tiles.has(hex):
+			return false
+	return memory.cities.values().all(
+		func(city: City) -> bool: return state.map.tiles.has(city.position)
+	)

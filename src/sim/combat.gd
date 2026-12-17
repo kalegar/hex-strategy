@@ -223,6 +223,7 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 	for unit: Unit in state.units_at(city.position):
 		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
 			state.remove_entity(unit.id)
+	var loser: int = city.owner_id
 	city.owner_id = captor
 	city.health = rules.combat.city_health / 2
 	city.population = maxi(1, city.population - 1)
@@ -232,3 +233,8 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 	for hex: Vector2i in state.tiles_of_city(city.id):
 		state.claim(hex, captor, city.id)
 	CityRules.assign_workers(state, rules, city)
+	# Losing the city may take away the sight of it, but not the knowledge.
+	var lost: Dictionary[Vector2i, bool] = {city.position: true}
+	for hex: Vector2i in state.tiles_of_city(city.id):
+		lost[hex] = true
+	state.memory_of(loser).record(state, lost)
