@@ -4,6 +4,8 @@ extends RefCounted
 
 var id: int
 var name: String
+## Shared by all of the player's cities.
+var gold: int = 0
 
 
 func _init(player_id: int = 0, player_name: String = "") -> void:
@@ -12,7 +14,7 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"id": id, "name": name}
+	return {"id": id, "name": name, "gold": gold}
 
 
 ## The decoded player, or null if the input is malformed.
@@ -22,8 +24,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	var dictionary: Dictionary = input
 	var player_id: Variant = PlainData.read_int(dictionary, "id")
 	var player_name: Variant = PlainData.read_string(dictionary, "name")
-	if player_id == null or player_name == null:
+	var treasury: Variant = PlainData.read_int(dictionary, "gold")
+	if player_id == null or player_name == null or treasury == null:
 		return null
 	var id_number: int = player_id
 	var name_string: String = player_name
-	return PlayerState.new(id_number, name_string)
+	var player: PlayerState = PlayerState.new(id_number, name_string)
+	player.gold = treasury
+	return player

@@ -23,6 +23,7 @@ func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
 	_map_view = map_view
 	_map_view.hex_clicked.connect(click)
 	_map_view.hex_ordered.connect(order)
+	_map_view.city_label_clicked.connect(open_city)
 	_map_view.hover_changed.connect(_preview.unbind(1))
 
 
@@ -38,33 +39,50 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	_select(selected_id)
 
 
-## Selects a unit or city on the clicked hex; clicking again moves on to the next.
-## While a city is selected, clicking its other tiles locks or releases them.
+## Selects a unit on the clicked hex; clicking again moves on to the next one.
+## While a city is open, clicking its land locks or releases a tile instead.
 func click(hex: Variant) -> void:
-	var here: Array[int] = []
+	var here: Array[Unit] = []
 	if hex != null:
 		var coordinates: Vector2i = hex
-		var units: Array[Unit] = []
+		var open: City = selected_city()
+		if open != null and coordinates != open.position \
+				and _state.city_of(coordinates) == open.id:
+			_session.submit(ToggleWorkedTileCommand.create(player_id, open.id, coordinates))
+			return
 		for unit: Unit in _state.units_at(coordinates):
 			if unit.owner_id == player_id:
-				units.append(unit)
-		# Military first, then civilian, then the city.
-		units.sort_custom(func(a: Unit, b: Unit) -> bool:
-			return _rules.units[a.type_id].unit_class < _rules.units[b.type_id].unit_class
-		)
-		for unit: Unit in units:
-			here.append(unit.id)
-		var city: City = _state.city_at(coordinates)
-		if city != null and city.owner_id == player_id:
-			here.append(city.id)
-		var selected: City = selected_city()
-		if here.is_empty() and selected != null and _state.city_of(coordinates) == selected.id:
-			_session.submit(ToggleWorkedTileCommand.create(player_id, selected.id, coordinates))
-			return
+				here.append(unit)
 	if here.is_empty():
 		_select(0)
 		return
-	_select(here[(here.find(selected_id) + 1) % here.size()])
+	# Military first, then whichever follows the one already selected.
+	here.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return _rules.units[a.type_id].unit_class < _rules.units[b.type_id].unit_class
+	)
+	var current: int = -1
+	for i: int in here.size():
+		if here[i].id == selected_id:
+			current = i
+	_select(here[(current + 1) % here.size()].id)
+
+
+## Opens one of the player's cities. Other players' cities do not open.
+func open_city(city_id: int) -> void:
+	var city: City = _state.get_entity(city_id) as City
+	if city == null or city.owner_id != player_id:
+		return
+	_map_view.select(city.position)
+	_select(city_id)
+
+
+func close_city() -> void:
+	if selected_city() != null:
+		_select(0)
+
+
+func set_queue(city_id: int, queue: Array[String]) -> void:
+	_session.submit(SetProductionCommand.create(player_id, city_id, queue))
 
 
 func selected_city() -> City:

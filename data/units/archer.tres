@@ -14,3 +14,4 @@ strength = 10
 ranged_strength = 16
 attack_range = 2
 sight = 2
+cost = 20

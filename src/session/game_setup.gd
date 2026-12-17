@@ -40,17 +40,9 @@ static func new_local_game(
 static func _place_unit(
 	state: GameState, rules: Ruleset, unit_type: UnitType, owner: int, start: Vector2i
 ) -> bool:
-	var candidates: Array[Vector2i] = [start]
-	candidates.append_array(Hex.neighbors(start))
-	for hex: Vector2i in candidates:
-		var tile: Tile = state.map.get_tile(hex)
-		if tile == null or not rules.terrain.is_passable(tile):
-			continue
-		var free: bool = state.units_at(hex).all(func(other: Unit) -> bool:
-			return other.owner_id == owner \
-					and rules.units[other.type_id].unit_class != unit_type.unit_class
-		)
-		if free:
-			state.add_entity(Unit.create(unit_type, owner, hex))
-			return true
-	return false
+	var hex: Variant = Placement.free_hex(state, rules, unit_type, owner, start)
+	if hex == null:
+		return false
+	var coordinates: Vector2i = hex
+	state.add_entity(Unit.create(unit_type, owner, coordinates))
+	return true

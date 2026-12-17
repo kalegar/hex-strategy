@@ -31,6 +31,6 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 				unit.moves_left = rules.units[unit.type_id].movement
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
-			CityRules.process_turn(state, rules, city)
+			events.append_array(CityRules.process_turn(state, rules, city))
 		events.append(GameEvent.new("turn_started", {"turn": state.turn}))
 	return events

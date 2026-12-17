@@ -9,6 +9,8 @@ signal hover_changed(hex: Variant)
 signal selection_changed(hex: Variant)
 ## A hex was left-clicked. Null for a click off the map, or when Esc is pressed.
 signal hex_clicked(hex: Variant)
+## A city's name was left-clicked.
+signal city_label_clicked(city_id: int)
 ## A hex on the map was right-clicked without dragging.
 signal hex_ordered(hex: Vector2i)
 
@@ -68,6 +70,8 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
+		if click_city_label(get_global_mouse_position()):
+			return
 		var hex: Variant = hex_at(get_global_mouse_position())
 		select(hex)
 		hex_clicked.emit(hex)
@@ -84,6 +88,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		select(null)
 		hex_clicked.emit(null)
+
+
+## Announces a click on a city's name. False if there is none there.
+func click_city_label(global_point: Vector2) -> bool:
+	var city_id: int = cities.city_label_at(to_local(global_point))
+	if city_id == 0:
+		return false
+	city_label_clicked.emit(city_id)
+	return true
 
 
 ## Highlights the hexes a unit can move to. Empty to clear.
