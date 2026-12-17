@@ -25,8 +25,8 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 	if tile.terrain_id.is_empty():
 		return "Unexplored"
 	var title: String = catalog.terrains[tile.terrain_id].name
-	if not tile.feature_id.is_empty():
-		title += ", " + catalog.features[tile.feature_id].name
+	for id: String in tile.features:
+		title += ", " + catalog.features[id].name
 	var built: PackedStringArray = []
 	for id: String in [tile.improvement_id, tile.road_id]:
 		if catalog.improvements.has(id):

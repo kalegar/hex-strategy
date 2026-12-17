@@ -12,6 +12,9 @@ const FIELD_OF_VIEW: float = 40.0
 ## Heights of the flat markings above the ground.
 const HIGHLIGHT_HEIGHT: float = 0.04
 const LINE_HEIGHT: float = 0.3
+## How far high ground is raised. Less than the tile meshes are thick, so that no
+## gap shows beneath them.
+const LIFT: float = 0.25
 ## How far a unit sharing a tile stands to each side, and in front of a city.
 const SHARED_OFFSET: float = 0.45
 const CITY_OFFSET: float = 0.45
@@ -91,9 +94,16 @@ static func hex_to_world(hex: Vector2i) -> Vector3:
 	return Vector3(flat.x, 0.0, flat.y)
 
 
-## Where a point above a hex appears on screen.
+## The middle of a hex's ground, which is raised on high ground.
+func ground(hex: Vector2i) -> Vector3:
+	var tile: Tile = _map_view.shown_map().get_tile(hex)
+	var raised: bool = tile != null and _map_view.catalog.elevation(tile) > 0
+	return hex_to_world(hex) + Vector3(0.0, LIFT if raised else 0.0, 0.0)
+
+
+## Where a point above a hex's ground appears on screen.
 func screen_position(hex: Vector2i, height: float = 0.0) -> Vector2:
-	return camera.unproject_position(hex_to_world(hex) + Vector3(0.0, height, 0.0))
+	return camera.unproject_position(ground(hex) + Vector3(0.0, height, 0.0))
 
 
 ## The hex clicked at a screen position: that of a unit or city standing in the
@@ -116,9 +126,13 @@ func hex_at(screen: Vector2) -> Variant:
 		return found
 	if direction.y >= 0.0:
 		return null
-	var ground: Vector3 = origin - direction * (origin.y / direction.y)
-	var hex: Vector2i = HexLayout.new(1.0).pixel_to_hex(Vector2(ground.x, ground.z))
-	return hex if _tiles.has(hex) else null
+	# The raised level first, as it is the nearer.
+	for level: float in [LIFT, 0.0]:
+		var point: Vector3 = origin + direction * ((level - origin.y) / direction.y)
+		var hex: Vector2i = HexLayout.new(1.0).pixel_to_hex(Vector2(point.x, point.z))
+		if _tiles.has(hex) and ground(hex).y == level:
+			return hex
+	return null
 
 
 ## Brings the camera and the drawing up to date now.
@@ -248,15 +262,15 @@ func _build_world() -> void:
 
 func _add_tile(hex: Vector2i, tile: Tile) -> void:
 	var node: Node3D = Node3D.new()
-	node.position = hex_to_world(hex)
+	node.position = ground(hex)
 	_world.add_child(node)
 	_tiles[hex] = node
 	var keys: Array[String] = _meshes.tile_keys(tile)
 	_add_model(node, keys[0], "Base")
 	if tile.terrain_id.is_empty():
 		return
-	if keys.size() > 1:
-		_add_model(node, keys[1], "Feature")
+	for i: int in range(1, keys.size()):
+		_add_model(node, keys[i], "Feature" if i == 1 else "Feature%d" % i)
 	if not tile.improvement_id.is_empty():
 		_add_model(node, "improvement/" + tile.improvement_id, "Improvement")
 	if not tile.road_id.is_empty():
@@ -298,7 +312,7 @@ func _add_piece(
 	hex: Vector2i, key: String, color: Color, radius: float, offset: Vector3
 ) -> Node3D:
 	var piece: Node3D = Node3D.new()
-	piece.position = hex_to_world(hex) + offset
+	piece.position = ground(hex) + offset
 	piece.set_meta(&"hex", hex)
 	_world.add_child(piece)
 	var disc: MeshInstance3D = MeshInstance3D.new()
@@ -350,8 +364,8 @@ func _add_borders(state: GameState, rules: Ruleset, hex: Vector2i) -> void:
 	for next: Vector2i in Hex.neighbors(hex):
 		if state.owner_of(next) == owner:
 			continue
-		var middle: Vector3 = hex_to_world(hex)
-		var toward: Vector3 = (hex_to_world(next) - middle).normalized()
+		var middle: Vector3 = ground(hex)
+		var toward: Vector3 = (hex_to_world(next) - hex_to_world(hex)).normalized()
 		var across: Vector3 = toward.cross(Vector3.UP)
 		var edge: Vector3 = middle + toward * (sqrt(3.0) / 2.0 - 0.07) + Vector3(0.0, 0.05, 0.0)
 		_world.add_child(_bar(edge - across * 0.48, edge + across * 0.48, 0.09, _flat(color)))
@@ -394,7 +408,7 @@ func _add_patch(kind: String, hex: Vector2i, color: Color) -> void:
 	shape.rings = 0
 	var patch: MeshInstance3D = MeshInstance3D.new()
 	patch.mesh = shape
-	patch.position = hex_to_world(hex) + Vector3(0.0, HIGHLIGHT_HEIGHT, 0.0)
+	patch.position = ground(hex) + Vector3(0.0, HIGHLIGHT_HEIGHT, 0.0)
 	patch.material_override = _flat(color)
 	_mark(kind, patch)
 
@@ -402,7 +416,7 @@ func _add_patch(kind: String, hex: Vector2i, color: Color) -> void:
 ## A hexagonal outline.
 func _add_ring(kind: String, hex: Vector2i, color: Color, radius: float) -> void:
 	var ring: Node3D = Node3D.new()
-	var middle: Vector3 = hex_to_world(hex) + Vector3(0.0, HIGHLIGHT_HEIGHT + 0.02, 0.0)
+	var middle: Vector3 = ground(hex) + Vector3(0.0, HIGHLIGHT_HEIGHT + 0.02, 0.0)
 	var corners: PackedVector2Array = HexLayout.new(radius).corners(Vector2i.ZERO)
 	for i: int in 6:
 		var from: Vector3 = middle + Vector3(corners[i].x, 0.0, corners[i].y)
@@ -415,7 +429,7 @@ func _add_route(kind: String, hexes: Array[Vector2i], color: Color) -> void:
 	for i: int in hexes.size() - 1:
 		var lift: Vector3 = Vector3(0.0, LINE_HEIGHT, 0.0)
 		_mark(kind, _bar(
-			hex_to_world(hexes[i]) + lift, hex_to_world(hexes[i + 1]) + lift, 0.09, _flat(color)
+			ground(hexes[i]) + lift, ground(hexes[i + 1]) + lift, 0.09, _flat(color)
 		))
 
 
@@ -424,14 +438,16 @@ func _mark(kind: String, node: Node3D) -> void:
 	_highlights[kind] = _highlights.get(kind, 0) + 1
 
 
-## A thin box from one point to another at the same height.
+## A thin box from one point to another, which may be higher or lower.
 func _bar(from: Vector3, to: Vector3, width: float, material: Material) -> MeshInstance3D:
 	var shape: BoxMesh = BoxMesh.new()
 	shape.size = Vector3(from.distance_to(to), 0.02, width)
 	var bar: MeshInstance3D = MeshInstance3D.new()
 	bar.mesh = shape
 	bar.position = (from + to) / 2.0
-	bar.rotation.y = atan2(from.z - to.z, to.x - from.x)
+	var along: Vector3 = to - from
+	bar.rotation.y = atan2(-along.z, along.x)
+	bar.rotation.z = atan2(along.y, Vector2(along.x, along.z).length())
 	bar.material_override = material
 	return bar
 

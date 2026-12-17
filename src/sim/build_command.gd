@@ -73,9 +73,9 @@ static func advance(state: GameState, rules: Ruleset) -> void:
 static func _suits(type: ImprovementType, tile: Tile) -> bool:
 	if type.anywhere:
 		return true
-	if tile.feature_id.is_empty():
+	if tile.features.is_empty():
 		return type.terrains.has(tile.terrain_id)
-	return type.features.has(tile.feature_id)
+	return tile.features.any(func(id: String) -> bool: return type.features.has(id))
 
 
 func type_name() -> String:
