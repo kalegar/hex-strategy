@@ -26,6 +26,7 @@ const HOVER_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const SELECTION_COLOR: Color = Color("ffd84a")
 const REACHABLE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.25)
 const PATH_COLOR: Color = Color.WHITE
+const QUEUED_COLOR: Color = Color("5ad1ff")
 const TARGET_COLOR: Color = Color(1.0, 0.1, 0.1, 0.45)
 ## A right press that moves further than this, in screen pixels, is a drag.
 const CLICK_SLOP: float = 8.0
@@ -37,6 +38,10 @@ var catalog: TerrainCatalog
 var hovered: Variant = null
 ## A Vector2i, or null.
 var selected: Variant = null
+## Turns to reach the hovered hex, shown on it. 0 shows nothing.
+var turns_shown: int = 0
+## The selected unit's queued route, from where it stands.
+var queued_path: Array[Vector2i] = []
 var cities: CityLayer = CityLayer.new()
 var units: UnitLayer = UnitLayer.new()
 
@@ -114,6 +119,17 @@ func show_targets(hexes: Array[Vector2i]) -> void:
 ## Draws a line through these hexes. Empty to clear.
 func show_path(hexes: Array[Vector2i]) -> void:
 	_path = hexes
+	_highlights.queue_redraw()
+
+
+## Draws a queued route and marks its end. Empty to clear.
+func show_queued(hexes: Array[Vector2i]) -> void:
+	queued_path = hexes
+	_highlights.queue_redraw()
+
+
+func show_turns(count: int) -> void:
+	turns_shown = count
 	_highlights.queue_redraw()
 
 
@@ -243,13 +259,34 @@ func _draw_highlights() -> void:
 		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
 	for hex: Vector2i in _targets:
 		_highlights.draw_colored_polygon(layout.corners(hex), TARGET_COLOR)
+	if queued_path.size() > 1:
+		_draw_route(queued_path, QUEUED_COLOR)
+		_highlights.draw_arc(layout.hex_to_pixel(queued_path.back()), HEX_SIZE * 0.35, 0.0, TAU,
+				24, QUEUED_COLOR, 4.0, true)
 	if _path.size() > 1:
-		var line: PackedVector2Array = PackedVector2Array()
-		for hex: Vector2i in _path:
-			line.append(layout.hex_to_pixel(hex))
-		_highlights.draw_polyline(line, PATH_COLOR, 4.0, true)
+		_draw_route(_path, PATH_COLOR)
 	_draw_outline(hovered, HOVER_COLOR, 2.0)
 	_draw_outline(selected, SELECTION_COLOR, 4.0)
+	_draw_turns()
+
+
+func _draw_route(hexes: Array[Vector2i], color: Color) -> void:
+	var line: PackedVector2Array = PackedVector2Array()
+	for hex: Vector2i in hexes:
+		line.append(layout.hex_to_pixel(hex))
+	_highlights.draw_polyline(line, color, 4.0, true)
+
+
+## A plate on the hovered hex saying how many turns away it is.
+func _draw_turns() -> void:
+	if turns_shown <= 0 or hovered == null:
+		return
+	var hex: Vector2i = hovered
+	var center: Vector2 = layout.hex_to_pixel(hex)
+	var box: Rect2 = Rect2(center - Vector2(36.0, 13.0), Vector2(72.0, 26.0))
+	_highlights.draw_rect(box, Color(0.0, 0.0, 0.0, 0.8))
+	_highlights.draw_string(ThemeDB.fallback_font, center + Vector2(-36.0, 6.0),
+			"%d turns" % turns_shown, HORIZONTAL_ALIGNMENT_CENTER, 72.0, 16)
 
 
 func _draw_outline(hex: Variant, color: Color, width: float) -> void:

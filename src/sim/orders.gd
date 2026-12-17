@@ -46,7 +46,7 @@ static func waiting_unit(state: GameState, player_id: int) -> Unit:
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
 		if unit != null and unit.owner_id == player_id and unit.moves_left > 0 \
-				and unit.order == Unit.Order.NONE:
+				and unit.order == Unit.Order.NONE and unit.goal == null:
 			return unit
 	return null
 

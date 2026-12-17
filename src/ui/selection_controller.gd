@@ -128,12 +128,27 @@ func build(improvement_id: String) -> void:
 		_session.submit(BuildCommand.create(player_id, selected_id, improvement_id))
 
 
-## Orders the selected unit to attack the hex, or else to move there.
+## Orders the selected unit to attack the hex, or else to move there, queuing the
+## move if it is too far for this turn.
 func order(hex: Vector2i) -> void:
 	if _targets.has(hex):
 		_session.submit(AttackCommand.create(player_id, selected_id, hex))
 	elif _search != null and _search.destinations.has(hex):
 		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
+	elif _turns_to(hex) > 1:
+		_session.submit(QueueMoveCommand.create(player_id, selected_id, hex))
+
+
+func cancel_move() -> void:
+	var unit: Unit = selected_unit()
+	if unit != null and unit.goal != null:
+		_session.submit(CancelMoveCommand.create(player_id, selected_id))
+
+
+## Turns the selected unit needs to reach the hex, or 0 if it cannot.
+func _turns_to(hex: Vector2i) -> int:
+	var unit: Unit = selected_unit()
+	return Movement.turns_to(_state, _rules, unit, hex) if unit != null else 0
 
 
 func give_order(unit_order: Unit.Order) -> void:
@@ -178,19 +193,41 @@ func _select(id: int) -> void:
 		_map_view.select(unit.position)
 	_map_view.show_reachable(reachable)
 	_map_view.show_targets(_targets)
+	_map_view.show_queued(_queued_path(unit))
 	_preview()
 	selection_updated.emit()
 
 
+## The selected unit's queued route, starting where it stands. Empty if it has
+## none.
+func _queued_path(unit: Unit) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if unit == null or unit.goal == null:
+		return path
+	var way: Movement.Route = Movement.route(_state, _rules, unit, unit.goal)
+	if way != null:
+		path = way.path.duplicate()
+		path.push_front(unit.position)
+	return path
+
+
 func _preview() -> void:
 	var path: Array[Vector2i] = []
+	var turns: int = 0
 	if _search != null and _map_view.hovered != null:
 		var hovered: Vector2i = _map_view.hovered
+		var unit: Unit = selected_unit()
 		path = _search.path_to(hovered)
+		# Beyond this turn's reach, show the way and how long it takes.
+		if path.is_empty() and not _targets.has(hovered):
+			var way: Movement.Route = Movement.route(_state, _rules, unit, hovered)
+			if way != null and way.turns() > 1:
+				path = way.path.duplicate()
+				turns = way.turns()
 		if not path.is_empty():
-			var unit: Unit = _state.get_entity(selected_id) as Unit
 			path.push_front(unit.position)
 	_map_view.show_path(path)
+	_map_view.show_turns(turns)
 	_preview_attack()
 
 

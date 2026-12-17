@@ -36,22 +36,30 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var path: Array[Vector2i] = Movement.search(state, rules, unit).path_to(destination)
 	unit.stir()
 	var walked: Array[Vector2i] = Movement.follow(state, rules, unit, path)
+	var events: Array[GameEvent] = movement_events(state, rules, unit, walked)
+	events[0].data["blocked"] = unit.position != destination
+	return events
+
+
+## What is told about a unit having walked these hexes, the owner's event first.
+static func movement_events(
+	state: GameState, rules: Ruleset, unit: Unit, walked: Array[Vector2i]
+) -> Array[GameEvent]:
 	var events: Array[GameEvent] = [GameEvent.new("unit_moved", {
-		"unit_id": unit_id,
+		"unit_id": unit.id,
 		"path": walked.map(PlainData.hex_to_data),
 		"moves_left": unit.moves_left,
-		"blocked": unit.position != destination,
-	}, player_id)]
+	}, unit.owner_id)]
 	# Other players hear only about the steps they can see.
 	for other: int in state.living_player_ids():
-		if other == player_id:
+		if other == unit.owner_id:
 			continue
 		var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, other)
 		var seen: Array = walked.filter(
 			func(hex: Vector2i) -> bool: return visible.has(hex)
 		).map(PlainData.hex_to_data)
 		if not seen.is_empty():
-			events.append(GameEvent.new("unit_moved", {"unit_id": unit_id, "path": seen}, other))
+			events.append(GameEvent.new("unit_moved", {"unit_id": unit.id, "path": seen}, other))
 	events.append_array(Orders.wake_passed(state, rules, unit, walked))
 	return events
 

@@ -46,6 +46,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	unit.order = order as Unit.Order
 	unit.building = ""
+	# Any order but waking replaces a queued move.
+	if order != Unit.Order.NONE:
+		unit.goal = null
 	unit.watched.clear()
 	var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
 	match order:

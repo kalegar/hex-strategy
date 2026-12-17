@@ -72,6 +72,8 @@ static func badge(unit: Unit) -> String:
 			return "!"
 		Unit.Order.BUILD:
 			return "B"
+	if unit.goal != null:
+		return ">"
 	return "F" if unit.fortified else ""
 
 

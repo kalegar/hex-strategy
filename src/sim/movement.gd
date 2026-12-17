@@ -34,6 +34,98 @@ class Search:
 		return path
 
 
+## The way to a hex that may take several turns.
+class Route:
+	## The hexes entered, ending with the destination.
+	var path: Array[Vector2i] = []
+	## For each, the turn it is entered on. This turn is 1.
+	var turn_of: Array[int] = []
+
+	func turns() -> int:
+		return turn_of.back()
+
+	## The part to be walked this turn.
+	func leg() -> Array[Vector2i]:
+		return path.slice(0, turn_of.count(1))
+
+
+## The quickest way to a hex by what the unit's owner knows, or null if they know
+## of none. Unexplored tiles count as open ground, and units the unit could pass
+## are not avoided.
+static func route(
+	state: GameState, rules: Ruleset, unit: Unit, destination: Vector2i
+) -> Route:
+	if destination == unit.position or state.map.get_tile(destination) == null:
+		return null
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
+	var explored: Dictionary = state.explored.get(unit.owner_id, {})
+	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
+	var full: float = rules.units[unit.type_id].movement
+	# Per hex, the turn it is reached on and the movement left then.
+	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
+	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
+	var previous: Dictionary[Vector2i, Vector2i] = {}
+	var frontier: Array[Vector2i] = [unit.position]
+	while not frontier.is_empty():
+		var best: int = 0
+		for i: int in range(1, frontier.size()):
+			var other: Vector2i = frontier[i]
+			if _sooner(turn[other], remaining[other], turn[frontier[best]], remaining[frontier[best]]):
+				best = i
+		var hex: Vector2i = frontier.pop_at(best)
+		if hex == destination:
+			break
+		var moves: float = remaining[hex]
+		var at: int = turn[hex]
+		if moves <= 0:
+			moves = full
+			at += 1
+		var from: Tile = _known_tile(state, memory, visible, explored, hex)
+		for next: Vector2i in Hex.neighbors(hex):
+			if state.map.get_tile(next) == null:
+				continue
+			var cost: float = 1.0
+			var tile: Tile = _known_tile(state, memory, visible, explored, next)
+			if tile != null:
+				if not rules.terrain.is_passable(tile):
+					continue
+				cost = _step_cost(rules, from, tile)
+			if visible.has(next) and _is_hostile(state, unit, next):
+				continue
+			var left: float = _spend(moves, cost)
+			if turn.has(next) and not _sooner(at, left, turn[next], remaining[next]):
+				continue
+			turn[next] = at
+			remaining[next] = left
+			previous[next] = hex
+			if not frontier.has(next):
+				frontier.append(next)
+	if not previous.has(destination):
+		return null
+	var result: Route = Route.new()
+	var step: Vector2i = destination
+	while step != unit.position:
+		result.path.append(step)
+		result.turn_of.append(turn[step])
+		step = previous[step]
+	result.path.reverse()
+	result.turn_of.reverse()
+	return result
+
+
+## How many turns it takes to get to a hex, counting this one, or 0 if no way is
+## known.
+static func turns_to(
+	state: GameState, rules: Ruleset, unit: Unit, destination: Vector2i
+) -> int:
+	var way: Route = route(state, rules, unit, destination)
+	return way.turns() if way != null else 0
+
+
+static func _sooner(turn: int, left: float, other_turn: int, other_left: float) -> bool:
+	return turn < other_turn or (turn == other_turn and left > other_left)
+
+
 static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})

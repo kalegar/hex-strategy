@@ -145,6 +145,7 @@ func _connect_game_ui() -> void:
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
 	_unit_panel.build_pressed.connect(_selection.build)
+	_unit_panel.cancel_move_pressed.connect(_selection.cancel_move)
 	_handover.continued.connect(_begin_turn)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
@@ -193,8 +194,19 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	_announce(events)
 	if _viewer_id != previous:
 		_hand_over(previous)
-	elif new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events):
+	elif not _focus_held(events) and (
+		new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events)
+	):
 		_auto_focus()
+
+
+## A queued move that stopped the turn is shown, whatever the settings say.
+func _focus_held(events: Array[GameEvent]) -> bool:
+	for event: GameEvent in events:
+		if event.type == "turn_held":
+			_focus.go_to_unit(_view, event.data["unit_id"])
+			return true
+	return false
 
 
 ## Hides everything until the next player says they are ready.
@@ -241,6 +253,8 @@ static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 		match event.type:
 			"city_blocked":
 				text = "Too close to another city"
+			"queue_blocked":
+				text = "A queued move was blocked"
 			"unit_woken":
 				text = "A unit on alert has seen an enemy"
 			"combat":
