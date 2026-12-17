@@ -101,8 +101,7 @@ func read_data(data: Dictionary) -> bool:
 	var given: Variant = PlainData.read_int(data, "order")
 	var dug_in: Variant = data.get("fortified")
 	var seen: Variant = data.get("watched")
-	# Missing from saves made before workers.
-	var work: Variant = data.get("building", "")
+	var work: Variant = data.get("building")
 	if unit_type == null or hex == null or moves == null or hit_points == null \
 			or given == null or given < 0 or given >= Order.size() \
 			or typeof(dug_in) != TYPE_BOOL or typeof(seen) != TYPE_ARRAY \
@@ -114,8 +113,7 @@ func read_data(data: Dictionary) -> bool:
 	health = hit_points
 	order = given
 	building = work
-	# Missing from saves made before queued moves.
-	var queued: Variant = data.get("goal", [])
+	var queued: Variant = data.get("goal")
 	if typeof(queued) != TYPE_ARRAY:
 		return false
 	var queued_list: Array = queued
