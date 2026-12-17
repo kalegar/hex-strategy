@@ -17,7 +17,7 @@ func type_name() -> String:
 
 
 func validate(state: GameState, _rules: Ruleset) -> String:
-	if not state.players.has(target_id):
+	if not state.players.has(target_id) or state.players[target_id].eliminated:
 		return "No such player"
 	if target_id == player_id:
 		return "You cannot declare war on yourself"

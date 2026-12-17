@@ -41,6 +41,8 @@ func show_city(state: GameState, city: City, rules: Ruleset) -> void:
 	for child: Node in _body.get_children():
 		child.queue_free()
 	_add_heading("City")
+	if city.capital_of != 0:
+		_add_text("Original capital of " + state.players[city.capital_of].name)
 	_add_text(describe_stats(state, city, rules))
 	_add_heading("Production queue")
 	_add_queue(state, city, rules)

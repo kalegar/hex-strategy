@@ -62,6 +62,9 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	city.position = hex
 	var count: int = state.cities().filter(func(c: City) -> bool: return c.owner_id == owner).size()
 	city.name = "%s city %d" % [state.players[owner].name, count + 1]
+	# Cities are never destroyed, so an existing capital means this is not the first.
+	if not state.cities().any(func(c: City) -> bool: return c.capital_of == owner):
+		city.capital_of = owner
 	state.add_entity(city)
 	state.claim(hex, owner, city.id)
 	for next: Vector2i in Hex.neighbors(hex):

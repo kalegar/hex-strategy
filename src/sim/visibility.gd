@@ -66,11 +66,13 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 
 	var view: GameState = GameState.new()
 	view.turn = state.turn
+	view.winner = state.winner
 	view.turns = state.turns
 	view.diplomacy = state.diplomacy
 	# Other players' treasuries stay private.
 	for id: int in state.players:
 		var player: PlayerState = PlayerState.new(id, state.players[id].name)
+		player.eliminated = state.players[id].eliminated
 		if id == player_id:
 			player.gold = state.players[id].gold
 		view.players[id] = player

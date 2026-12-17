@@ -29,7 +29,11 @@ func validate(state: GameState, rules: Ruleset) -> String:
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	var origin: Vector2i = unit.position
-	var defender: int = Combat.target_at(state, rules, target).owner_id
+	var hit: SimEntity = Combat.target_at(state, rules, target)
+	var defender: int = hit.owner_id
+	var hit_unit: Unit = hit as Unit
+	# Taking either of these can end a player, or the game.
+	var decisive: bool = hit is City or (hit_unit != null and rules.units[hit_unit.type_id].founds_cities)
 	# Who saw the attack, before it changes what anyone can see.
 	var sight: Dictionary[int, Dictionary] = {}
 	for player: int in state.living_player_ids():
@@ -49,6 +53,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		if sight[player].has(origin):
 			data["from"] = PlainData.hex_to_data(origin)
 		events.append(GameEvent.new("combat", data, player))
+	if decisive and outcome["captured"]:
+		events.append_array(Victory.update(state, rules, defender))
 	return events
 
 
