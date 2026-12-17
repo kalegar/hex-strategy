@@ -23,9 +23,13 @@ func validate(state: GameState, _rules: Ruleset) -> String:
 	return ""
 
 
+## Queued moves go first. If one leaves a unit needing orders, the turn goes on.
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
+	var events: Array[GameEvent] = QueuedMoves.run(state, rules, player_id)
+	if events.any(func(event: GameEvent) -> bool: return event.type == "turn_held"):
+		return events
 	state.turns.finish(player_id)
-	var events: Array[GameEvent] = [GameEvent.new("turn_ended", {"player_id": player_id})]
+	events.append(GameEvent.new("turn_ended", {"player_id": player_id}))
 	var everyone_done: bool = state.living_player_ids().all(state.turns.has_finished)
 	if everyone_done:
 		state.turn += 1

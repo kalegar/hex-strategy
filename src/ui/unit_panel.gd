@@ -5,6 +5,7 @@ extends PanelContainer
 signal order_pressed(order: Unit.Order)
 signal found_city_pressed
 signal build_pressed(improvement_id: String)
+signal cancel_move_pressed
 
 var _name: Label = Label.new()
 var _stats: Label = Label.new()
@@ -13,6 +14,7 @@ var _skip: Button = Button.new()
 var _rest: Button = Button.new()
 var _alert: Button = Button.new()
 var _stop: Button = Button.new()
+var _cancel: Button = Button.new()
 var _builds: HBoxContainer = HBoxContainer.new()
 ## What the rest button orders, which depends on the unit.
 var _rest_order: Unit.Order = Unit.Order.FORTIFY
@@ -45,6 +47,10 @@ func _ready() -> void:
 	_stop.focus_mode = Control.FOCUS_NONE
 	_stop.pressed.connect(order_pressed.emit.bind(Unit.Order.NONE))
 	buttons.add_child(_stop)
+	_cancel.text = "Cancel Queued Movement"
+	_cancel.focus_mode = Control.FOCUS_NONE
+	_cancel.pressed.connect(cancel_move_pressed.emit)
+	buttons.add_child(_cancel)
 	_builds.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(_builds)
 	column.add_child(buttons)
@@ -89,6 +95,7 @@ func show_unit(
 			building.name, tile.work.get(unit.building, 0), building.turns
 		]
 	_stop.visible = building != null
+	_cancel.visible = unit.goal != null
 	for child: Node in _builds.get_children():
 		_builds.remove_child(child)
 		child.queue_free()
@@ -108,6 +115,10 @@ func show_unit(
 		var reason: String = founding_problem
 		_found.disabled = not reason.is_empty()
 		_found.tooltip_text = reason
+
+
+func can_cancel_move() -> bool:
+	return visible and _cancel.visible
 
 
 static func describe(unit: Unit, unit_type: UnitType) -> String:

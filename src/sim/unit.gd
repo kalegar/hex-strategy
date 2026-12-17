@@ -26,6 +26,8 @@ var health: int
 var order: Order = Order.NONE
 ## The improvement being built, while the order is BUILD.
 var building: String = ""
+## The hex a queued move leads to, as a Vector2i, or null.
+var goal: Variant = null
 ## Dug in, with better defence, until it moves or attacks. Unlike the order, this
 ## can be seen by others.
 var fortified: bool = false
@@ -42,6 +44,7 @@ func is_resting() -> bool:
 func stir() -> void:
 	order = Order.NONE
 	building = ""
+	goal = null
 	fortified = false
 	watched.clear()
 
@@ -81,6 +84,11 @@ func write_data(data: Dictionary) -> void:
 	data["health"] = health
 	data["order"] = order
 	data["building"] = building
+	var queued: Array = []
+	if goal != null:
+		var hex_goal: Vector2i = goal
+		queued = PlainData.hex_to_data(hex_goal)
+	data["goal"] = queued
 	data["fortified"] = fortified
 	data["watched"] = watched.duplicate()
 
@@ -106,6 +114,15 @@ func read_data(data: Dictionary) -> bool:
 	health = hit_points
 	order = given
 	building = work
+	# Missing from saves made before queued moves.
+	var queued: Variant = data.get("goal", [])
+	if typeof(queued) != TYPE_ARRAY:
+		return false
+	var queued_list: Array = queued
+	if not queued_list.is_empty():
+		goal = PlainData.read_hex(data, "goal")
+		if goal == null:
+			return false
 	fortified = dug_in
 	watched.clear()
 	for entry: Variant in seen:

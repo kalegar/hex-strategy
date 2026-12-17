@@ -56,6 +56,7 @@ A **turn** ends when every living player has finished it.
 
 **Unit orders**
 
+- **Queued move:** right-clicking beyond a unit's reach sends it there over several turns. It moves only when the player ends the turn, so it can be cancelled first. If it cannot end a turn's move where it should, the queue is dropped and the turn goes on until the unit is given orders. So it does if a unit arrives with movement left.
 - **Skip:** leaves the unit out for this turn. Moving it cancels the skip.
 - **Sleep** (civilians) and **Fortify** (military): the unit rests until the player selects it. A fortified unit defends 20% better until it moves or attacks.
 - **Alert** (any unit): sleeps, and fortifies if military, until an enemy at war comes into the unit's own line of sight. It stays dug in after waking.

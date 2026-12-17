@@ -7,7 +7,7 @@ class_name SaveGame
 
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes, and convert older versions in read.
-const VERSION: int = 3
+const VERSION: int = 4
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -92,8 +92,9 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		result.error = "Not a saved game"
 		return result
 	var version: Variant = PlainData.read_int(data, "version")
-	# Version 3 added workers, which older saves simply do not have.
-	if version != 1 and version != 2 and version != VERSION:
+	# Versions 3 and 4 added workers and queued moves, which older saves simply do
+	# not have.
+	if version == null or version < 1 or version > VERSION:
 		result.error = "This save is from a different version of the game"
 		return result
 	var saved: Variant = data.get("state")
@@ -102,7 +103,7 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		var upgraded: Dictionary = saved
 		upgraded["memory"] = []
 	var state: GameState = GameState.from_dict(saved, entity_types)
-	if state != null and version < VERSION:
+	if state != null and version < 3:
 		_pave_cities(state, rules)
 	if state == null or not _fits(state, rules):
 		result.error = "The save is damaged"
@@ -136,6 +137,8 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			return false
 		if unit != null:
 			if not rules.units.has(unit.type_id) or not state.map.tiles.has(unit.position):
+				return false
+			if unit.goal != null and not state.map.tiles.has(unit.goal):
 				return false
 			if unit.order == Unit.Order.BUILD \
 					and not rules.terrain.improvements.has(unit.building):

@@ -49,6 +49,7 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	for city: City in state.cities():
 		if Hex.distance(city.position, unit.position) < rules.city.min_distance:
 			unit.moves_left = 0
+			unit.goal = null
 			return [GameEvent.new("city_blocked", {"unit_id": unit_id}, player_id)]
 	state.remove_entity(unit_id)
 	var founded: City = CityRules.found(state, rules, player_id, unit.position)
