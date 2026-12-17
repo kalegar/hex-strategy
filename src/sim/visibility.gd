@@ -67,6 +67,19 @@ static func reveal(state: GameState, rules: Ruleset, player_id: int) -> void:
 	var visible: Dictionary[Vector2i, bool] = visible_hexes(state, rules, player_id)
 	state.explored[player_id].merge(visible)
 	state.memory_of(player_id).record(state, visible)
+	_meet(state, player_id, visible)
+
+
+## Players meet when one has another's unit or city in sight.
+static func _meet(state: GameState, player_id: int, visible: Dictionary[Vector2i, bool]) -> void:
+	for entity: SimEntity in state.entities.values():
+		if entity.owner_id == 0 or entity.owner_id == player_id:
+			continue
+		var unit: Unit = entity as Unit
+		var city: City = entity as City
+		if (unit != null and visible.has(unit.position)) \
+				or (city != null and visible.has(city.position)):
+			state.diplomacy.meet(player_id, entity.owner_id)
 
 
 ## The state as plain data, holding only what this player may know. Anything not
@@ -80,15 +93,6 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	var view: GameState = GameState.new()
 	view.turn = state.turn
 	view.winner = state.winner
-	view.turns = state.turns
-	view.diplomacy = state.diplomacy
-	# Other players' treasuries stay private.
-	for id: int in state.players:
-		var player: PlayerState = PlayerState.new(id, state.players[id].name)
-		player.eliminated = state.players[id].eliminated
-		if id == player_id:
-			player.gold = state.players[id].gold
-		view.players[id] = player
 	var memory: PlayerMemory = state.memory.get(player_id, PlayerMemory.new())
 	view.map.width = state.map.width
 	view.map.height = state.map.height
@@ -123,6 +127,7 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 				and not visible.has(remembered.position):
 			view.entities[id] = remembered
 			highest_id = maxi(highest_id, id)
+	_add_players(state, view, player_id)
 	# Borders are as they are in sight, and as last seen elsewhere.
 	for hex: Vector2i in state.territory:
 		if visible.has(hex):
@@ -138,6 +143,37 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	return view.to_dict().duplicate(true)
 
 
-## The city is left out of a claim if the view does not include it.
+## Adds the players this one knows: themselves, those they have met and whoever
+## they can see. Everyone is known once the game is over. What concerns the others
+## is left out.
+static func _add_players(state: GameState, view: GameState, player_id: int) -> void:
+	var seen: Dictionary[int, bool] = {player_id: true}
+	for entity: SimEntity in view.entities.values():
+		seen[entity.owner_id] = true
+	for id: int in state.players:
+		if state.winner == 0 and not seen.has(id) and not state.diplomacy.has_met(player_id, id):
+			continue
+		var player: PlayerState = PlayerState.new(id, state.players[id].name)
+		player.eliminated = state.players[id].eliminated
+		# Other players' treasuries stay private.
+		if id == player_id:
+			player.gold = state.players[id].gold
+		view.players[id] = player
+	view.turns = state.turns.known_to(player_id, view.players)
+	view.diplomacy = state.diplomacy.known_to(player_id, view.players)
+	# Copied before changing, as these may be the real cities or the memory of them.
+	for id: int in view.entities.keys():
+		var city: City = view.entities[id] as City
+		if city != null and city.owner_id != player_id and city.capital_of != 0 \
+				and not view.players.has(city.capital_of):
+			var unnamed: City = city.public_copy()
+			unnamed.capital_of = 0
+			view.entities[id] = unnamed
+
+
+## A border in sight shows even if its owner has not been met, but not their
+## name. The city is left out of a claim if the view does not include it.
 static func _claim_in_view(view: GameState, hex: Vector2i, claim: Vector2i) -> void:
+	if not view.players.has(claim.x):
+		view.players[claim.x] = PlayerState.new(claim.x, "")
 	view.claim(hex, claim.x, claim.y if view.entities.has(claim.y) else 0)

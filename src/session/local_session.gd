@@ -22,6 +22,13 @@ func local_player_ids() -> Array[int]:
 	return ids
 
 
+func acting_player_ids() -> Array[int]:
+	var state: GameState = _simulation.state
+	return local_player_ids().filter(
+		func(id: int) -> bool: return not state.players[id].eliminated and state.turns.can_act(id)
+	)
+
+
 ## Commands are applied in the order received. One submitted from a signal
 ## handler waits until every player has been told about the current one.
 func submit(command: Command) -> void:

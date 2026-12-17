@@ -21,6 +21,10 @@ signal command_rejected(player_id: int, reason: String)
 @abstract func local_player_ids() -> Array[int]
 
 
+## The local players who may act now, in ID order.
+@abstract func acting_player_ids() -> Array[int]
+
+
 ## Sends a command for the player named in command.player_id.
 @abstract func submit(command: Command) -> void
 

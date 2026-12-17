@@ -13,6 +13,8 @@ var _focus: TurnFocus
 ## Where preferences are kept. Changed only by tests, before the screen is added.
 var settings_path: String = UserSettings.PATH
 var _settings: UserSettings
+## Per player, news of other players that they have yet to read.
+var _notices: Dictionary[int, String] = {}
 ## Where games are saved. Changed only by tests, before the screen is added.
 var saves_dir: String = SaveGame.DIR
 ## Where the definitions come from. Changed only by tests, before the screen is added.
@@ -36,6 +38,7 @@ var mods_dir: String = Ruleset.MODS_DIR
 @onready var _save_menu: SaveMenu = $Hud/SaveMenu
 @onready var _save_button: Button = $Hud/SaveButton
 @onready var _load_button: Button = $Hud/LoadButton
+@onready var _diplomacy: DiplomacyScreen = $Hud/Diplomacy
 
 
 func _ready() -> void:
@@ -56,6 +59,9 @@ func _ready() -> void:
 	# The camera polls the keys, so covering the screen is not enough to stop it.
 	_settings_menu.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _settings_menu.visible)
+	)
+	_diplomacy.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _diplomacy.visible)
 	)
 	_start.load_pressed.connect(_open_load)
 	_save_button.pressed.connect(_open_save)
@@ -115,7 +121,7 @@ func _begin(session: GameSession) -> void:
 	_session.command_rejected.connect(_on_command_rejected)
 	_viewer_id = _session.local_player_ids()[0]
 	_view = _session.get_view(_viewer_id)
-	var next: int = Hotseat.next_player(_session, _view, _viewer_id)
+	var next: int = Hotseat.next_player(_session, _viewer_id)
 	if next != _viewer_id:
 		_viewer_id = next
 		_view = _session.get_view(next)
@@ -124,6 +130,8 @@ func _begin(session: GameSession) -> void:
 	else:
 		_selection.use_session(_session)
 	_hotseat.forget_cameras()
+	_notices.clear()
+	_diplomacy.hide()
 	_error.text = ""
 	_forecast.text = ""
 	_outcome.hide()
@@ -145,7 +153,10 @@ func _connect_game_ui() -> void:
 	_map_view.hover_changed.connect(_update_tile_panel.unbind(1))
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
 	_turn_bar.end_turn_pressed.connect(_end_turn)
-	_turn_bar.declare_war_pressed.connect(_declare_war)
+	_turn_bar.diplomacy_pressed.connect(_open_diplomacy)
+	_diplomacy.declare_war_pressed.connect(_declare_war)
+	_diplomacy.make_peace_pressed.connect(_make_peace)
+	_selection.city_contacted.connect(_open_diplomacy)
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
 	_unit_panel.build_pressed.connect(_selection.build)
@@ -176,10 +187,29 @@ func _declare_war(target_id: int) -> void:
 	_session.submit(DeclareWarCommand.create(_viewer_id, target_id))
 
 
+func _make_peace(target_id: int) -> void:
+	_session.submit(MakePeaceCommand.create(_viewer_id, target_id))
+
+
+func _open_diplomacy(other_id: int) -> void:
+	var met: bool = _view.diplomacy.has_met(_viewer_id, other_id)
+	if met and not _view.players[other_id].eliminated and _view.winner == 0:
+		_diplomacy.open_for(_view, _viewer_id, other_id)
+
+
+## Takes a fresh view of the game and shows it.
+func _refresh() -> void:
+	_view = _session.get_view(_viewer_id)
+	_show_view()
+
+
 func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
+	var news: String = _news(player_id, events)
+	if player_id != _viewer_id or _handover.visible:
+		_keep_news(player_id, news)
 	if player_id != _viewer_id:
 		return
-	_error.text = describe_events(events, _viewer_id)
+	_error.text = _join(describe_events(events, _viewer_id), news)
 	# Taken before the view is refreshed, to see what this changed.
 	var selected: int = _selection.selected_id
 	var was_waiting: bool = TurnFocus.needs_decision(_view, selected)
@@ -190,13 +220,14 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	# A new turn starts again from the first player.
 	var previous: int = _viewer_id
 	if new_turn or not _view.turns.can_act(_viewer_id):
-		var next: int = Hotseat.next_player(_session, _view, _viewer_id)
+		var next: int = Hotseat.next_player(_session, _viewer_id)
 		if next != _viewer_id:
 			_viewer_id = next
 			_view = _session.get_view(next)
 	_show_view()
 	_announce(events)
 	if _viewer_id != previous:
+		_keep_news(previous, news)
 		_hand_over(previous)
 	elif not _focus_held(events) and (
 		new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events)
@@ -219,12 +250,15 @@ func _hand_over(previous: int) -> void:
 	_map_view.select(null)
 	_error.text = ""
 	_forecast.text = ""
+	_diplomacy.hide()
 	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
 
 
 ## The player has taken the screen.
 func _begin_turn() -> void:
 	_hotseat.restore_camera(_viewer_id, _map_view.bounds())
+	_error.text = _notices.get(_viewer_id, "")
+	_notices.erase(_viewer_id)
 	_auto_focus()
 
 
@@ -277,6 +311,45 @@ static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 	return text
 
 
+## What these events say about other players, for the player they were sent to.
+func _news(player_id: int, events: Array[GameEvent]) -> String:
+	var lines: PackedStringArray = []
+	var view: GameState = null
+	for event: GameEvent in events:
+		if event.type not in ["players_met", "war_declared", "peace_offered", "peace_made"]:
+			continue
+		if view == null:
+			view = _session.get_view(player_id)
+		if event.type == "players_met":
+			lines.append("You have met %s" % view.players[event.data["other_id"]].name)
+			continue
+		var actor: int = event.data["player_id"]
+		var target: int = event.data["target_id"]
+		if actor == player_id:
+			continue
+		var who: String = view.players[actor].name
+		var whom: String = "you" if target == player_id else view.players[target].name
+		match event.type:
+			"war_declared":
+				lines.append("%s declared war on %s" % [who, whom])
+			"peace_offered":
+				lines.append("%s offers %s peace" % [who, whom])
+			"peace_made":
+				lines.append("%s made peace with %s" % [who, whom])
+	return ". ".join(lines)
+
+
+func _keep_news(player_id: int, news: String) -> void:
+	if not news.is_empty():
+		_notices[player_id] = _join(_notices.get(player_id, ""), news)
+
+
+static func _join(first: String, second: String) -> String:
+	if first.is_empty() or second.is_empty():
+		return first + second
+	return first + ". " + second
+
+
 static func describe_combat(data: Dictionary) -> String:
 	var text: String = "Dealt %d damage, took %d." % [data["dealt"], data["taken"]]
 	if data["destroyed"]:
@@ -300,6 +373,7 @@ func _show_view() -> void:
 	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
 	_selection.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _rules, _viewer_id)
+	_diplomacy.show_state(_view, _viewer_id)
 	_turn_bar.show_waiting(
 		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id)
 	)

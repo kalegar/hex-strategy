@@ -27,6 +27,11 @@ func before_each() -> void:
 	_c = _state.add_player("C").id
 	_d = _state.add_player("D").id
 	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+	# These tests are about players who already know each other.
+	for first: int in [_a, _b, _c, _d]:
+		for second: int in [_a, _b, _c, _d]:
+			if first < second:
+				_state.diplomacy.meet(first, second)
 
 
 func test_turn_advances_when_everyone_has_finished_in_any_order() -> void:

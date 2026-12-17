@@ -1,14 +1,15 @@
 class_name TurnBar
 extends VBoxContainer
-## Turn number, the player now at the screen, their gold, and the turn and war
-## buttons.
+## Turn number, the player now at the screen, their gold, the turn button and a
+## list of the players they have met.
 
 signal end_turn_pressed
-signal declare_war_pressed(target_id: int)
+signal diplomacy_pressed(player_id: int)
 
 var _title: Label = Label.new()
 var _gold: Label = Label.new()
-var _wars: VBoxContainer = VBoxContainer.new()
+var _diplomacy: Button = Button.new()
+var _met: VBoxContainer = VBoxContainer.new()
 var _end_turn: Button = Button.new()
 
 
@@ -21,7 +22,12 @@ func _ready() -> void:
 	_end_turn.pressed.connect(end_turn_pressed.emit)
 	add_child(_title)
 	add_child(_gold)
-	add_child(_wars)
+	_diplomacy.focus_mode = Control.FOCUS_NONE
+	_diplomacy.toggle_mode = true
+	_diplomacy.toggled.connect(func(open: bool) -> void: _met.visible = open)
+	_met.visible = false
+	add_child(_diplomacy)
+	add_child(_met)
 	add_child(_end_turn)
 
 
@@ -45,20 +51,33 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = "Gold %d" % state.players[viewer_id].gold
-	for child: Node in _wars.get_children():
+	_show_met(state, viewer_id)
+
+
+## One button for each living player the viewer has met.
+func _show_met(state: GameState, viewer_id: int) -> void:
+	for child: Node in _met.get_children():
 		child.queue_free()
+	var offers: bool = false
+	var others: int = 0
 	for other: int in state.living_player_ids():
-		if other == viewer_id:
+		if other == viewer_id or not state.diplomacy.has_met(viewer_id, other):
 			continue
+		others += 1
 		var button: Button = Button.new()
 		button.focus_mode = Control.FOCUS_NONE
-		if state.diplomacy.at_war(viewer_id, other):
-			button.text = "At war with " + state.players[other].name
-			button.disabled = true
-		else:
-			button.text = "Declare war on " + state.players[other].name
-			button.pressed.connect(declare_war_pressed.emit.bind(other))
-		_wars.add_child(button)
+		button.text = state.players[other].name
+		if state.diplomacy.has_offered(other, viewer_id):
+			button.text += " (offers peace)"
+			offers = true
+		elif state.diplomacy.at_war(viewer_id, other):
+			button.text += " (at war)"
+		button.pressed.connect(diplomacy_pressed.emit.bind(other))
+		_met.add_child(button)
+	_diplomacy.visible = others > 0
+	_diplomacy.text = "Diplomacy (peace offered)" if offers else "Diplomacy"
+	if others == 0:
+		_diplomacy.button_pressed = false
 
 
 ## The color a player's units are drawn in.

@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://src/ui/settings_menu.gd" id="11"]
 [ext_resource type="Script" path="res://src/ui/save_menu.gd" id="12"]
 [ext_resource type="Script" path="res://src/view/map_view_3d.gd" id="13"]
+[ext_resource type="Script" path="res://src/ui/diplomacy_screen.gd" id="14"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -146,6 +147,13 @@ offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 script = ExtResource("8")
+
+[node name="Diplomacy" type="ColorRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("14")
 
 [node name="Start" type="ColorRect" parent="Hud"]
 anchors_preset = 15

@@ -13,11 +13,9 @@ func _init(camera: MapCamera) -> void:
 
 
 ## The first local player who can act now, or `otherwise` if none can.
-static func next_player(session: GameSession, view: GameState, otherwise: int) -> int:
-	for id: int in session.local_player_ids():
-		if not view.players[id].eliminated and view.turns.can_act(id):
-			return id
-	return otherwise
+static func next_player(session: GameSession, otherwise: int) -> int:
+	var acting: Array[int] = session.acting_player_ids()
+	return otherwise if acting.is_empty() else acting[0]
 
 
 func forget_cameras() -> void:

@@ -31,15 +31,23 @@ func submit(command: Command) -> CommandResult:
 		return CommandResult.new("You have ended your turn")
 	var ahead: int = state.turns.waiting_for(command.player_id)
 	if ahead != 0:
-		return CommandResult.new("Waiting for %s to finish" % state.players[ahead].name)
+		var who: String = "another player"
+		if state.diplomacy.has_met(command.player_id, ahead):
+			who = state.players[ahead].name
+		return CommandResult.new("Waiting for %s to finish" % who)
 	var error: String = command.validate(state, rules)
 	if not error.is_empty():
 		return CommandResult.new(error)
 	# Recorded before applying, in case apply changes the command's own fields.
 	command_log.append(command.to_dict())
+	var strangers: Array[Vector2i] = _strangers()
 	var events: Array[GameEvent] = command.apply(state, rules)
 	events.append_array(Orders.wake_alerted(state, rules))
 	_reveal_all()
+	for pair: Vector2i in strangers:
+		if state.diplomacy.has_met(pair.x, pair.y):
+			events.append(GameEvent.new("players_met", {"other_id": pair.y}, pair.x))
+			events.append(GameEvent.new("players_met", {"other_id": pair.x}, pair.y))
 	return CommandResult.new("", events)
 
 
@@ -54,3 +62,13 @@ func submit_data(input: Variant) -> CommandResult:
 func _reveal_all() -> void:
 	for player_id: int in state.players:
 		Visibility.reveal(state, rules, player_id)
+
+
+## The pairs of players who have not met.
+func _strangers() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for a: int in state.players:
+		for b: int in state.players:
+			if a < b and not state.diplomacy.has_met(a, b):
+				result.append(Vector2i(a, b))
+	return result

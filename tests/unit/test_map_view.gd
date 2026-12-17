@@ -18,7 +18,7 @@ func test_setup_creates_a_game_on_the_test_map() -> void:
 	assert_eq(game.error, "")
 	var view: GameState = game.session.get_view(game.session.local_player_ids()[0])
 	assert_eq(view.map.tiles.size(), 240)
-	assert_eq(view.players.size(), 2)
+	assert_eq(view.players.size(), 1, "nobody has met yet")
 
 
 func test_setup_reports_problems() -> void:
@@ -105,10 +105,12 @@ func test_every_turn_starts_with_the_first_player() -> void:
 	var bar: TurnBar = main.get_node("Hud/TurnBar")
 	var title: Label = bar.get_child(0)
 	var seen: Array[String] = [title.text]
+	var session: LocalSession = main.get("_session")
+	(session.get("_simulation") as Simulation).state.diplomacy.meet(1, 2)
 	# Two turns at peace, then war is declared and two more follow.
 	for i: int in 7:
 		if i == 4:
-			bar.declare_war_pressed.emit(main.get("_view").living_player_ids()[1])
+			session.submit(DeclareWarCommand.create(1, 2))
 		TestTurns.press_end(main)
 		seen.append(title.text)
 	assert_eq(seen, [

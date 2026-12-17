@@ -53,6 +53,18 @@ func living_player_ids() -> Array[int]:
 	return ids
 
 
+## The players who know all of these: each has met them, or is one of them.
+func players_knowing(subjects: Array[int]) -> Array[int]:
+	var result: Array[int] = []
+	for id: int in players:
+		if subjects.all(
+			func(other: int) -> bool: return other == id or diplomacy.has_met(id, other)
+		):
+			result.append(id)
+	result.sort()
+	return result
+
+
 ## Every city, in the order founded.
 func cities() -> Array[City]:
 	var result: Array[City] = []
@@ -133,11 +145,10 @@ func to_dict() -> Dictionary:
 	entity_ids.sort()
 	for id: int in entity_ids:
 		entity_list.append(entities[id].to_dict())
-	return {
+	var result: Dictionary = {
 		"turn": turn,
 		"winner": winner,
 		"turns": turns.to_dict(),
-		"wars": diplomacy.to_data(),
 		"explored": _explored_data(),
 		"territory": territory_to_data(territory),
 		"memory": _memory_data(),
@@ -149,6 +160,8 @@ func to_dict() -> Dictionary:
 		"entities": entity_list,
 		"map": map.to_dict(),
 	}
+	diplomacy.write_data(result)
+	return result
 
 
 ## The decoded state, or null if the input is malformed.
@@ -190,7 +203,7 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 			return null
 		state.players[player.id] = player
 	state.turns = TurnState.from_dict(dictionary.get("turns"), state.players)
-	state.diplomacy = Diplomacy.from_data(dictionary.get("wars"), state.players)
+	state.diplomacy = Diplomacy.from_data(dictionary, state.players)
 	if state.turns == null or state.diplomacy == null:
 		return null
 	var held: Variant = territory_from_data(dictionary.get("territory"), state.players)

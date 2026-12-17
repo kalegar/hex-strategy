@@ -79,8 +79,6 @@ static func badge(unit: Unit) -> String:
 
 
 ## The color a player's units and cities are drawn in.
-static func owner_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
-	var ids: Array[int] = state.players.keys()
-	ids.sort()
+static func owner_color(_state: GameState, rules: Ruleset, player_id: int) -> Color:
 	var colors: Array[Color] = rules.setup.player_colors
-	return colors[ids.find(player_id) % colors.size()]
+	return colors[(player_id - 1) % colors.size()]

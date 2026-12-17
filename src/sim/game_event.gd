@@ -23,6 +23,14 @@ func to_dict() -> Dictionary:
 	return {"type": type, "data": data.duplicate(true), "audience": audience}
 
 
+## The same event once for each of these players.
+static func for_each(players: Array, event_type: String, event_data: Dictionary) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	for player_id: int in players:
+		events.append(GameEvent.new(event_type, event_data.duplicate(true), player_id))
+	return events
+
+
 ## The decoded event, or null if the input is malformed.
 static func from_dict(input: Variant) -> GameEvent:
 	if typeof(input) != TYPE_DICTIONARY:
