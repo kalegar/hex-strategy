@@ -64,6 +64,9 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		growth = "Starving"
 	return "\n".join(PackedStringArray([
 		"Population %d" % city.population,
+		"Health %d/%d, defence %d" % [
+			city.health, Combat.CITY_HEALTH, roundi(Combat.city_strength(state, rules, city))
+		],
 		"Food %d/%d (%+d a turn)" % [
 			city.food_stored, CityRules.growth_cost(city.population), surplus
 		],

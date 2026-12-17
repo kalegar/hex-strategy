@@ -12,9 +12,13 @@ var _rules: Ruleset
 var _map_view: MapView
 var _state: GameState
 var _search: Movement.Search
+## The hexes the selected unit can attack.
+var _targets: Array[Vector2i] = []
 
 ## Sent when the selection, or what is selected, changes.
 signal selection_updated
+## What attacking the hovered hex would do, or an empty string.
+signal forecast_changed(text: String)
 
 
 func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
@@ -104,11 +108,12 @@ func found_city() -> void:
 		_session.submit(FoundCityCommand.create(player_id, selected_id))
 
 
-## Orders the selected unit to move.
+## Orders the selected unit to attack the hex, or else to move there.
 func order(hex: Vector2i) -> void:
-	if _search == null or not _search.destinations.has(hex):
-		return
-	_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
+	if _targets.has(hex):
+		_session.submit(AttackCommand.create(player_id, selected_id, hex))
+	elif _search != null and _search.destinations.has(hex):
+		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
 
 
 func _select(id: int) -> void:
@@ -116,6 +121,9 @@ func _select(id: int) -> void:
 	var city: City = _state.get_entity(id) as City
 	selected_id = id if unit != null or city != null else 0
 	_search = Movement.search(_state, _rules, unit) if unit != null else null
+	_targets.clear()
+	if unit != null:
+		_targets = Combat.targets(_state, _rules, unit)
 	_map_view.units.select(selected_id)
 	_map_view.cities.select(selected_id)
 	var reachable: Array[Vector2i] = []
@@ -123,6 +131,7 @@ func _select(id: int) -> void:
 		reachable = _search.destinations
 		_map_view.select(unit.position)
 	_map_view.show_reachable(reachable)
+	_map_view.show_targets(_targets)
 	_preview()
 	selection_updated.emit()
 
@@ -136,3 +145,25 @@ func _preview() -> void:
 			var unit: Unit = _state.get_entity(selected_id) as Unit
 			path.push_front(unit.position)
 	_map_view.show_path(path)
+	_preview_attack()
+
+
+func _preview_attack() -> void:
+	var text: String = ""
+	if _map_view.hovered != null:
+		var hovered: Vector2i = _map_view.hovered
+		if _targets.has(hovered):
+			var unit: Unit = _state.get_entity(selected_id) as Unit
+			text = describe_forecast(Combat.forecast(_state, _rules, unit, hovered))
+	forecast_changed.emit(text)
+
+
+static func describe_forecast(forecast: Combat.Forecast) -> String:
+	if forecast.dealt_max == 0:
+		return "Right-click to capture"
+	var taken: String = "no return fire"
+	if forecast.taken_max > 0:
+		taken = "take %d-%d" % [forecast.taken_min, forecast.taken_max]
+	return "Right-click to attack: deal %d-%d, %s" % [
+		forecast.dealt_min, forecast.dealt_max, taken
+	]

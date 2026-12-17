@@ -16,6 +16,7 @@ var _selection: SelectionController
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
 @onready var _city_screen: CityScreen = $Hud/CityScreen
 @onready var _error: Label = $Hud/Error
+@onready var _forecast: Label = $Hud/Forecast
 
 
 func _ready() -> void:
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_turn_bar.found_city_pressed.connect(_selection.found_city)
 	_selection.selection_updated.connect(_update_selection)
+	_selection.forecast_changed.connect(_show_forecast)
 	_city_screen.closed.connect(_selection.close_city)
 	_city_screen.queue_changed.connect(_selection.set_queue)
 	_map_view.show_map(_view.map)
@@ -62,6 +64,9 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	_error.text = "The unit stopped short" if blocked else ""
 	if events.any(func(event: GameEvent) -> bool: return event.type == "city_blocked"):
 		_error.text = "Too close to another city"
+	for event: GameEvent in events:
+		if event.type == "combat" and event.data["attacker"] == _viewer_id:
+			_error.text = describe_combat(event.data)
 	_view = _session.get_view(_viewer_id)
 	# A new turn starts again from the first player. The hand-over screen comes with #15.
 	var new_turn: bool = events.any(
@@ -74,6 +79,21 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 				_view = _session.get_view(id)
 				break
 	_show_view()
+
+
+static func describe_combat(data: Dictionary) -> String:
+	var text: String = "Dealt %d damage, took %d." % [data["dealt"], data["taken"]]
+	if data["destroyed"]:
+		text += " Enemy destroyed."
+	if data["captured"]:
+		text = "Captured!"
+	if data["lost"]:
+		text += " Your unit was lost."
+	return text
+
+
+func _show_forecast(text: String) -> void:
+	_forecast.text = text
 
 
 func _on_command_rejected(_player_id: int, reason: String) -> void:

@@ -32,6 +32,7 @@ const HOVER_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const SELECTION_COLOR: Color = Color("ffd84a")
 const REACHABLE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.25)
 const PATH_COLOR: Color = Color.WHITE
+const TARGET_COLOR: Color = Color(1.0, 0.1, 0.1, 0.45)
 ## A right press that moves further than this, in screen pixels, is a drag.
 const CLICK_SLOP: float = 8.0
 
@@ -49,6 +50,7 @@ var _visible: Dictionary[Vector2i, bool] = {}
 ## Drawn separately so that moving the mouse does not redraw the whole map.
 var _highlights: Node2D = Node2D.new()
 var _reachable: Array[Vector2i] = []
+var _targets: Array[Vector2i] = []
 var _path: Array[Vector2i] = []
 ## Where the right button went down on screen, or null.
 var _order_press: Variant = null
@@ -102,6 +104,12 @@ func click_city_label(global_point: Vector2) -> bool:
 ## Highlights the hexes a unit can move to. Empty to clear.
 func show_reachable(hexes: Array[Vector2i]) -> void:
 	_reachable = hexes
+	_highlights.queue_redraw()
+
+
+## Highlights the hexes a unit can attack. Empty to clear.
+func show_targets(hexes: Array[Vector2i]) -> void:
+	_targets = hexes
 	_highlights.queue_redraw()
 
 
@@ -195,6 +203,8 @@ func _draw_peak(center: Vector2, radius: float, color: Color) -> void:
 func _draw_highlights() -> void:
 	for hex: Vector2i in _reachable:
 		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
+	for hex: Vector2i in _targets:
+		_highlights.draw_colored_polygon(layout.corners(hex), TARGET_COLOR)
 	if _path.size() > 1:
 		var line: PackedVector2Array = PackedVector2Array()
 		for hex: Vector2i in _path:

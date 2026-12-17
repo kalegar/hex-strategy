@@ -25,6 +25,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	if everyone_done:
 		state.turn += 1
 		state.turns.start(state.diplomacy.groups(state.living_player_ids()))
+		# Before movement refreshes, which is how acting is told apart from resting.
+		Combat.heal(state, rules)
 		for entity: SimEntity in state.entities.values():
 			var unit: Unit = entity as Unit
 			if unit != null:

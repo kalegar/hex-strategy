@@ -5,6 +5,7 @@ extends SimEntity
 var name: String
 var position: Vector2i
 var population: int = 1
+var health: int = Combat.CITY_HEALTH
 var food_stored: int = 0
 ## Grows each turn; at the cost of the next tile, the borders expand.
 var border_progress: int = 0
@@ -32,6 +33,7 @@ func public_copy() -> City:
 	copy.name = name
 	copy.position = position
 	copy.population = population
+	copy.health = health
 	return copy
 
 
@@ -39,6 +41,7 @@ func write_data(data: Dictionary) -> void:
 	data["name"] = name
 	data["position"] = PlainData.hex_to_data(position)
 	data["population"] = population
+	data["health"] = health
 	data["food_stored"] = food_stored
 	data["border_progress"] = border_progress
 	data["locked"] = locked.map(PlainData.hex_to_data)
@@ -55,8 +58,9 @@ func read_data(data: Dictionary) -> bool:
 	var food: Variant = PlainData.read_int(data, "food_stored")
 	var progress: Variant = PlainData.read_int(data, "border_progress")
 	var saved: Variant = PlainData.read_int(data, "production_stored")
+	var hit_points: Variant = PlainData.read_int(data, "health")
 	if city_name == null or hex == null or size == null or food == null or progress == null \
-			or saved == null:
+			or saved == null or hit_points == null:
 		return false
 	name = city_name
 	position = hex
@@ -64,6 +68,7 @@ func read_data(data: Dictionary) -> bool:
 	food_stored = food
 	border_progress = progress
 	production_stored = saved
+	health = hit_points
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
 		return false
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)

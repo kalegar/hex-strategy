@@ -68,6 +68,11 @@ A **turn** ends when every living player has finished it.
 - Melee attackers take damage back. Ranged attackers do not.
 - Units heal when they do not act.
 - Cities have health and defence and are captured by a melee unit.
+- A melee winner advances and survives the fight. A civilian on its own is captured; ranged units cannot attack one.
+- Ranged units can fire on anything in range that their owner can see. They can weaken a city but not take it.
+- A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.
+- Cities do not attack on their own.
+- An attack uses up the unit's turn.
 
 ### 4.5 Cities
 

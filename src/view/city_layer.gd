@@ -34,7 +34,10 @@ func city_label_at(point: Vector2) -> int:
 
 
 func _label_text(city: City) -> String:
-	return "%s (%d)" % [city.name, city.population]
+	var text: String = "%s (%d)" % [city.name, city.population]
+	if city.health < Combat.CITY_HEALTH:
+		text += " %d/%d" % [city.health, Combat.CITY_HEALTH]
+	return text
 
 
 ## The box behind a city's name, above the units that may share the hex.
