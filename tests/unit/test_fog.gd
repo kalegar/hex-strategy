@@ -63,7 +63,7 @@ func test_a_views_next_id_counts_entities_only() -> void:
 	var view: GameState = _view(_a)
 
 	assert_eq(view.to_dict()["next_id"], mine.id + 1)
-	assert_eq(view.players.size(), _state.players.size())
+	assert_eq(view.players.size(), 1, "nobody else has been met")
 	assert_not_null(view.get_entity(mine.id))
 
 
@@ -81,6 +81,7 @@ func test_movement_events_reach_others_only_as_far_as_they_can_see() -> void:
 	var mover: Unit = _add("warrior", _a, _at(5, 2))
 	_add("warrior", _b, _at(9, 2))
 	var session: LocalSession = LocalSession.new(_simulation(), GameTypes.entities())
+	_state.diplomacy.meet(_a, _b)
 	var received: Dictionary[int, Array] = {}
 	session.events_received.connect(
 		func(player_id: int, events: Array[GameEvent]) -> void: received[player_id] = events

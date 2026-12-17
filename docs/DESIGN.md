@@ -47,7 +47,8 @@ A **turn** ends when every living player has finished it.
 - **At peace:** all players act at the same time. The authority applies actions in the order it receives them.
 - **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
 - **War chains:** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
-- **Declaring war:** takes effect at once, and attacks are allowed immediately.
+- **Declaring war:** takes effect at once, and attacks are allowed immediately. Only a player you have met can be declared on.
+- **Making peace:** one side offers and the other accepts. An offer stands until it is accepted, or either of the two attacks the other. The turn order changes from the next turn.
 - **Rest of the declaring turn:** actions stay live, first come first served. Alternating order starts with the next turn.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
@@ -103,6 +104,10 @@ An explored tile out of sight shows what the player last saw there: the ground, 
 Units see in a straight line. Terrain and features have a height, and a tile can be seen but not seen past if its height is above the level the viewer stands at. Forests are height 1, hills and mountains height 2. A unit on hills stands at level 1, so it sees over forest, but not past other hills or mountains. Standing in forest raises nothing. A tile can hold both forest and hills; their yields, movement cost and defence add up.
 
 A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
+
+**Meeting.** Players start as strangers. Two meet when either has a unit or city of the other in sight, whether seen by a unit, a city or its land. Meeting is mutual and permanent, and both are told. A player's view holds nothing about those they have not met: no names, wars or news of them. The exception is a border in sight, which shows in its owner's color without naming them. Once the game is over, everyone is named.
+
+**Diplomacy.** A screen for one met player shows whether you are at war or peace, and offers to declare war or to offer or accept peace. It opens from the Diplomacy list in the HUD or by clicking one of their cities. Trade, alliances, defensive pacts and border agreements come later.
 
 ### 4.7 Workers and improvements
 
@@ -222,7 +227,7 @@ Rough order: online multiplayer, research tree, workers and improvements, wonder
 
 - Title.
 - How culture and religion victories work.
-- How peace is made, and whether war can be refused or delayed.
+- Whether war can be refused or delayed, and whether a peace offer can be declined or withdrawn.
 - **Turn length with many players:** with 12+ players, a long war chain makes most of the game wait. Turn timers or another resolution rule may be needed.
 - **First come, first served:** at peace, two players can race for the same tile or wonder, and connection speed can decide it.
 - **Large games:** 12+ players affects map size, performance and UI, and relies on AI to fill seats.

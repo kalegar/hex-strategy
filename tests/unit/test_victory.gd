@@ -155,6 +155,7 @@ func test_the_main_screen_announces_the_winner() -> void:
 	var outcome: OutcomeScreen = main.get_node("Hud/Outcome")
 	assert_false(outcome.visible)
 
+	state.diplomacy.meet(ids[0], ids[1])
 	session.submit(DeclareWarCommand.create(ids[0], ids[1]))
 	session.submit(AttackCommand.create(ids[0], warrior.id, hex))
 
@@ -168,6 +169,9 @@ func test_the_main_screen_announces_a_defeat() -> void:
 	add_child_autofree(main)
 	main.start_game()
 	var outcome: OutcomeScreen = main.get_node("Hud/Outcome")
+	var session: LocalSession = main.get("_session")
+	(session.get("_simulation") as Simulation).state.diplomacy.meet(1, 2)
+	main.call("_refresh")
 	var view: GameState = main.get("_view")
 	main.call("_announce", [
 		GameEvent.new("player_eliminated", {"player_id": view.living_player_ids()[1]})

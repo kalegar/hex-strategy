@@ -39,6 +39,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	for player: int in state.living_player_ids():
 		sight[player] = Visibility.visible_hexes(state, rules, player)
 
+	# Fighting takes back any offer to stop.
+	state.diplomacy.withdraw_offers(player_id, defender)
 	var outcome: Dictionary = Combat.resolve(state, rules, unit, target)
 
 	var events: Array[GameEvent] = []
@@ -47,7 +49,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		if not involved and not sight[player].has(target):
 			continue
 		var data: Dictionary = outcome.duplicate()
-		data["attacker"] = player_id
+		# An attacker the player has not met stays unnamed.
+		var knows: bool = involved or state.diplomacy.has_met(player, player_id)
+		data["attacker"] = player_id if knows else 0
 		data["to"] = PlainData.hex_to_data(target)
 		# A ranged attacker out of sight stays unknown.
 		if sight[player].has(origin):

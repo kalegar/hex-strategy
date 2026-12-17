@@ -15,7 +15,9 @@ static func update(state: GameState, rules: Ruleset, loser: int) -> Array[GameEv
 	var events: Array[GameEvent] = []
 	if not state.players[loser].eliminated and _has_nothing_left(state, rules, loser):
 		_eliminate(state, loser)
-		events.append(GameEvent.new("player_eliminated", {"player_id": loser}))
+		events.append_array(GameEvent.for_each(
+			state.players_knowing([loser]), "player_eliminated", {"player_id": loser}
+		))
 	var winner: int = _find_winner(state)
 	if winner != 0:
 		state.winner = winner

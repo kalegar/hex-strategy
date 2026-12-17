@@ -29,7 +29,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	if events.any(func(event: GameEvent) -> bool: return event.type == "turn_held"):
 		return events
 	state.turns.finish(player_id)
-	events.append(GameEvent.new("turn_ended", {"player_id": player_id}))
+	events.append_array(GameEvent.for_each(
+		state.players_knowing([player_id]), "turn_ended", {"player_id": player_id}
+	))
 	var everyone_done: bool = state.living_player_ids().all(state.turns.has_finished)
 	if everyone_done:
 		state.turn += 1

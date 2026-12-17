@@ -19,6 +19,8 @@ var _targets: Array[Vector2i] = []
 signal selection_updated
 ## What attacking the hovered hex would do, or an empty string.
 signal forecast_changed(text: String)
+## The city of another player was clicked.
+signal city_contacted(owner_id: int)
 
 
 func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
@@ -75,10 +77,13 @@ func click(hex: Variant) -> void:
 	_wake(selected_id)
 
 
-## Opens one of the player's cities. Other players' cities do not open.
+## Opens one of the player's cities. Another player's city leads to dealing with them.
 func open_city(city_id: int) -> void:
 	var city: City = _state.get_entity(city_id) as City
-	if city == null or city.owner_id != player_id:
+	if city == null:
+		return
+	if city.owner_id != player_id:
+		city_contacted.emit(city.owner_id)
 		return
 	_map_view.select(city.position)
 	_select(city_id)

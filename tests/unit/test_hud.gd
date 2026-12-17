@@ -40,7 +40,8 @@ func test_starting_with_names() -> void:
 	assert_false(start.visible)
 	assert_true(_handover.visible)
 	assert_eq((_bar.get_child(0) as Label).text, "Turn 1: Ada")
-	assert_eq(_main.get("_view").players.values()[1].name, "Player 2")
+	var state: GameState = _main.get("_session").get("_simulation").state
+	assert_eq(state.players[2].name, "Player 2")
 
 
 func test_the_screen_is_covered_between_players() -> void:

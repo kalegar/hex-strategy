@@ -10,6 +10,8 @@ extends RefCounted
 var _groups: Array[Array] = []
 ## The players who have ended this turn.
 var _finished: Dictionary[int, bool] = {}
+## Set in a view whose player waits for someone they have not met.
+var _held: bool = false
 
 
 func has_finished(player_id: int) -> bool:
@@ -29,7 +31,7 @@ func waiting_for(player_id: int) -> int:
 
 
 func can_act(player_id: int) -> bool:
-	return not has_finished(player_id) and waiting_for(player_id) == 0
+	return not _held and not has_finished(player_id) and waiting_for(player_id) == 0
 
 
 func finish(player_id: int) -> void:
@@ -50,7 +52,22 @@ func start(war_groups: Array[Array]) -> void:
 func to_dict() -> Dictionary:
 	var finished: Array[int] = _finished.keys()
 	finished.sort()
-	return {"groups": _groups.duplicate(true), "finished": finished}
+	return {"groups": _groups.duplicate(true), "finished": finished, "held": _held}
+
+
+## This turn state with the players not in `known` left out.
+func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> TurnState:
+	var result: TurnState = TurnState.new()
+	var ahead: int = waiting_for(player_id)
+	result._held = ahead != 0 and not known.has(ahead)
+	for group: Array in _groups:
+		var members: Array = group.filter(func(id: int) -> bool: return known.has(id))
+		if members.size() > 1:
+			result._groups.append(members)
+	for id: int in _finished:
+		if known.has(id):
+			result.finish(id)
+	return result
 
 
 ## The decoded turn state, or null if the input is malformed or names unknown players.
@@ -60,9 +77,11 @@ static func from_dict(input: Variant, players: Dictionary[int, PlayerState]) -> 
 	var dictionary: Dictionary = input
 	var group_list: Variant = PlainData.read_array(dictionary, "groups")
 	var finished_list: Variant = PlainData.read_array(dictionary, "finished")
-	if group_list == null or finished_list == null:
+	var held: Variant = dictionary.get("held")
+	if group_list == null or finished_list == null or typeof(held) != TYPE_BOOL:
 		return null
 	var result: TurnState = TurnState.new()
+	result._held = held
 	var grouped: Dictionary[int, bool] = {}
 	var groups: Array = group_list
 	for group_input: Variant in groups:

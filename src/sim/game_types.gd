@@ -7,6 +7,7 @@ static func commands() -> TypeRegistry:
 	types.register(MoveUnitCommand)
 	types.register(EndTurnCommand)
 	types.register(DeclareWarCommand)
+	types.register(MakePeaceCommand)
 	types.register(FoundCityCommand)
 	types.register(ToggleWorkedTileCommand)
 	types.register(SetProductionCommand)

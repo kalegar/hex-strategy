@@ -21,6 +21,8 @@ func validate(state: GameState, _rules: Ruleset) -> String:
 		return "No such player"
 	if target_id == player_id:
 		return "You cannot declare war on yourself"
+	if not state.diplomacy.has_met(player_id, target_id):
+		return "You have not met that player"
 	if state.diplomacy.at_war(player_id, target_id):
 		return "You are already at war"
 	return ""
@@ -28,7 +30,10 @@ func validate(state: GameState, _rules: Ruleset) -> String:
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	state.diplomacy.declare_war(player_id, target_id)
-	return [GameEvent.new("war_declared", {"player_id": player_id, "target_id": target_id})]
+	return GameEvent.for_each(
+		state.players_knowing([player_id, target_id]), "war_declared",
+		{"player_id": player_id, "target_id": target_id}
+	)
 
 
 func write_data(data: Dictionary) -> void:
