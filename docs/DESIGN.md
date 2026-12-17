@@ -97,6 +97,8 @@ A **turn** ends when every living player has finished it.
 
 Each player has unexplored, explored and visible tiles. The authority decides what each player may know.
 
+An explored tile out of sight shows what the player last saw there: the ground, borders and any city, drawn fogged. Changes appear when the tile is seen again. Units are not remembered. A remembered city cannot be attacked, and another player's production is never shown. A player who loses a city knows it at once.
+
 Units see in a straight line. Mountains, hills and forests can be seen but not seen past.
 
 A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.

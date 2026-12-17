@@ -2,8 +2,8 @@ class_name Visibility
 ## What each player can see and has seen, and the state they are allowed to know.
 ##
 ## A hex is visible while one of the player's units is within sight of it, or it is
-## in or next to the player's territory, and
-## explored once it has ever been visible.
+## in or next to the player's territory, and explored once it has ever been
+## visible. An explored hex out of sight is shown as the player last saw it.
 ##
 ## Sight runs in a straight line. Mountains, hills and forests can be seen but not
 ## seen past. Where the line runs between two hexes, one clear side is enough.
@@ -57,12 +57,14 @@ static func _look(
 				visible[hex] = true
 
 
-## Records everything the player can see now as explored.
+## Records everything the player can see now as explored, and remembers it.
 static func reveal(state: GameState, rules: Ruleset, player_id: int) -> void:
 	if not state.explored.has(player_id):
 		var empty: Dictionary[Vector2i, bool] = {}
 		state.explored[player_id] = empty
-	state.explored[player_id].merge(visible_hexes(state, rules, player_id))
+	var visible: Dictionary[Vector2i, bool] = visible_hexes(state, rules, player_id)
+	state.explored[player_id].merge(visible)
+	state.memory_of(player_id).record(state, visible)
 
 
 ## The state as plain data, holding only what this player may know. Anything not
@@ -85,11 +87,18 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		if id == player_id:
 			player.gold = state.players[id].gold
 		view.players[id] = player
+	var memory: PlayerMemory = state.memory.get(player_id, PlayerMemory.new())
 	view.map.width = state.map.width
 	view.map.height = state.map.height
 	# Start positions are left out, because they show where opponents began.
 	for hex: Vector2i in state.map.tiles:
-		view.map.tiles[hex] = state.map.tiles[hex] if explored.has(hex) else Tile.new()
+		if visible.has(hex):
+			view.map.tiles[hex] = state.map.tiles[hex]
+		elif explored.has(hex):
+			# Nothing is remembered in a game saved before memories were kept.
+			view.map.tiles[hex] = memory.tiles.get(hex, state.map.tiles[hex])
+		else:
+			view.map.tiles[hex] = Tile.new()
 	var highest_id: int = 0
 	for id: int in state.players:
 		highest_id = maxi(highest_id, id)
@@ -106,14 +115,29 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		else:
 			continue
 		highest_id = maxi(highest_id, id)
-	# Borders are known only where the player can see them now.
+	# Cities last seen on tiles now out of sight. The player's own are always
+	# current, so a memory never stands in for one.
+	for id: int in memory.cities:
+		var remembered: City = memory.cities[id]
+		if remembered.owner_id != player_id and not view.entities.has(id) \
+				and not visible.has(remembered.position):
+			view.entities[id] = remembered
+			highest_id = maxi(highest_id, id)
+	# Borders are as they are in sight, and as last seen elsewhere.
 	for hex: Vector2i in state.territory:
 		if visible.has(hex):
-			var city_id: int = state.city_of(hex)
-			view.claim(hex, state.owner_of(hex), city_id if view.entities.has(city_id) else 0)
+			_claim_in_view(view, hex, state.territory[hex])
+	for hex: Vector2i in memory.territory:
+		if not visible.has(hex) and memory.territory[hex].x != player_id:
+			_claim_in_view(view, hex, memory.territory[hex])
 	# The real counter would hint at how much others have built.
 	view._next_id = highest_id + 1
 	view.explored[player_id] = explored
 	# Copied so that nothing in the result is shared with the real state. The new
 	# generator's seed and state say nothing about the real one.
 	return view.to_dict().duplicate(true)
+
+
+## The city is left out of a claim if the view does not include it.
+static func _claim_in_view(view: GameState, hex: Vector2i, claim: Vector2i) -> void:
+	view.claim(hex, claim.x, claim.y if view.entities.has(claim.y) else 0)
