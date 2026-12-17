@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CitySettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/city_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+min_distance = 4
+max_radius = 3
+food_per_citizen = 2
+growth_cost_base = 10
+growth_cost_per_citizen = 5
+border_cost_base = 10
+border_cost_per_tile = 3
+border_free_tiles = 7
+border_rate_base = 1
+border_rate_per_citizen = 1
+center_food = 2
+center_production = 3
+center_gold = 1
+max_queue = 8

@@ -1,33 +1,85 @@
 class_name Ruleset
 extends RefCounted
-## The game's definitions, shared by every player. Not part of the saved state.
+## The game's definitions and numbers, shared by every player. Not part of the
+## saved state.
 
-const UNIT_DIR: String = "res://data/units/"
-const BUILDING_DIR: String = "res://data/buildings/"
+const DIR: String = "res://data/"
+## Each folder in here is one mod, laid out like the data folder.
+const MODS_DIR: String = "user://mods/"
 
 var terrain: TerrainCatalog = TerrainCatalog.new()
 ## Unit and building IDs are all different, so an ID names one thing to build.
 var units: Dictionary[String, UnitType] = {}
 var buildings: Dictionary[String, BuildingType] = {}
-## Whether a turn can only end once every city and unit has orders.
-var require_orders: bool = true
+var combat: CombatSettings = CombatSettings.new()
+var city: CitySettings = CitySettings.new()
+var setup: SetupSettings = SetupSettings.new()
+## What is wrong with the files that were loaded. A game needs this to be empty.
+var problems: Array[String] = []
 
 
-## Loads every definition. Only ever loads from the game's own files, because a
-## resource from anywhere else could run code.
 static func load_default() -> Ruleset:
+	return load_from(DIR)
+
+
+## Loads every definition. The data folder must be one of the game's own, because
+## a resource from anywhere else could run code. Mods are limited to JSON.
+static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	var rules: Ruleset = Ruleset.new()
-	rules.terrain = TerrainCatalog.load_default()
-	for file: String in ResourceLoader.list_directory(UNIT_DIR):
-		var unit: UnitType = load(UNIT_DIR + file) as UnitType
-		assert(unit != null and unit.id == file.get_basename(), "Bad unit: " + file)
-		rules.units[unit.id] = unit
-	for file: String in ResourceLoader.list_directory(BUILDING_DIR):
-		var building: BuildingType = load(BUILDING_DIR + file) as BuildingType
-		assert(building != null and building.id == file.get_basename(), "Bad building: " + file)
-		assert(not rules.units.has(building.id), "ID used twice: " + building.id)
-		rules.buildings[building.id] = building
+	var found: Array[String] = rules.problems
+	rules.terrain = TerrainCatalog.load_from(dir, found, mods_dir)
+	var units_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "units", UnitType, "unit", found
+	)
+	for label: String in units_found:
+		var unit: UnitType = units_found[label] as UnitType
+		_require(unit.cost > 0, label + ": cost must be more than 0", found)
+		_require(unit.movement > 0, label + ": movement must be more than 0", found)
+		_require(unit.health > 0, label + ": health must be more than 0", found)
+		_require(not unit.name.is_empty(), label + ": the name is missing", found)
+		rules.units[label.get_file().get_basename()] = unit
+	var buildings_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "buildings", BuildingType, "building", found
+	)
+	for label: String in buildings_found:
+		var building: BuildingType = buildings_found[label] as BuildingType
+		var id: String = label.get_file().get_basename()
+		_require(building.cost > 0, label + ": cost must be more than 0", found)
+		_require(not building.name.is_empty(), label + ": the name is missing", found)
+		_require(not rules.units.has(id), label + ": a unit already has this id", found)
+		rules.buildings[id] = building
+	rules.combat = _load_settings(dir + "rules/combat.tres", rules.combat, found) as CombatSettings
+	rules.city = _load_settings(dir + "rules/city.tres", rules.city, found) as CitySettings
+	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
+	found.append_array(rules.check())
 	return rules
+
+
+## What is wrong with the numbers, or with what they refer to.
+func check() -> Array[String]:
+	var found: Array[String] = []
+	_require(combat.base_damage > 0.0, "combat.tres: base_damage must be more than 0", found)
+	_require(combat.strength_scale > 0.0, "combat.tres: strength_scale must be more than 0", found)
+	_require(
+		combat.min_factor > 0.0 and combat.max_factor >= combat.min_factor,
+		"combat.tres: the factors must be more than 0 and in order", found
+	)
+	_require(combat.city_health > 0, "combat.tres: city_health must be more than 0", found)
+	for field: String in [
+		"min_distance", "max_radius", "food_per_citizen", "growth_cost_base",
+		"border_cost_base", "max_queue",
+	]:
+		var value: int = city.get(field)
+		_require(value > 0, "city.tres: %s must be more than 0" % field, found)
+	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
+	for id: String in setup.starting_units:
+		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)
+	_require(
+		FileAccess.file_exists(setup.map_path),
+		"setup.tres: there is no map at '%s'" % setup.map_path, found
+	)
+	_require(not setup.player_colors.is_empty(), "setup.tres: there are no player colors", found)
+	return found
 
 
 ## Whether cities can build this unit or building ID.
@@ -42,3 +94,17 @@ func item_name(id: String) -> String:
 ## Production needed to build a unit or building.
 func item_cost(id: String) -> int:
 	return units[id].cost if units.has(id) else buildings[id].cost
+
+
+static func _require(met: bool, problem: String, found: Array[String]) -> void:
+	if not met:
+		found.append(problem)
+
+
+## The settings in a file, or the defaults if it cannot be used.
+static func _load_settings(path: String, defaults: Resource, found: Array[String]) -> Resource:
+	var settings: Resource = load(path) if ResourceLoader.exists(path) else null
+	if settings == null or settings.get_script() != defaults.get_script():
+		found.append("%s: missing or not a settings file" % path.get_file())
+		return defaults
+	return settings

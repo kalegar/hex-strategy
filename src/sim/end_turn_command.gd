@@ -14,9 +14,7 @@ func type_name() -> String:
 
 
 ## Whether the player may act at all is checked for every command by Simulation.
-func validate(state: GameState, rules: Ruleset) -> String:
-	if not rules.require_orders:
-		return ""
+func validate(state: GameState, _rules: Ruleset) -> String:
 	var city: City = Orders.waiting_city(state, player_id)
 	if city != null:
 		return "%s has nothing to build" % city.name

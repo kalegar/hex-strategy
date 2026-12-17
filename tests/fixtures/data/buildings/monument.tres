@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/building_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "monument"
+name = "Monument"
+cost = 20
+food = 0
+production = 0
+gold = 0
+border_growth = 2

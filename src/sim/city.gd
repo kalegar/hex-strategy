@@ -7,7 +7,7 @@ var name: String
 var capital_of: int = 0
 var position: Vector2i
 var population: int = 1
-var health: int = Combat.CITY_HEALTH
+var health: int = 0
 var food_stored: int = 0
 ## Grows each turn; at the cost of the next tile, the borders expand.
 var border_progress: int = 0

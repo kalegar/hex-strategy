@@ -1,5 +1,5 @@
 class_name SaveMenu
-extends ColorRect
+extends OverlayScreen
 ## Saves the game under a name, or picks a saved game to load. Keys do nothing
 ## behind it.
 
@@ -12,41 +12,30 @@ var _saving: bool = false
 var _in_game: bool = false
 ## The save that a second press will overwrite or load.
 var _confirming: String = ""
-var _title: Label = Label.new()
+var _title: Label
 var _name: LineEdit = LineEdit.new()
-var _save: Button = Button.new()
+var _save: Button
 var _list: VBoxContainer = VBoxContainer.new()
 var _message: Label = Label.new()
 
 
 func _ready() -> void:
 	color = Color(0.05, 0.05, 0.08, 0.95)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	column.custom_minimum_size = Vector2(440.0, 0.0)
-	_title.add_theme_font_size_override("font_size", 32)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var column: VBoxContainer = add_column(10, 440.0)
+	_title = make_heading(32)
 	_name.max_length = 40
 	_name.placeholder_text = "Name of the save"
 	_name.text_changed.connect(_forget_confirmation.unbind(1))
 	_name.text_submitted.connect(_on_save_pressed.unbind(1))
-	_save.pressed.connect(_on_save_pressed)
-	_save.focus_mode = Control.FOCUS_NONE
+	_save = make_button("Save", _on_save_pressed)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0.0, 260.0)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var close: Button = Button.new()
-	close.text = "Close (Esc)"
-	close.focus_mode = Control.FOCUS_NONE
-	close.pressed.connect(hide)
+	var close: Button = make_button("Close (Esc)", hide)
 	for child: Control in [_title, _name, _save, scroll, _message, close]:
 		column.add_child(child)
-	center.add_child(column)
-	add_child(center)
 
 
 func open_to_save(dir: String) -> void:
@@ -89,11 +78,7 @@ func _open(dir: String, saving: bool, in_game: bool) -> void:
 		child.queue_free()
 	var names: Array[String] = SaveGame.list(dir)
 	for save_name: String in names:
-		var button: Button = Button.new()
-		button.text = save_name
-		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(_on_entry_pressed.bind(save_name))
-		_list.add_child(button)
+		_list.add_child(make_button(save_name, _on_entry_pressed.bind(save_name)))
 	if names.is_empty():
 		_message.text = "There are no saved games yet"
 	show()

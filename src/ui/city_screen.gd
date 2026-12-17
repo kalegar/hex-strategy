@@ -60,23 +60,23 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 	var surplus: int = CityRules.food_surplus(state, rules, city)
 	var growth: String = "Not growing"
 	if surplus > 0:
-		var needed: int = CityRules.growth_cost(city.population) - city.food_stored
+		var needed: int = CityRules.growth_cost(rules, city.population) - city.food_stored
 		growth = "Grows in " + _turns(_turns_for(needed, surplus))
 	elif city.food_stored + surplus < 0 and city.population > 1:
 		growth = "Starving"
 	return "\n".join(PackedStringArray([
 		"Population %d" % city.population,
 		"Health %d/%d, defence %d" % [
-			city.health, Combat.CITY_HEALTH, roundi(Combat.city_strength(state, rules, city))
+			city.health, rules.combat.city_health, roundi(Combat.city_strength(state, rules, city))
 		],
 		"Food %d/%d (%+d a turn)" % [
-			city.food_stored, CityRules.growth_cost(city.population), surplus
+			city.food_stored, CityRules.growth_cost(rules, city.population), surplus
 		],
 		growth,
 		"Production %d a turn" % yields.production,
 		"Gold %d a turn" % yields.gold,
 		"Borders %d/%d (+%d a turn)" % [
-			city.border_progress, CityRules.border_cost(state, city),
+			city.border_progress, CityRules.border_cost(state, rules, city),
 			CityRules.border_rate(rules, city)
 		],
 	]))
@@ -136,7 +136,7 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 			text += "  " + describe_effects(rules.buildings[item])
 		var button: Button = _button(text, _append.bind(city, item))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = city.queue.size() >= CityRules.MAX_QUEUE
+		button.disabled = city.queue.size() >= rules.city.max_queue
 		_body.add_child(button)
 
 

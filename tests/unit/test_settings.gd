@@ -109,7 +109,6 @@ func test_the_settler_is_selected_on_the_first_turn() -> void:
 
 func test_later_turns_start_on_what_is_waiting() -> void:
 	_start()
-	_main.get("_rules").require_orders = false
 	var sleeper: Unit = _waiting()
 	_selection.select_entity(sleeper.id)
 	_panel.order_pressed.emit(
@@ -127,15 +126,56 @@ func test_a_turn_starts_with_nothing_selected_when_it_is_off() -> void:
 	assert_eq(_selection.selected_id, 0)
 
 
+func test_using_up_a_units_movement_moves_on() -> void:
+	_start()
+	var scout: Unit = _unit("scout")
+	_selection.select_entity(scout.id)
+	scout.moves_left = 1
+	_session_unit(scout.id).moves_left = 1
+	var search: Movement.Search = Movement.search(_main.get("_view"), _main.get("_rules"), scout)
+	_selection.order(search.destinations[0])
+	assert_ne(_selection.selected_id, scout.id)
+
+
+func test_resting_orders_move_on() -> void:
+	_start()
+	for order: Unit.Order in [Unit.Order.FORTIFY, Unit.Order.ALERT]:
+		var unit: Unit = _unit("warrior" if order == Unit.Order.FORTIFY else "archer")
+		_selection.select_entity(unit.id)
+		_panel.order_pressed.emit(order)
+		assert_ne(_selection.selected_id, unit.id, str(order))
+	var settler: Unit = _unit("settler")
+	_selection.select_entity(settler.id)
+	_panel.order_pressed.emit(Unit.Order.SLEEP)
+	assert_ne(_selection.selected_id, settler.id)
+
+
+func test_changing_the_setting_during_a_game_takes_effect_at_once() -> void:
+	_start()
+	(_main.get_node("Hud/SettingsButton") as Button).pressed.emit()
+	var toggle: CheckButton = _menu.find_children("*", "CheckButton", true, false)[0]
+	toggle.button_pressed = false
+	_menu.hide()
+	var first: Unit = _waiting()
+	_selection.select_entity(first.id)
+	_panel.order_pressed.emit(Unit.Order.SKIP)
+	assert_eq(_selection.selected_id, first.id)
+
+
+func _session_unit(id: int) -> Unit:
+	return _main.get("_session").get("_simulation").state.get_entity(id)
+
+
 func _end_turn_and_take_over() -> void:
-	_main.get("_rules").require_orders = false
-	(_main.get_node("Hud/TurnBar") as TurnBar).end_turn_pressed.emit()
+	TestTurns.press_end(_main)
 	_main.get_node("Hud/Handover").dismiss()
 
 
 func _open_main() -> void:
 	_main = MAIN_SCENE.instantiate()
 	_main.set("settings_path", PATH)
+	_main.set("data_dir", TestRules.DIR)
+	_main.set("mods_dir", "")
 	add_child_autofree(_main)
 	_panel = _main.get_node("Hud/UnitPanel")
 	_screen = _main.get_node("Hud/CityScreen")

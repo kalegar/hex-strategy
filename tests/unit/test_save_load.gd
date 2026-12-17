@@ -8,7 +8,7 @@ var _rules: Ruleset
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -42,7 +42,7 @@ func test_a_loaded_game_plays_out_the_same() -> void:
 	for simulation: Simulation in [original, copy]:
 		assert_true(simulation.submit(AttackCommand.create(a, attacker.id, target)).is_ok())
 		for player: int in simulation.state.living_player_ids():
-			simulation.submit(EndTurnCommand.create(player))
+			TestTurns.end(simulation, player)
 	assert_eq(copy.state.to_dict(), original.state.to_dict())
 
 
@@ -101,14 +101,13 @@ func test_saving_and_loading_from_the_screen() -> void:
 	var panel: UnitPanel = main.get_node("Hud/UnitPanel")
 	var title: Label = bar.get_child(0)
 	handover.dismiss()
-	main.get("_rules").require_orders = false
-	bar.end_turn_pressed.emit()
+	TestTurns.press_end(main)
 	handover.dismiss()
 
 	(main.get_node("Hud/SaveButton") as Button).pressed.emit()
 	menu.save_chosen.emit("duel")
 	assert_false(menu.visible)
-	bar.end_turn_pressed.emit()
+	TestTurns.press_end(main)
 	handover.dismiss()
 	assert_eq(title.text, "Turn 2: Ada")
 
@@ -186,8 +185,7 @@ func _busy_game() -> Simulation:
 		Unit.create(_rules.units["warrior"], b, Hex.neighbor(mine.position, 0))
 	)
 	state.diplomacy.declare_war(a, b)
-	var rules: Ruleset = Ruleset.load_default()
-	rules.require_orders = false
+	var rules: Ruleset = TestRules.load()
 	return Simulation.new(state, GameTypes.commands(), rules)
 
 
@@ -215,6 +213,8 @@ func _read_text(text: String) -> SaveGame.Result:
 func _open_main() -> Node:
 	var main: Node = MAIN_SCENE.instantiate()
 	main.set("settings_path", SETTINGS_PATH)
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
 	main.set("saves_dir", DIR)
 	add_child_autofree(main)
 	return main

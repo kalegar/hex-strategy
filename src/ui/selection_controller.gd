@@ -39,7 +39,7 @@ func show_state(state: GameState, viewer_id: int) -> void:
 		selected_id = 0
 	_state = state
 	_map_view.units.show_units(state, _rules, _map_view.layout)
-	_map_view.cities.show_cities(state, _map_view.layout)
+	_map_view.cities.show_cities(state, _rules, _map_view.layout)
 	_select(selected_id)
 
 

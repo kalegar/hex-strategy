@@ -8,7 +8,7 @@ var _catalog: TerrainCatalog
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
+	_rules = TestRules.load()
 	_catalog = _rules.terrain
 
 
@@ -52,7 +52,7 @@ func test_selection_is_announced_once_and_can_be_cleared() -> void:
 
 func test_every_terrain_has_a_color() -> void:
 	for id: String in _catalog.terrains:
-		assert_has(MapView.TERRAIN_COLORS, id)
+		assert_ne(MapView.terrain_color(_catalog, id), MapView.UNKNOWN_COLOR, id)
 
 
 func test_zoom_keeps_the_point_under_the_mouse_still() -> void:
@@ -84,7 +84,10 @@ func test_tile_description() -> void:
 
 
 func test_main_scene_shows_the_map_and_selected_tile() -> void:
-	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
 	main.start_game()
 	var view: MapView = main.get_node("MapView")
 	var panel: TilePanel = main.get_node("Hud/TilePanel")
@@ -94,18 +97,19 @@ func test_main_scene_shows_the_map_and_selected_tile() -> void:
 
 
 func test_every_turn_starts_with_the_first_player() -> void:
-	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
 	main.start_game()
 	var bar: TurnBar = main.get_node("Hud/TurnBar")
-	# This is about handing over, not about what a turn needs before it ends.
-	main.get("_rules").require_orders = false
 	var title: Label = bar.get_child(0)
 	var seen: Array[String] = [title.text]
 	# Two turns at peace, then war is declared and two more follow.
 	for i: int in 7:
 		if i == 4:
 			bar.declare_war_pressed.emit(main.get("_view").living_player_ids()[1])
-		bar.end_turn_pressed.emit()
+		TestTurns.press_end(main)
 		seen.append(title.text)
 	assert_eq(seen, [
 		"Turn 1: Player 1", "Turn 1: Player 2",

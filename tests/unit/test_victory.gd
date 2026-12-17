@@ -11,9 +11,7 @@ var _c: int
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
-	# Ending a turn without orders for everything; test_orders covers the check.
-	_rules.require_orders = false
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -72,7 +70,7 @@ func test_a_player_with_nothing_left_is_eliminated() -> void:
 	assert_null(_state.get_entity(army.id))
 	assert_eq(_state.living_player_ids(), [_a, _c] as Array[int])
 	assert_eq(events.filter(_of_type("player_eliminated"))[0].data["player_id"], _b)
-	assert_eq(_simulation.submit(EndTurnCommand.create(_b)).error, "You have been eliminated")
+	assert_eq(TestTurns.end(_simulation, _b).error, "You have been eliminated")
 	assert_ne(_simulation.submit(DeclareWarCommand.create(_c, _b)).error, "")
 
 
@@ -101,7 +99,7 @@ func test_the_last_player_left_wins_and_the_game_stops() -> void:
 	_war(_a, _b)
 	_simulation.submit(AttackCommand.create(_a, warrior.id, settler.position))
 	assert_eq(_state.winner, _a)
-	assert_eq(_simulation.submit(EndTurnCommand.create(_a)).error, "The game is over")
+	assert_eq(TestTurns.end(_simulation, _a).error, "The game is over")
 
 
 func test_nobody_waits_for_an_eliminated_player() -> void:
@@ -114,8 +112,8 @@ func test_nobody_waits_for_an_eliminated_player() -> void:
 	# A moves first in the group A, B, C.
 	_take(_a, theirs)
 	var turn: int = _state.turn
-	_simulation.submit(EndTurnCommand.create(_a))
-	assert_eq(_simulation.submit(EndTurnCommand.create(_b)).error, "")
+	TestTurns.end(_simulation, _a)
+	assert_eq(TestTurns.end(_simulation, _b).error, "")
 	assert_eq(_state.turn, turn + 1)
 
 
@@ -135,7 +133,10 @@ func test_outcomes_survive_plain_data_and_views() -> void:
 
 
 func test_the_main_screen_announces_the_winner() -> void:
-	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
 	main.start_game()
 	var session: LocalSession = main.get("_session")
 	var state: GameState = session.get("_simulation").state
@@ -158,6 +159,24 @@ func test_the_main_screen_announces_the_winner() -> void:
 	session.submit(AttackCommand.create(ids[0], warrior.id, hex))
 
 	assert_true(outcome.visible)
+
+
+func test_the_main_screen_announces_a_defeat() -> void:
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
+	main.start_game()
+	var outcome: OutcomeScreen = main.get_node("Hud/Outcome")
+	var view: GameState = main.get("_view")
+	main.call("_announce", [
+		GameEvent.new("player_eliminated", {"player_id": view.living_player_ids()[1]})
+	] as Array[GameEvent])
+	assert_true(outcome.visible)
+	var texts: Array = outcome.find_children("*", "Label", true, false).map(
+		func(label: Label) -> String: return label.text
+	)
+	assert_has(texts, "Player 2 has been defeated")
 
 
 ## Has a warrior of this player capture the city.
@@ -185,7 +204,7 @@ func _next_turn() -> void:
 	var turn: int = _state.turn
 	while _state.turn == turn:
 		for player: int in [_a, _b, _c]:
-			_simulation.submit(EndTurnCommand.create(player))
+			TestTurns.end(_simulation, player)
 
 
 func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:

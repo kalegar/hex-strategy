@@ -1,24 +1,10 @@
 class_name Combat
 ## Who can attack what, how much damage it does, and what happens after.
 ##
-## Damage is BASE_DAMAGE scaled by the difference in strength, then by a random
+## Damage is a base amount scaled by the difference in strength, then by a random
 ## factor. A wounded fighter is weaker, down to half strength. The defender gains
 ## the tile's defence bonus.
 
-const BASE_DAMAGE: float = 30.0
-## A strength lead of this much multiplies damage by e (about 2.7).
-const STRENGTH_SCALE: float = 25.0
-const MIN_FACTOR: float = 0.8
-const MAX_FACTOR: float = 1.2
-
-const CITY_HEALTH: int = 150
-const CITY_STRENGTH: int = 15
-const CITY_STRENGTH_PER_CITIZEN: int = 2
-const CITY_HEALING: int = 20
-const UNIT_HEALING: int = 10
-const UNIT_HEALING_AT_HOME: int = 20
-## Percent added to a fortified unit's defence.
-const FORTIFY_BONUS: int = 20
 
 const _NOTHING: String = "Nothing to attack there"
 
@@ -94,7 +80,7 @@ static func is_ranged(type: UnitType) -> bool:
 
 ## A city's strength grows with its population and with a unit stationed there.
 static func city_strength(state: GameState, rules: Ruleset, city: City) -> float:
-	var strength: float = CITY_STRENGTH + CITY_STRENGTH_PER_CITIZEN * city.population
+	var strength: float = rules.combat.city_strength + rules.combat.city_strength_per_citizen * city.population
 	for unit: Unit in state.units_at(city.position):
 		strength += rules.units[unit.type_id].strength / 2.0
 	return strength * (1.0 + rules.terrain.defence(state.map.get_tile(city.position)) / 100.0)
@@ -109,16 +95,17 @@ static func forecast(
 	# A civilian on its own is captured without a fight.
 	if strengths.y <= 0.0:
 		return result
-	result.dealt_min = damage(strengths.x, strengths.y, MIN_FACTOR)
-	result.dealt_max = damage(strengths.x, strengths.y, MAX_FACTOR)
+	result.dealt_min = damage(rules, strengths.x, strengths.y, rules.combat.min_factor)
+	result.dealt_max = damage(rules, strengths.x, strengths.y, rules.combat.max_factor)
 	if not is_ranged(rules.units[attacker.type_id]) and target != null:
-		result.taken_min = damage(strengths.y, strengths.x, MIN_FACTOR)
-		result.taken_max = damage(strengths.y, strengths.x, MAX_FACTOR)
+		result.taken_min = damage(rules, strengths.y, strengths.x, rules.combat.min_factor)
+		result.taken_max = damage(rules, strengths.y, strengths.x, rules.combat.max_factor)
 	return result
 
 
-static func damage(from: float, against: float, factor: float) -> int:
-	return maxi(1, roundi(BASE_DAMAGE * exp((from - against) / STRENGTH_SCALE) * factor))
+static func damage(rules: Ruleset, from: float, against: float, factor: float) -> int:
+	var lead: float = (from - against) / rules.combat.strength_scale
+	return maxi(1, roundi(rules.combat.base_damage * exp(lead) * factor))
 
 
 ## Carries out an attack that has passed check. Returns what happened.
@@ -142,8 +129,8 @@ static func resolve(
 		outcome["captured"] = true
 		return outcome
 
-	var dealt: int = damage(strengths.x, strengths.y, _roll(state))
-	var taken: int = 0 if ranged else damage(strengths.y, strengths.x, _roll(state))
+	var dealt: int = damage(rules, strengths.x, strengths.y, _roll(state, rules))
+	var taken: int = 0 if ranged else damage(rules, strengths.y, strengths.x, _roll(state, rules))
 	if city != null:
 		# Only a melee unit can finish a city off.
 		dealt = mini(dealt, city.health - (1 if ranged else 0))
@@ -182,10 +169,10 @@ static func heal(state: GameState, rules: Ruleset) -> void:
 		var city: City = entity as City
 		var unit: Unit = entity as Unit
 		if city != null:
-			city.health = mini(CITY_HEALTH, city.health + CITY_HEALING)
+			city.health = mini(rules.combat.city_health, city.health + rules.combat.city_healing)
 		elif unit != null and unit.moves_left == rules.units[unit.type_id].movement:
 			var at_home: bool = state.owner_of(unit.position) == unit.owner_id
-			var amount: int = UNIT_HEALING_AT_HOME if at_home else UNIT_HEALING
+			var amount: int = rules.combat.healing_at_home if at_home else rules.combat.healing
 			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
 
 
@@ -207,7 +194,7 @@ static func _strengths(
 	var defender: UnitType = rules.units[unit.type_id]
 	var cover: int = rules.terrain.defence(state.map.get_tile(hex))
 	if unit.fortified:
-		cover += FORTIFY_BONUS
+		cover += rules.combat.fortify_bonus
 	var bonus: float = 1.0 + cover / 100.0
 	return Vector2(attack, defender.strength * bonus * _condition(unit.health, defender.health))
 
@@ -216,8 +203,8 @@ static func _condition(health: int, full: int) -> float:
 	return 0.5 + 0.5 * health / full
 
 
-static func _roll(state: GameState) -> float:
-	return state.rng.randf_range(MIN_FACTOR, MAX_FACTOR)
+static func _roll(state: GameState, rules: Ruleset) -> float:
+	return state.rng.randf_range(rules.combat.min_factor, rules.combat.max_factor)
 
 
 ## Moves the attacker into a hex it has cleared, capturing any civilian there.
@@ -237,7 +224,7 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
 			state.remove_entity(unit.id)
 	city.owner_id = captor
-	city.health = CITY_HEALTH / 2
+	city.health = rules.combat.city_health / 2
 	city.population = maxi(1, city.population - 1)
 	city.queue.clear()
 	city.locked.clear()

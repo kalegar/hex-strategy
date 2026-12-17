@@ -1,7 +1,6 @@
 extends Node
 ## The game screen. Reaches the game only through its GameSession.
 
-const MAP_PATH: String = "res://maps/twin_shores.json"
 
 var _session: GameSession
 var _rules: Ruleset
@@ -9,13 +8,16 @@ var _view: GameState
 ## The local player at the screen.
 var _viewer_id: int
 var _selection: SelectionController
-## Where each player left the camera, as [position, zoom].
-var _camera_views: Dictionary[int, Array] = {}
+var _hotseat: Hotseat
+var _focus: TurnFocus
 ## Where preferences are kept. Changed only by tests, before the screen is added.
 var settings_path: String = UserSettings.PATH
 var _settings: UserSettings
 ## Where games are saved. Changed only by tests, before the screen is added.
 var saves_dir: String = SaveGame.DIR
+## Where the definitions come from. Changed only by tests, before the screen is added.
+var data_dir: String = Ruleset.DIR
+var mods_dir: String = Ruleset.MODS_DIR
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
@@ -36,7 +38,13 @@ var saves_dir: String = SaveGame.DIR
 
 
 func _ready() -> void:
-	_rules = Ruleset.load_default()
+	_rules = Ruleset.load_from(data_dir, mods_dir)
+	_map_view.catalog = _rules.terrain
+	if not _rules.problems.is_empty():
+		var report: String = "\n".join(_rules.problems)
+		_start.show_problem("The game's data has problems:\n" + report)
+		push_error(report)
+	_hotseat = Hotseat.new(_camera)
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
 	_start.settings_pressed.connect(_open_settings)
@@ -57,7 +65,11 @@ func _ready() -> void:
 
 ## Sets up a new hotseat game and hands the screen to the first player.
 func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
-	var game: GameSetup.Result = GameSetup.new_local_game(MAP_PATH, names, randi(), _rules)
+	if not _rules.problems.is_empty():
+		return
+	var game: GameSetup.Result = GameSetup.new_local_game(
+		_rules.setup.map_path, names, randi(), _rules
+	)
 	if game.session == null:
 		_error.text = "Could not start the game: " + game.error
 		push_error(_error.text)
@@ -77,6 +89,8 @@ func save_game(save_name: String) -> void:
 
 
 func load_game(save_name: String) -> void:
+	if not _rules.problems.is_empty():
+		return
 	var game: GameSetup.Result = GameSetup.load_local_game(
 		SaveGame.path_for(saves_dir, save_name), _rules
 	)
@@ -97,23 +111,22 @@ func _begin(session: GameSession) -> void:
 	_session.command_rejected.connect(_on_command_rejected)
 	_viewer_id = _session.local_player_ids()[0]
 	_view = _session.get_view(_viewer_id)
-	for id: int in _session.local_player_ids():
-		if not _view.players[id].eliminated and _view.turns.can_act(id):
-			_viewer_id = id
-			_view = _session.get_view(id)
-			break
+	var next: int = Hotseat.next_player(_session, _view, _viewer_id)
+	if next != _viewer_id:
+		_viewer_id = next
+		_view = _session.get_view(next)
 	if _selection == null:
 		_connect_game_ui()
 	else:
 		_selection.use_session(_session)
-	_camera_views.clear()
+	_hotseat.forget_cameras()
 	_error.text = ""
 	_forecast.text = ""
 	_outcome.hide()
 	_start.hide()
 	_map_view.show_map(_view.map)
 	_show_view()
-	_frame_for_viewer()
+	_hotseat.restore_camera(_viewer_id, _map_view.bounds())
 	if _view.winner != 0:
 		_handover.hide()
 		_outcome.show_victory(_view)
@@ -124,6 +137,7 @@ func _begin(session: GameSession) -> void:
 ## Done once, when there is first a game to act on.
 func _connect_game_ui() -> void:
 	_selection = SelectionController.new(_session, _rules, _map_view)
+	_focus = TurnFocus.new(_selection, _map_view, _camera)
 	_map_view.hover_changed.connect(_update_tile_panel.unbind(1))
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
 	_turn_bar.end_turn_pressed.connect(_end_turn)
@@ -148,19 +162,8 @@ func _open_load() -> void:
 
 ## Ends the turn, or goes to what is still waiting for orders.
 func _end_turn() -> void:
-	var city: City = Orders.waiting_city(_view, _viewer_id)
-	var unit: Unit = Orders.waiting_unit(_view, _viewer_id)
-	if _rules.require_orders and city != null:
-		_go_to(city.id, city.position)
-	elif _rules.require_orders and unit != null:
-		_go_to(unit.id, unit.position)
-	else:
+	if not _focus.go_to_next(_view, _viewer_id):
 		_session.submit(EndTurnCommand.create(_viewer_id))
-
-
-func _go_to(id: int, hex: Vector2i) -> void:
-	_selection.select_entity(id)
-	_camera.bring_into_view(_map_view.to_global(_map_view.layout.hex_to_pixel(hex)))
 
 
 func _declare_war(target_id: int) -> void:
@@ -170,47 +173,32 @@ func _declare_war(target_id: int) -> void:
 func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	if player_id != _viewer_id:
 		return
-	var blocked: bool = events.any(
-		func(event: GameEvent) -> bool: return event.data.get("blocked", false)
-	)
-	_error.text = "The unit stopped short" if blocked else ""
-	if events.any(func(event: GameEvent) -> bool: return event.type == "city_blocked"):
-		_error.text = "Too close to another city"
-	if events.any(func(event: GameEvent) -> bool: return event.type == "unit_woken"):
-		_error.text = "A unit on alert has seen an enemy"
-	for event: GameEvent in events:
-		if event.type == "combat" and event.data["attacker"] == _viewer_id:
-			_error.text = describe_combat(event.data)
+	_error.text = describe_events(events, _viewer_id)
 	# Taken before the view is refreshed, to see what this changed.
-	var actor: int = _selection.selected_id
-	var was_idle: City = _view.get_entity(actor) as City
-	var was_empty: bool = was_idle != null and was_idle.queue.is_empty()
+	var selected: int = _selection.selected_id
+	var was_waiting: bool = TurnFocus.needs_decision(_view, selected)
 	_view = _session.get_view(_viewer_id)
-	# A new turn starts again from the first player. The hand-over screen comes with #15.
 	var new_turn: bool = events.any(
 		func(event: GameEvent) -> bool: return event.type == "turn_started"
 	)
+	# A new turn starts again from the first player.
 	var previous: int = _viewer_id
 	if new_turn or not _view.turns.can_act(_viewer_id):
-		for id: int in _session.local_player_ids():
-			if not _view.players[id].eliminated and _view.turns.can_act(id):
-				_viewer_id = id
-				_view = _session.get_view(id)
-				break
+		var next: int = Hotseat.next_player(_session, _view, _viewer_id)
+		if next != _viewer_id:
+			_viewer_id = next
+			_view = _session.get_view(next)
 	_show_view()
+	_announce(events)
 	if _viewer_id != previous:
 		_hand_over(previous)
-	elif new_turn:
-		_focus_first_action()
-	_announce(events)
-	if _viewer_id == previous and _view.winner == 0 and _settings.is_on(UserSettings.AUTO_FOCUS) \
-			and _finished_with(actor, was_empty, events):
-		_focus_next_action()
+	elif new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events):
+		_auto_focus()
 
 
 ## Hides everything until the next player says they are ready.
 func _hand_over(previous: int) -> void:
-	_camera_views[previous] = [_camera.position, _camera.zoom]
+	_hotseat.remember_camera(previous)
 	_map_view.select(null)
 	_error.text = ""
 	_forecast.text = ""
@@ -219,56 +207,15 @@ func _hand_over(previous: int) -> void:
 
 ## The player has taken the screen.
 func _begin_turn() -> void:
-	_frame_for_viewer()
-	_focus_first_action()
+	_hotseat.restore_camera(_viewer_id, _map_view.bounds())
+	_auto_focus()
 
 
-## Selects what a player starting a turn should look at. On the first turn that
-## is the settler, which is the first unit each player is given.
-func _focus_first_action() -> void:
+## Selects whatever needs the player next, if they want that. On the first turn
+## this is the settler, which is the first unit each player is given.
+func _auto_focus() -> void:
 	if _view.winner == 0 and _settings.is_on(UserSettings.AUTO_FOCUS):
-		_focus_next_action()
-
-
-## Returns the camera to where this player left it, or shows the whole map.
-func _frame_for_viewer() -> void:
-	if _camera_views.has(_viewer_id):
-		_camera.position = _camera_views[_viewer_id][0]
-		_camera.zoom = _camera_views[_viewer_id][1]
-	else:
-		_camera.frame(_map_view.bounds())
-
-
-## Whether these events leave nothing more to decide about the selected unit or
-## city. `was_empty` says it was a city with nothing to build.
-func _finished_with(actor: int, was_empty: bool, events: Array[GameEvent]) -> bool:
-	for event: GameEvent in events:
-		match event.type:
-			"city_founded", "city_blocked":
-				return true
-			"city_changed":
-				# Only for giving an idle city work, so that a queue can be edited.
-				var city: City = _view.get_entity(actor) as City
-				return was_empty and city != null and not city.queue.is_empty()
-			"unit_moved", "unit_ordered", "combat":
-				# Waking a unit is the start of dealing with it.
-				if event.type == "unit_ordered" and event.data["order"] == Unit.Order.NONE:
-					continue
-				if event.type == "combat" and event.data["attacker"] != _viewer_id:
-					continue
-				var unit: Unit = _view.get_entity(actor) as Unit
-				return unit == null or unit.moves_left <= 0 or unit.order != Unit.Order.NONE
-	return false
-
-
-## Selects the next city or unit waiting for orders, if there is one.
-func _focus_next_action() -> void:
-	var city: City = Orders.waiting_city(_view, _viewer_id)
-	var unit: Unit = Orders.waiting_unit(_view, _viewer_id)
-	if city != null:
-		_go_to(city.id, city.position)
-	elif unit != null:
-		_go_to(unit.id, unit.position)
+		_focus.go_to_next(_view, _viewer_id)
 
 
 func _open_settings() -> void:
@@ -282,6 +229,23 @@ func _announce(events: Array[GameEvent]) -> void:
 	for event: GameEvent in events:
 		if event.type == "player_eliminated":
 			_outcome.show_defeat(_view.players[event.data["player_id"]].name)
+
+
+## What to tell the player about these events, or an empty string.
+static func describe_events(events: Array[GameEvent], player_id: int) -> String:
+	var text: String = ""
+	for event: GameEvent in events:
+		if event.data.get("blocked", false):
+			text = "The unit stopped short"
+		match event.type:
+			"city_blocked":
+				text = "Too close to another city"
+			"unit_woken":
+				text = "A unit on alert has seen an enemy"
+			"combat":
+				if event.data["attacker"] == player_id:
+					text = describe_combat(event.data)
+	return text
 
 
 static func describe_combat(data: Dictionary) -> String:
@@ -306,7 +270,7 @@ func _on_command_rejected(_player_id: int, reason: String) -> void:
 func _show_view() -> void:
 	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
 	_selection.show_state(_view, _viewer_id)
-	_turn_bar.show_state(_view, _viewer_id)
+	_turn_bar.show_state(_view, _rules, _viewer_id)
 	_turn_bar.show_waiting(
 		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id)
 	)

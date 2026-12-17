@@ -10,9 +10,7 @@ var _d: int
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
-	# Ending a turn without orders for everything; test_orders covers the check.
-	_rules.require_orders = false
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -163,7 +161,7 @@ func test_bad_turn_and_war_data_is_rejected() -> void:
 
 
 func _end(player: int) -> String:
-	return _simulation.submit(EndTurnCommand.create(player)).error
+	return TestTurns.end(_simulation, player).error
 
 
 func _war(player: int, target: int) -> String:

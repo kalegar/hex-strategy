@@ -8,9 +8,7 @@ var _b: int
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
-	# Ending a turn without orders for everything; test_orders covers the check.
-	_rules.require_orders = false
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -90,7 +88,7 @@ func test_a_claimed_tile_is_not_claimed_again() -> void:
 		assert_eq(_state.owner_of(hex), (_state.get_entity(_state.city_of(hex)) as City).owner_id)
 		assert_between(
 			Hex.distance((_state.get_entity(_state.city_of(hex)) as City).position, hex),
-			0, CityRules.MAX_RADIUS
+			0, _rules.city.max_radius
 		)
 	assert_eq(_state.city_of(first.position), first.id)
 	assert_eq(_state.city_of(second.position), second.id)
@@ -263,7 +261,7 @@ func _view(player_id: int) -> GameState:
 
 func _next_turn() -> void:
 	for player_id: int in [_a, _b]:
-		assert_eq(_simulation.submit(EndTurnCommand.create(player_id)).error, "")
+		assert_eq(TestTurns.end(_simulation, player_id).error, "")
 
 
 func _at(column: int, row: int) -> Vector2i:

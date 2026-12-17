@@ -15,13 +15,7 @@ signal city_label_clicked(city_id: int)
 signal hex_ordered(hex: Vector2i)
 
 const HEX_SIZE: float = 48.0
-const TERRAIN_COLORS: Dictionary[String, Color] = {
-	"grassland": Color("6a9f4b"),
-	"plains": Color("b5a75a"),
-	"desert": Color("dcc88a"),
-	"water": Color("3d6f9e"),
-	"mountain": Color("7d7a76"),
-}
+## For terrain that has no definition.
 const UNKNOWN_COLOR: Color = Color.MAGENTA
 ## Tiles never seen have no terrain ID.
 const UNEXPLORED_COLOR: Color = Color("1c1c22")
@@ -37,6 +31,8 @@ const TARGET_COLOR: Color = Color(1.0, 0.1, 0.1, 0.45)
 const CLICK_SLOP: float = 8.0
 
 var layout: HexLayout = HexLayout.new(HEX_SIZE)
+## Where terrain gets its looks. Set before the map is shown to use other data.
+var catalog: TerrainCatalog
 ## A Vector2i, or null.
 var hovered: Variant = null
 ## A Vector2i, or null.
@@ -57,6 +53,8 @@ var _order_press: Variant = null
 
 
 func _ready() -> void:
+	if catalog == null:
+		catalog = TerrainCatalog.load_default()
 	_highlights.draw.connect(_draw_highlights)
 	add_child(_highlights)
 	add_child(cities)
@@ -174,22 +172,36 @@ func _draw() -> void:
 		var points: PackedVector2Array = layout.corners(hex)
 		var color: Color = UNEXPLORED_COLOR
 		if not tile.terrain_id.is_empty():
-			color = TERRAIN_COLORS.get(tile.terrain_id, UNKNOWN_COLOR)
+			color = terrain_color(catalog, tile.terrain_id)
 		draw_colored_polygon(points, color)
 		points.append(points[0])
 		draw_polyline(points, OUTLINE_COLOR, 1.5, true)
 		var center: Vector2 = layout.hex_to_pixel(hex)
-		if tile.terrain_id == "mountain":
-			_draw_peak(center, HEX_SIZE * 0.6, Color("4e4a47"))
-		if tile.feature_id == "hills":
-			for offset: Vector2 in [Vector2(-0.28, 0.2), Vector2(0.26, -0.08)]:
-				draw_arc(center + offset * HEX_SIZE, HEX_SIZE * 0.27, PI, TAU, 12,
-						Color(0.25, 0.18, 0.08, 0.8), 3.0, true)
-		elif tile.feature_id == "forest":
-			for offset: Vector2 in [Vector2(-0.3, 0.1), Vector2(0.3, 0.1), Vector2(0.0, -0.2)]:
-				_draw_peak(center + offset * HEX_SIZE, HEX_SIZE * 0.25, Color("2f5a2a"))
+		var terrain: TerrainType = catalog.terrains.get(tile.terrain_id)
+		if terrain != null:
+			_draw_decoration(center, terrain.decoration, terrain.decoration_color)
+		var feature: FeatureType = catalog.features.get(tile.feature_id)
+		if feature != null:
+			_draw_decoration(center, feature.decoration, feature.decoration_color)
 		if not _visible.is_empty() and not _visible.has(hex) and not tile.terrain_id.is_empty():
 			draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
+
+
+static func terrain_color(terrain_catalog: TerrainCatalog, terrain_id: String) -> Color:
+	var terrain: TerrainType = terrain_catalog.terrains.get(terrain_id)
+	return terrain.color if terrain != null else UNKNOWN_COLOR
+
+
+func _draw_decoration(center: Vector2, shape: TerrainType.Decoration, color: Color) -> void:
+	match shape:
+		TerrainType.Decoration.PEAK:
+			_draw_peak(center, HEX_SIZE * 0.6, color)
+		TerrainType.Decoration.HILLS:
+			for offset: Vector2 in [Vector2(-0.28, 0.2), Vector2(0.26, -0.08)]:
+				draw_arc(center + offset * HEX_SIZE, HEX_SIZE * 0.27, PI, TAU, 12, color, 3.0, true)
+		TerrainType.Decoration.TREES:
+			for offset: Vector2 in [Vector2(-0.3, 0.1), Vector2(0.3, 0.1), Vector2(0.0, -0.2)]:
+				_draw_peak(center + offset * HEX_SIZE, HEX_SIZE * 0.25, color)
 
 
 func _draw_peak(center: Vector2, radius: float, color: Color) -> void:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/unit_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scout"
+name = "Scout"
+symbol = "Sc"
+unit_class = 0
+movement = 4
+health = 100
+strength = 5
+ranged_strength = 0
+attack_range = 0
+sight = 2
+cost = 12

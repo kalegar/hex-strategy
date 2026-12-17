@@ -1,0 +1,24 @@
+class_name CombatSettings
+extends Resource
+## Numbers for fighting and healing, stored in data/rules/combat.tres.
+
+@export_group("Damage")
+## Damage dealt between equal fighters.
+@export var base_damage: float = 30.0
+## A strength lead of this much multiplies damage by about 2.7.
+@export var strength_scale: float = 25.0
+## Damage is multiplied by a random number between these.
+@export var min_factor: float = 0.8
+@export var max_factor: float = 1.2
+@export_group("Cities")
+@export var city_health: int = 150
+@export var city_strength: int = 15
+@export var city_strength_per_citizen: int = 2
+@export var city_healing: int = 20
+@export_group("Units")
+## Health regained each turn by a unit that does nothing.
+@export var healing: int = 10
+## The same, in the unit's own territory.
+@export var healing_at_home: int = 20
+## Percent added to a fortified unit's defence.
+@export var fortify_bonus: int = 20

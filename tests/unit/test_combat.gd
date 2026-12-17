@@ -9,9 +9,7 @@ var _b: int
 
 func before_each() -> void:
 	# Loaded for each test, because some change a unit's definition.
-	_rules = Ruleset.load_default()
-	# Ending a turn without orders for everything; test_orders covers the check.
-	_rules.require_orders = false
+	_rules = TestRules.load()
 	var rows: Array[String] = []
 	for row: int in 9:
 		rows.append("G G G G G G G G G G G G")
@@ -27,9 +25,9 @@ func before_each() -> void:
 
 
 func test_damage_grows_with_the_strength_lead() -> void:
-	assert_eq(Combat.damage(20.0, 20.0, 1.0), 30)
-	assert_gt(Combat.damage(30.0, 20.0, 1.0), 40)
-	assert_lt(Combat.damage(10.0, 20.0, 1.0), 25)
+	assert_eq(Combat.damage(_rules, 20.0, 20.0, 1.0), 30)
+	assert_gt(Combat.damage(_rules, 30.0, 20.0, 1.0), 40)
+	assert_lt(Combat.damage(_rules, 10.0, 20.0, 1.0), 25)
 
 
 func test_terrain_and_wounds_change_the_forecast() -> void:
@@ -143,7 +141,7 @@ func test_a_city_strikes_back() -> void:
 	var city: City = _city(_b, _at(5, 4))
 	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
 	_attack(warrior, city.position)
-	assert_lt(city.health, Combat.CITY_HEALTH)
+	assert_lt(city.health, _rules.combat.city_health)
 	assert_lt(warrior.health, 100)
 
 
@@ -167,7 +165,7 @@ func test_capturing_a_city() -> void:
 	_attack(warrior, city.position)
 
 	assert_eq(city.owner_id, _a)
-	assert_eq(city.health, Combat.CITY_HEALTH / 2)
+	assert_eq(city.health, _rules.combat.city_health / 2)
 	assert_eq([city.population, city.queue.size(), city.buildings.size()], [2, 0, 1])
 	assert_null(_state.get_entity(garrison.id))
 	assert_eq(settler.owner_id, _a)
@@ -240,7 +238,7 @@ func _next_turn() -> void:
 	var turn: int = _state.turn
 	while _state.turn == turn:
 		for player_id: int in [_a, _b]:
-			_simulation.submit(EndTurnCommand.create(player_id))
+			TestTurns.end(_simulation, player_id)
 
 
 func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:
