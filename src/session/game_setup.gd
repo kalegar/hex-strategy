@@ -36,6 +36,18 @@ static func new_local_game(
 	return result
 
 
+## Continues a saved game.
+static func load_local_game(path: String, rules: Ruleset) -> Result:
+	var result: Result = Result.new()
+	var saved: SaveGame.Result = SaveGame.read(path, rules, GameTypes.entities())
+	if saved.state == null:
+		result.error = saved.error
+		return result
+	var simulation: Simulation = Simulation.new(saved.state, GameTypes.commands(), rules)
+	result.session = LocalSession.new(simulation, GameTypes.entities())
+	return result
+
+
 ## Puts a unit on the start position, or the first free tile next to it.
 static func _place_unit(
 	state: GameState, rules: Ruleset, unit_type: UnitType, owner: int, start: Vector2i

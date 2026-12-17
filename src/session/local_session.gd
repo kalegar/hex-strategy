@@ -41,6 +41,10 @@ func get_view(player_id: int) -> GameState:
 	return GameState.from_dict(data, _entity_types)
 
 
+func save_game(path: String) -> String:
+	return SaveGame.write(path, _simulation.state)
+
+
 func _process(command_data: Dictionary) -> void:
 	var result: CommandResult = _simulation.submit_data(command_data)
 	if not result.is_ok():
