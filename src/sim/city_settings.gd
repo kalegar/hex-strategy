@@ -28,3 +28,5 @@ extends Resource
 @export var center_gold: int = 1
 @export_group("Production")
 @export var max_queue: int = 8
+## ID of the road a city is founded with.
+@export var road: String = "road"

@@ -7,7 +7,7 @@ class_name SaveGame
 
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes, and convert older versions in read.
-const VERSION: int = 2
+const VERSION: int = 3
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -92,7 +92,8 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		result.error = "Not a saved game"
 		return result
 	var version: Variant = PlainData.read_int(data, "version")
-	if version != 1 and version != VERSION:
+	# Version 3 added workers, which older saves simply do not have.
+	if version != 1 and version != 2 and version != VERSION:
 		result.error = "This save is from a different version of the game"
 		return result
 	var saved: Variant = data.get("state")
@@ -101,11 +102,25 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		var upgraded: Dictionary = saved
 		upgraded["memory"] = []
 	var state: GameState = GameState.from_dict(saved, entity_types)
+	if state != null and version < VERSION:
+		_pave_cities(state, rules)
 	if state == null or not _fits(state, rules):
 		result.error = "The save is damaged"
 		return result
 	result.state = state
 	return result
+
+
+## Cities are founded with a road, which older saves do not have.
+static func _pave_cities(state: GameState, rules: Ruleset) -> void:
+	for city: City in state.cities():
+		var tile: Tile = state.map.get_tile(city.position)
+		if tile != null:
+			tile.road_id = rules.city.road
+	for memory: PlayerMemory in state.memory.values():
+		for city: City in memory.cities.values():
+			if memory.tiles.has(city.position):
+				memory.tiles[city.position].road_id = rules.city.road
 
 
 ## Whether everything the state refers to exists, in the rules or on its map.
@@ -121,6 +136,9 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			return false
 		if unit != null:
 			if not rules.units.has(unit.type_id) or not state.map.tiles.has(unit.position):
+				return false
+			if unit.order == Unit.Order.BUILD \
+					and not rules.terrain.improvements.has(unit.building):
 				return false
 		elif city != null:
 			if not state.map.tiles.has(city.position):

@@ -48,6 +48,17 @@ static func to_int_or_null(value: Variant) -> Variant:
 	return int(value)
 
 
+## A finite float, or null.
+static func read_number(data: Dictionary, key: String) -> Variant:
+	var value: Variant = data.get(key)
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return null
+	var number: float = value
+	if is_finite(number):
+		return number
+	return null
+
+
 static func read_string(data: Dictionary, key: String) -> Variant:
 	var value: Variant = data.get(key)
 	return value if typeof(value) == TYPE_STRING else null

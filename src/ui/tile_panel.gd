@@ -27,11 +27,17 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 	var title: String = catalog.terrains[tile.terrain_id].name
 	if not tile.feature_id.is_empty():
 		title += ", " + catalog.features[tile.feature_id].name
+	var built: PackedStringArray = []
+	for id: String in [tile.improvement_id, tile.road_id]:
+		if catalog.improvements.has(id):
+			built.append(catalog.improvements[id].name)
+	if not built.is_empty():
+		title += "\n" + ", ".join(built)
 	var yields: Yields = catalog.yields(tile)
 	var movement: String = "Impassable"
 	if catalog.is_passable(tile):
 		movement = "Movement cost %d\nDefence +%d%%" % [
-			catalog.movement_cost(tile), catalog.defence(tile)
+			catalog.movement_cost(tile), catalog.defence(tile) + catalog.improvement_defence(tile)
 		]
 	return "%s\nFood %d\nProduction %d\nGold %d\n%s" % [
 		title, yields.food, yields.production, yields.gold, movement
@@ -40,7 +46,7 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 
 static func describe_unit(unit: Unit, state: GameState, rules: Ruleset) -> String:
 	var unit_type: UnitType = rules.units[unit.type_id]
-	return "%s (%s)\nMoves %d/%d\nHealth %d/%d" % [
+	return "%s (%s)\nMoves %s/%d\nHealth %d/%d" % [
 		unit_type.name, state.players[unit.owner_id].name,
-		unit.moves_left, unit_type.movement, unit.health, unit_type.health
+		UnitPanel.points(unit.moves_left), unit_type.movement, unit.health, unit_type.health
 	]

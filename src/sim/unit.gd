@@ -14,13 +14,18 @@ enum Order {
 	FORTIFY,
 	## Asleep, and dug in if military, until an enemy comes into its sight.
 	ALERT,
+	## Workers: at work on an improvement.
+	BUILD,
 }
 
 var type_id: String
 var position: Vector2i
-var moves_left: int
+## Fractional after travelling by road.
+var moves_left: float
 var health: int
 var order: Order = Order.NONE
+## The improvement being built, while the order is BUILD.
+var building: String = ""
 ## Dug in, with better defence, until it moves or attacks. Unlike the order, this
 ## can be seen by others.
 var fortified: bool = false
@@ -36,6 +41,7 @@ func is_resting() -> bool:
 ## The unit is doing something, which ends any order and breaks its defences.
 func stir() -> void:
 	order = Order.NONE
+	building = ""
 	fortified = false
 	watched.clear()
 
@@ -74,6 +80,7 @@ func write_data(data: Dictionary) -> void:
 	data["moves_left"] = moves_left
 	data["health"] = health
 	data["order"] = order
+	data["building"] = building
 	data["fortified"] = fortified
 	data["watched"] = watched.duplicate()
 
@@ -81,20 +88,24 @@ func write_data(data: Dictionary) -> void:
 func read_data(data: Dictionary) -> bool:
 	var unit_type: Variant = PlainData.read_string(data, "type_id")
 	var hex: Variant = PlainData.read_hex(data, "position")
-	var moves: Variant = PlainData.read_int(data, "moves_left")
+	var moves: Variant = PlainData.read_number(data, "moves_left")
 	var hit_points: Variant = PlainData.read_int(data, "health")
 	var given: Variant = PlainData.read_int(data, "order")
 	var dug_in: Variant = data.get("fortified")
 	var seen: Variant = data.get("watched")
+	# Missing from saves made before workers.
+	var work: Variant = data.get("building", "")
 	if unit_type == null or hex == null or moves == null or hit_points == null \
 			or given == null or given < 0 or given >= Order.size() \
-			or typeof(dug_in) != TYPE_BOOL or typeof(seen) != TYPE_ARRAY:
+			or typeof(dug_in) != TYPE_BOOL or typeof(seen) != TYPE_ARRAY \
+			or typeof(work) != TYPE_STRING:
 		return false
 	type_id = unit_type
 	position = hex
 	moves_left = moves
 	health = hit_points
 	order = given
+	building = work
 	fortified = dug_in
 	watched.clear()
 	for entry: Variant in seen:

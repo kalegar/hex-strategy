@@ -16,7 +16,7 @@ func record(state: GameState, hexes: Dictionary[Vector2i, bool]) -> void:
 		var tile: Tile = state.map.get_tile(hex)
 		if tile == null:
 			continue
-		tiles[hex] = Tile.new(tile.terrain_id, tile.feature_id)
+		tiles[hex] = tile.copy()
 		if state.territory.has(hex):
 			territory[hex] = state.territory[hex]
 		else:
@@ -34,7 +34,7 @@ func to_dict() -> Dictionary:
 	var tile_hexes: Array[Vector2i] = tiles.keys()
 	tile_hexes.sort()
 	for hex: Vector2i in tile_hexes:
-		tile_list.append([hex.x, hex.y, tiles[hex].terrain_id, tiles[hex].feature_id])
+		tile_list.append([hex.x, hex.y] + tiles[hex].to_data())
 	var city_list: Array[Dictionary] = []
 	var city_ids: Array[int] = cities.keys()
 	city_ids.sort()
@@ -63,15 +63,12 @@ static func from_dict(
 		if typeof(tile_input) != TYPE_ARRAY:
 			return null
 		var entry: Array = tile_input
-		if entry.size() != 4 or typeof(entry[2]) != TYPE_STRING or typeof(entry[3]) != TYPE_STRING:
-			return null
 		var hex: Variant = PlainData.read_hex({"hex": entry.slice(0, 2)}, "hex")
-		if hex == null:
+		var tile: Tile = Tile.from_data(entry.slice(2))
+		if hex == null or tile == null:
 			return null
 		var coordinates: Vector2i = hex
-		var terrain: String = entry[2]
-		var feature: String = entry[3]
-		memory.tiles[coordinates] = Tile.new(terrain, feature)
+		memory.tiles[coordinates] = tile
 	var city_inputs: Array = city_list
 	for city_input: Variant in city_inputs:
 		var city: City = SimEntity.from_dict(city_input, entity_types) as City

@@ -68,7 +68,7 @@ A **turn** ends when every living player has finished it.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
 - Scouts move farther than they can see.
-- Workers and tile improvements: after the MVP.
+- Workers build improvements (section 4.7).
 
 ### 4.4 Combat
 
@@ -102,6 +102,23 @@ An explored tile out of sight shows what the player last saw there: the ground, 
 Units see in a straight line. Mountains, hills and forests can be seen but not seen past.
 
 A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
+
+### 4.7 Workers and improvements
+
+A worker builds on the tile it stands on, over several turns, and is not used up. The work stays on the tile: moving the worker pauses it. A working worker does not hold up the end of the turn. Improvements are data.
+
+| Improvement | Turns | Effect | Ground |
+| --- | --- | --- | --- |
+| Farm | 3 | +1 food | Grassland, plains or desert without hills or forest |
+| Mine | 4 | +1 production, +2 on hills | Hills, or plains or desert without forest |
+| Fort | 4 | +50% defence for military units | Any passable land |
+| Road | 2 | Half a movement point per step | Any passable land |
+
+- A tile holds one improvement and also a road. A new improvement replaces the old one.
+- Farms, mines and forts are built only in your own territory. Roads can also be built in unowned land. Nothing is built in another player's.
+- The road discount needs a road at both ends of the step. A city is founded with a road on its tile. Anyone may use any road.
+- A Fort's bonus adds to the terrain and fortify bonuses, whoever owns the land.
+- Improvements cannot be damaged yet.
 
 ## 5. Victory
 

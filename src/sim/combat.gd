@@ -192,7 +192,8 @@ static func _strengths(
 	if unit == null:
 		return Vector2(attack, 0.0)
 	var defender: UnitType = rules.units[unit.type_id]
-	var cover: int = rules.terrain.defence(state.map.get_tile(hex))
+	var tile: Tile = state.map.get_tile(hex)
+	var cover: int = rules.terrain.defence(tile) + rules.terrain.improvement_defence(tile)
 	if unit.fortified:
 		cover += rules.combat.fortify_bonus
 	var bonus: float = 1.0 + cover / 100.0

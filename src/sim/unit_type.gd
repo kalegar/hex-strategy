@@ -20,5 +20,6 @@ enum UnitClass { MILITARY, CIVILIAN }
 @export var attack_range: int
 @export var sight: int = 2
 @export var founds_cities: bool = false
+@export var builds_improvements: bool = false
 ## Production needed to build it.
 @export var cost: int

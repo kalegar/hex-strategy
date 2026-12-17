@@ -111,6 +111,23 @@ func found_city() -> void:
 		_session.submit(FoundCityCommand.create(player_id, selected_id))
 
 
+## For each improvement, why the selected unit cannot build it here, or an empty
+## string. Nothing for a unit that does not build.
+func build_choices() -> Dictionary[String, String]:
+	var choices: Dictionary[String, String] = {}
+	var unit: Unit = selected_unit()
+	if unit == null or not _rules.units[unit.type_id].builds_improvements:
+		return choices
+	for id: String in _rules.terrain.improvements:
+		choices[id] = BuildCommand.check(_state, _rules, unit, id)
+	return choices
+
+
+func build(improvement_id: String) -> void:
+	if build_choices().get(improvement_id) == "":
+		_session.submit(BuildCommand.create(player_id, selected_id, improvement_id))
+
+
 ## Orders the selected unit to attack the hex, or else to move there.
 func order(hex: Vector2i) -> void:
 	if _targets.has(hex):

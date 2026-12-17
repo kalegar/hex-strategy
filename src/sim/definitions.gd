@@ -129,6 +129,11 @@ static func _set_field(definition: Resource, property: Dictionary, value: Varian
 			if typeof(value) != TYPE_STRING or not Color.html_is_valid(str(value)):
 				return "must be a color such as \"#6a9f4b\""
 			definition.set(field, Color.html(str(value)))
+		TYPE_DICTIONARY:
+			# What may be inside is for whoever loads this kind to check.
+			if typeof(value) != TYPE_DICTIONARY:
+				return "must be an object"
+			definition.set(field, value)
 		TYPE_ARRAY:
 			if typeof(value) != TYPE_ARRAY:
 				return "must be a list of text"

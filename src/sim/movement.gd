@@ -4,16 +4,18 @@ class_name Movement
 ## A unit with any movement left can enter an adjacent tile, even one that costs
 ## more than it has left, which then uses up the rest. It can pass through any
 ## unit not at war with its owner, but cannot end on another player's unit, nor on
-## one of its own of the same class.
+## one of its own of the same class. A step from one road to another costs what
+## the road says instead of what the ground does.
 ##
 ## A search uses only what the unit's owner knows: units they cannot see are
-## ignored, and unexplored tiles count as open ground. So a move order can be
+## ignored, tiles out of sight are as last seen, and unexplored tiles count as open
+## ground. So a move order can be
 ## refused without giving anything away, and the unit may be stopped on the way.
 
 
 class Search:
 	## Movement left on arrival, for every hex the unit can pass through.
-	var remaining: Dictionary[Vector2i, int] = {}
+	var remaining: Dictionary[Vector2i, float] = {}
 	## The hexes the unit can end its move on, excluding where it is.
 	var destinations: Array[Vector2i] = []
 	var _previous: Dictionary[Vector2i, Vector2i] = {}
@@ -35,6 +37,7 @@ class Search:
 static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
+	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
 	var result: Search = Search.new()
 	result._start = unit.position
 	result.remaining[unit.position] = unit.moves_left
@@ -46,21 +49,22 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 			if result.remaining[frontier[i]] > result.remaining[frontier[best]]:
 				best = i
 		var hex: Vector2i = frontier.pop_at(best)
-		var moves: int = result.remaining[hex]
+		var moves: float = result.remaining[hex]
+		var from: Tile = _known_tile(state, memory, visible, explored, hex)
 		if moves <= 0:
 			continue
 		for next: Vector2i in Hex.neighbors(hex):
-			var tile: Tile = state.map.get_tile(next)
-			if tile == null:
+			if state.map.get_tile(next) == null:
 				continue
-			var cost: int = 1
-			if visible.has(next) or explored.has(next):
+			var cost: float = 1.0
+			var tile: Tile = _known_tile(state, memory, visible, explored, next)
+			if tile != null:
 				if not rules.terrain.is_passable(tile):
 					continue
-				cost = rules.terrain.movement_cost(tile)
+				cost = _step_cost(rules, from, tile)
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
-			var left: int = maxi(0, moves - cost)
+			var left: float = _spend(moves, cost)
 			if result.remaining.has(next) and result.remaining[next] >= left:
 				continue
 			result.remaining[next] = left
@@ -79,14 +83,16 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 static func follow(
 	state: GameState, rules: Ruleset, unit: Unit, path: Array[Vector2i]
 ) -> Array[Vector2i]:
-	var moves: int = unit.moves_left
+	var moves: float = unit.moves_left
 	var steps: int = 0
-	var moves_after: int = moves
+	var moves_after: float = moves
+	var previous: Vector2i = unit.position
 	for i: int in path.size():
 		var tile: Tile = state.map.get_tile(path[i])
 		if moves <= 0 or not rules.terrain.is_passable(tile) or _is_hostile(state, unit, path[i]):
 			break
-		moves = maxi(0, moves - rules.terrain.movement_cost(tile))
+		moves = _spend(moves, _step_cost(rules, state.map.get_tile(previous), tile))
+		previous = path[i]
 		if _can_stop(state, rules, unit, path[i]):
 			steps = i + 1
 			moves_after = moves
@@ -97,6 +103,32 @@ static func follow(
 		Visibility.reveal(state, rules, unit.owner_id)
 	unit.moves_left = moves_after
 	return walked
+
+
+## The tile as the unit's owner knows it, or null if it is unexplored.
+static func _known_tile(
+	state: GameState, memory: PlayerMemory, visible: Dictionary[Vector2i, bool],
+	explored: Dictionary, hex: Vector2i
+) -> Tile:
+	if visible.has(hex):
+		return state.map.get_tile(hex)
+	if explored.has(hex):
+		# A player's view holds no memory: its tiles already are what was seen.
+		return memory.tiles.get(hex, state.map.get_tile(hex))
+	return null
+
+
+## The movement a step costs. `from` is null if nothing is known of it.
+static func _step_cost(rules: Ruleset, from: Tile, to: Tile) -> float:
+	if from != null and not from.road_id.is_empty() and not to.road_id.is_empty():
+		return rules.terrain.improvements[to.road_id].movement_cost
+	return rules.terrain.movement_cost(to)
+
+
+## The movement left after a step, ignoring what rounding leaves behind.
+static func _spend(moves: float, cost: float) -> float:
+	var left: float = moves - cost
+	return left if left > 0.001 else 0.0
 
 
 ## Whether the hex holds a unit or city of a player at war with this one's owner.

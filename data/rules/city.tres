@@ -18,3 +18,4 @@ center_food = 2
 center_production = 3
 center_gold = 1
 max_queue = 8
+road = "road"

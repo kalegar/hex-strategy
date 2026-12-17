@@ -25,7 +25,7 @@ func before_each() -> void:
 
 
 func test_definitions() -> void:
-	assert_eq(_rules.units.size(), 4)
+	assert_eq(_rules.units.size(), 5)
 	assert_eq(_rules.units["settler"].unit_class, UnitType.UnitClass.CIVILIAN)
 	assert_eq(_rules.units["warrior"].unit_class, UnitType.UnitClass.MILITARY)
 	assert_gt(_rules.units["archer"].attack_range, 1)
