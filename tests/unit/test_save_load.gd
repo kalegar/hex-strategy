@@ -71,6 +71,26 @@ func test_bad_files_are_refused() -> void:
 	)
 
 
+func test_only_the_current_version_loads() -> void:
+	assert_eq(SaveGame.VERSION, 1)
+	var data: Dictionary = _busy_game().state.to_dict()
+	assert_eq(_read_text(_file(1, data)).error, "")
+	for version: int in [0, 2, 3, 4]:
+		assert_eq(
+			_read_text(_file(version, data)).error,
+			"This save is from a different version of the game",
+			"version %d" % version
+		)
+
+
+func test_a_unit_missing_a_field_is_refused() -> void:
+	for field: String in ["building", "goal"]:
+		var data: Dictionary = _busy_game().state.to_dict()
+		for entity: Dictionary in data["entities"]:
+			(entity["data"] as Dictionary).erase(field)
+		assert_eq(_read_text(_file(1, data)).error, "The save is damaged", field)
+
+
 func test_things_the_rules_or_map_do_not_have_are_refused() -> void:
 	var breakages: Array[Callable] = [
 		func(state: GameState) -> void: _unit(state, 0, "warrior").type_id = "dragon",

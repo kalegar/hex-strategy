@@ -240,25 +240,6 @@ func test_memory_survives_a_save() -> void:
 	assert_eq(view.owner_of(_city.position), _a)
 
 
-func test_a_save_from_before_memories_still_loads() -> void:
-	_leave()
-	var data: Dictionary = _state.to_dict()
-	data.erase("memory")
-	var path: String = SaveGame.path_for(DIR, "old")
-	DirAccess.make_dir_recursive_absolute(DIR)
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"format": SaveGame.FORMAT, "version": 1, "state": data}))
-	file.close()
-
-	var loaded: SaveGame.Result = SaveGame.read(path, _rules, GameTypes.entities())
-
-	assert_eq(loaded.error, "")
-	_state = loaded.state
-	var view: GameState = _view(_b)
-	assert_eq(view.map.get_tile(_city.position).terrain_id, "grassland", "still explored")
-	assert_null(view.get_entity(_city.id), "what was there was never recorded")
-
-
 func test_a_damaged_memory_is_refused() -> void:
 	var breakages: Array[Callable] = [
 		func(entry: Dictionary) -> void: entry["player_id"] = 999,

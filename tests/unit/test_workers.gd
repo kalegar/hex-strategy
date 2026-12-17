@@ -259,31 +259,6 @@ func test_a_city_is_founded_with_a_road() -> void:
 	assert_string_contains(tile_text, "Road")
 
 
-func test_cities_in_older_saves_get_their_road() -> void:
-	# B has seen the city, then left.
-	var scout: Unit = _add("warrior", _b, _city.position + Vector2i(2, 0))
-	_simulation()
-	scout.position = _at(15, 8)
-	_simulation()
-	_tile(_city.position).road_id = ""
-	_state.memory[_a].tiles[_city.position].road_id = ""
-	_state.memory[_b].tiles[_city.position].road_id = ""
-	DirAccess.make_dir_recursive_absolute(DIR)
-	var path: String = SaveGame.path_for(DIR, "old")
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(
-		{"format": SaveGame.FORMAT, "version": 2, "state": _state.to_dict()}
-	))
-	file.close()
-
-	var loaded: SaveGame.Result = SaveGame.read(path, _rules, GameTypes.entities())
-
-	assert_eq(loaded.error, "")
-	_state = loaded.state
-	assert_eq(_tile(_city.position).road_id, "road")
-	assert_eq(_view(_b).map.get_tile(_city.position).road_id, "road", "remembered")
-
-
 func test_the_city_road_comes_from_data() -> void:
 	_rules.city = _rules.city.duplicate()
 	_rules.city.road = "farm"

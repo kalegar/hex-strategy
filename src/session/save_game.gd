@@ -6,8 +6,8 @@ class_name SaveGame
 ## is used, and nothing in it can choose what code runs.
 
 const FORMAT: String = "hex-strategy-save"
-## Raise this when the state's data changes, and convert older versions in read.
-const VERSION: int = 4
+## Raise this when the state's data changes. Only this version loads.
+const VERSION: int = 1
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -92,36 +92,15 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		result.error = "Not a saved game"
 		return result
 	var version: Variant = PlainData.read_int(data, "version")
-	# Versions 3 and 4 added workers and queued moves, which older saves simply do
-	# not have.
-	if version == null or version < 1 or version > VERSION:
+	if version == null or version != VERSION:
 		result.error = "This save is from a different version of the game"
 		return result
-	var saved: Variant = data.get("state")
-	# Version 1 kept no memory of what players had seen.
-	if version == 1 and typeof(saved) == TYPE_DICTIONARY:
-		var upgraded: Dictionary = saved
-		upgraded["memory"] = []
-	var state: GameState = GameState.from_dict(saved, entity_types)
-	if state != null and version < 3:
-		_pave_cities(state, rules)
+	var state: GameState = GameState.from_dict(data.get("state"), entity_types)
 	if state == null or not _fits(state, rules):
 		result.error = "The save is damaged"
 		return result
 	result.state = state
 	return result
-
-
-## Cities are founded with a road, which older saves do not have.
-static func _pave_cities(state: GameState, rules: Ruleset) -> void:
-	for city: City in state.cities():
-		var tile: Tile = state.map.get_tile(city.position)
-		if tile != null:
-			tile.road_id = rules.city.road
-	for memory: PlayerMemory in state.memory.values():
-		for city: City in memory.cities.values():
-			if memory.tiles.has(city.position):
-				memory.tiles[city.position].road_id = rules.city.road
 
 
 ## Whether everything the state refers to exists, in the rules or on its map.
