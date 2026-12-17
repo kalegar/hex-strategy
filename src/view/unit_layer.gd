@@ -52,5 +52,27 @@ func _draw() -> void:
 			draw_rect(bar, Color.BLACK)
 			bar.size.x *= float(unit.health) / unit_type.health
 			draw_rect(bar, Color.LIME_GREEN)
+		_draw_badge(center + Vector2(RADIUS * 0.75, -RADIUS * 0.75), unit)
 		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.symbol,
 				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)
+
+
+## A mark for the unit's order, or for being dug in.
+func _draw_badge(center: Vector2, unit: Unit) -> void:
+	var text: String = badge(unit)
+	if text.is_empty():
+		return
+	draw_circle(center, 8.0, Color.BLACK)
+	draw_string(ThemeDB.fallback_font, center + Vector2(-8.0, 5.0), text,
+			HORIZONTAL_ALIGNMENT_CENTER, 16.0, 13)
+
+
+static func badge(unit: Unit) -> String:
+	match unit.order:
+		Unit.Order.SKIP:
+			return "-"
+		Unit.Order.SLEEP:
+			return "Z"
+		Unit.Order.ALERT:
+			return "!"
+	return "F" if unit.fortified else ""

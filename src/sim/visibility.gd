@@ -17,9 +17,7 @@ static func visible_hexes(
 		var unit: Unit = entity as Unit
 		if unit == null or unit.owner_id != player_id:
 			continue
-		for hex: Vector2i in Hex.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
-			if state.map.get_tile(hex) != null:
-				_look(state, rules, unit.position, hex, result)
+		result.merge(unit_sight(state, rules, unit))
 	for hex: Vector2i in state.territory:
 		if state.owner_of(hex) != player_id:
 			continue
@@ -27,6 +25,17 @@ static func visible_hexes(
 		for next: Vector2i in Hex.neighbors(hex):
 			if state.map.get_tile(next) != null:
 				result[next] = true
+	return result
+
+
+## What one unit can see from where it stands.
+static func unit_sight(
+	state: GameState, rules: Ruleset, unit: Unit
+) -> Dictionary[Vector2i, bool]:
+	var result: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in Hex.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
+		if state.map.get_tile(hex) != null:
+			_look(state, rules, unit.position, hex, result)
 	return result
 
 
@@ -88,8 +97,10 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		var entity: SimEntity = state.entities[id]
 		var unit: Unit = entity as Unit
 		var city: City = entity as City
-		if entity.owner_id == player_id or (unit != null and visible.has(unit.position)):
+		if entity.owner_id == player_id:
 			view.entities[id] = entity
+		elif unit != null and visible.has(unit.position):
+			view.entities[id] = unit.public_copy()
 		elif city != null and visible.has(city.position):
 			view.entities[id] = city.public_copy()
 		else:

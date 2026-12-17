@@ -9,6 +9,8 @@ var _b: int
 
 func before_all() -> void:
 	_rules = Ruleset.load_default()
+	# Ending a turn without orders for everything; test_orders covers the check.
+	_rules.require_orders = false
 
 
 func before_each() -> void:

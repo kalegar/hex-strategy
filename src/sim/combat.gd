@@ -17,6 +17,8 @@ const CITY_STRENGTH_PER_CITIZEN: int = 2
 const CITY_HEALING: int = 20
 const UNIT_HEALING: int = 10
 const UNIT_HEALING_AT_HOME: int = 20
+## Percent added to a fortified unit's defence.
+const FORTIFY_BONUS: int = 20
 
 const _NOTHING: String = "Nothing to attack there"
 
@@ -131,6 +133,7 @@ static func resolve(
 		"dealt": 0, "taken": 0, "destroyed": false, "lost": false, "captured": false
 	}
 	attacker.moves_left = 0
+	attacker.stir()
 
 	var city: City = target as City
 	var unit: Unit = target as Unit
@@ -202,7 +205,10 @@ static func _strengths(
 	if unit == null:
 		return Vector2(attack, 0.0)
 	var defender: UnitType = rules.units[unit.type_id]
-	var bonus: float = 1.0 + rules.terrain.defence(state.map.get_tile(hex)) / 100.0
+	var cover: int = rules.terrain.defence(state.map.get_tile(hex))
+	if unit.fortified:
+		cover += FORTIFY_BONUS
+	var bonus: float = 1.0 + cover / 100.0
 	return Vector2(attack, defender.strength * bonus * _condition(unit.health, defender.health))
 
 
@@ -220,6 +226,7 @@ static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vect
 		if other.owner_id != attacker.owner_id:
 			other.owner_id = attacker.owner_id
 			other.moves_left = 0
+			other.stir()
 	attacker.position = hex
 	Visibility.reveal(state, rules, attacker.owner_id)
 

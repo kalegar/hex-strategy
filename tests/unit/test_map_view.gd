@@ -95,6 +95,8 @@ func test_main_scene_shows_the_map_and_selected_tile() -> void:
 func test_every_turn_starts_with_the_first_player() -> void:
 	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
 	var bar: TurnBar = main.get_node("Hud/TurnBar")
+	# This is about handing over, not about what a turn needs before it ends.
+	main.get("_rules").require_orders = false
 	var title: Label = bar.get_child(0)
 	var seen: Array[String] = [title.text]
 	# Two turns at peace, then war is declared and two more follow.

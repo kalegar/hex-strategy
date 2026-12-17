@@ -9,6 +9,8 @@ var terrain: TerrainCatalog = TerrainCatalog.new()
 ## Unit and building IDs are all different, so an ID names one thing to build.
 var units: Dictionary[String, UnitType] = {}
 var buildings: Dictionary[String, BuildingType] = {}
+## Whether a turn can only end once every city and unit has orders.
+var require_orders: bool = true
 
 
 ## Loads every definition. Only ever loads from the game's own files, because a
