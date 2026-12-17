@@ -1,0 +1,259 @@
+extends GutTest
+
+var _rules: Ruleset
+var _state: GameState
+var _simulation: Simulation
+var _a: int
+var _b: int
+
+
+func before_each() -> void:
+	# Loaded for each test, because some change a unit's definition.
+	_rules = Ruleset.load_default()
+	var rows: Array[String] = []
+	for row: int in 9:
+		rows.append("G G G G G G G G G G G G")
+	var map_text: String = JSON.stringify({
+		"terrain": {"G": "grassland"}, "features": {}, "rows": rows, "starts": [],
+	})
+	_state = GameState.new(7)
+	_state.map = MapLoader.parse(map_text, _rules.terrain).map
+	_a = _state.add_player("A").id
+	_b = _state.add_player("B").id
+	_state.diplomacy.declare_war(_a, _b)
+	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+
+
+func test_damage_grows_with_the_strength_lead() -> void:
+	assert_eq(Combat.damage(20.0, 20.0, 1.0), 30)
+	assert_gt(Combat.damage(30.0, 20.0, 1.0), 40)
+	assert_lt(Combat.damage(10.0, 20.0, 1.0), 25)
+
+
+func test_terrain_and_wounds_change_the_forecast() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	var open: Combat.Forecast = Combat.forecast(_state, _rules, attacker, defender.position)
+	assert_eq([open.dealt_min, open.dealt_max], [24, 36])
+	assert_eq([open.taken_min, open.taken_max], [24, 36])
+
+	_state.map.get_tile(defender.position).feature_id = "hills"
+	var on_hills: Combat.Forecast = Combat.forecast(_state, _rules, attacker, defender.position)
+	assert_lt(on_hills.dealt_max, open.dealt_max)
+	assert_gt(on_hills.taken_max, open.taken_max)
+
+	attacker.health = 40
+	var wounded: Combat.Forecast = Combat.forecast(_state, _rules, attacker, defender.position)
+	assert_lt(wounded.dealt_max, on_hills.dealt_max)
+
+
+func test_melee_is_struck_back() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	assert_eq(_attack(attacker, defender.position), "")
+	assert_between(100 - defender.health, 24, 36)
+	assert_between(100 - attacker.health, 24, 36)
+	assert_eq(attacker.moves_left, 0)
+	assert_eq(_attack(attacker, defender.position), "The unit has no movement left")
+
+
+func test_ranged_is_not_struck_back() -> void:
+	var archer: Unit = _add("archer", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, archer.position + Vector2i(2, 0))
+	assert_eq(_attack(archer, defender.position), "")
+	assert_lt(defender.health, 100)
+	assert_eq(archer.health, 100)
+
+
+func test_the_same_seed_gives_the_same_fight() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	var before: Dictionary = _state.to_dict()
+	_attack(attacker, defender.position)
+	var replay: GameState = GameState.from_dict(before, GameTypes.entities())
+	Simulation.new(replay, GameTypes.commands(), _rules).submit_data(_simulation.command_log[0])
+	assert_eq(replay.to_dict(), _state.to_dict())
+
+
+func test_a_melee_winner_advances() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	var hex: Vector2i = defender.position
+	defender.health = 1
+	attacker.health = 1
+	_attack(attacker, hex)
+	assert_null(_state.get_entity(defender.id))
+	assert_eq(attacker.position, hex)
+	assert_eq(attacker.health, 1, "the winner survives")
+
+
+func test_an_attacker_can_die() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	attacker.health = 5
+	_attack(attacker, defender.position)
+	assert_null(_state.get_entity(attacker.id))
+
+
+func test_a_lone_civilian_is_captured() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var settler: Unit = _add("settler", _b, _east(attacker.position))
+	assert_eq(_attack(attacker, settler.position), "")
+	assert_eq(settler.owner_id, _a)
+	assert_eq(attacker.position, settler.position)
+	assert_eq(attacker.health, 100)
+
+
+func test_illegal_attacks() -> void:
+	var warrior: Unit = _add("warrior", _a, _at(4, 4))
+	var settler: Unit = _add("settler", _a, warrior.position)
+	var archer: Unit = _add("archer", _a, _at(3, 4))
+	var enemy: Unit = _add("warrior", _b, warrior.position + Vector2i(2, 0))
+	var civilian: Unit = _add("settler", _b, warrior.position + Vector2i(0, 1))
+	assert_eq(_attack(settler, enemy.position), "This unit cannot attack")
+	assert_eq(_attack(warrior, enemy.position), "Out of range")
+	assert_eq(_attack(warrior, _at(4, 3)), "Nothing to attack there")
+	assert_eq(_attack(warrior, _at(11, 8)), "Nothing to attack there", "out of sight")
+	assert_eq(_attack(archer, civilian.position), "Ranged units cannot attack civilians")
+
+
+func test_attacking_needs_a_war() -> void:
+	var peace: GameState = GameState.from_dict(
+		_state.to_dict().merged({"wars": []}, true), GameTypes.entities()
+	)
+	_state = peace
+	_simulation = Simulation.new(peace, GameTypes.commands(), _rules)
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	assert_eq(_attack(attacker, defender.position), "You are not at war with them")
+
+
+func test_ranged_fire_weakens_a_city_but_cannot_take_it() -> void:
+	var city: City = _city(_b, _at(5, 4))
+	city.health = 3
+	var archer: Unit = _add("archer", _a, city.position - Vector2i(2, 0))
+	_attack(archer, city.position)
+	assert_eq(city.health, 1)
+	assert_eq(city.owner_id, _b)
+
+
+func test_a_city_strikes_back() -> void:
+	var city: City = _city(_b, _at(5, 4))
+	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+	_attack(warrior, city.position)
+	assert_lt(city.health, Combat.CITY_HEALTH)
+	assert_lt(warrior.health, 100)
+
+
+func test_a_garrison_strengthens_a_city() -> void:
+	var city: City = _city(_b, _at(5, 4))
+	var empty: float = Combat.city_strength(_state, _rules, city)
+	_add("warrior", _b, city.position)
+	assert_eq(Combat.city_strength(_state, _rules, city), empty + 10.0)
+
+
+func test_capturing_a_city() -> void:
+	var city: City = _city(_b, _at(5, 4))
+	city.health = 1
+	city.population = 3
+	city.buildings.append("market")
+	city.queue.append("warrior")
+	var garrison: Unit = _add("warrior", _b, city.position)
+	var settler: Unit = _add("settler", _b, city.position)
+	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+
+	_attack(warrior, city.position)
+
+	assert_eq(city.owner_id, _a)
+	assert_eq(city.health, Combat.CITY_HEALTH / 2)
+	assert_eq([city.population, city.queue.size(), city.buildings.size()], [2, 0, 1])
+	assert_null(_state.get_entity(garrison.id))
+	assert_eq(settler.owner_id, _a)
+	assert_eq(warrior.position, city.position)
+	for hex: Vector2i in _state.tiles_of_city(city.id):
+		assert_eq(_state.owner_of(hex), _a)
+
+
+func test_resting_units_and_cities_heal() -> void:
+	var city: City = _city(_a, _at(2, 4))
+	city.health = 50
+	var at_home: Unit = _add("warrior", _a, city.position)
+	var away: Unit = _add("warrior", _a, _at(8, 4))
+	var active: Unit = _add("warrior", _a, _at(8, 6))
+	for unit: Unit in [at_home, away, active]:
+		unit.health = 50
+	active.moves_left = 0
+	_next_turn()
+	assert_eq([at_home.health, away.health, active.health], [70, 60, 50])
+	assert_eq(city.health, 70)
+	assert_eq(active.moves_left, 2)
+
+
+func test_who_hears_about_an_attack() -> void:
+	_shorten_sight("warrior")
+	var archer: Unit = _add("archer", _a, _at(4, 4))
+	_add("warrior", _a, archer.position + Vector2i(1, 0))
+	var defender: Unit = _add("warrior", _b, archer.position + Vector2i(2, 0))
+	_shorten_sight("archer")
+	var events: Array[GameEvent] = _simulation.submit(
+		AttackCommand.create(_a, archer.id, defender.position)
+	).events
+	var heard: Dictionary = {}
+	for event: GameEvent in events:
+		heard[event.audience] = event.data
+	assert_true(heard[_a].has("from"))
+	assert_false(heard[_b].has("from"), "the archer is out of their sight")
+
+
+func test_the_controller_attacks_and_forecasts() -> void:
+	var warrior: Unit = _add("warrior", _a, _at(4, 4))
+	var enemy: Unit = _add("warrior", _b, _east(warrior.position))
+	var map_view: MapView = add_child_autofree(MapView.new())
+	map_view.show_map(_state.map)
+	var session: LocalSession = LocalSession.new(_simulation, GameTypes.entities())
+	var controller: SelectionController = SelectionController.new(session, _rules, map_view)
+	watch_signals(controller)
+	controller.show_state(session.get_view(_a), _a)
+	controller.click(warrior.position)
+	map_view.hovered = enemy.position
+	map_view.hover_changed.emit(enemy.position)
+	assert_eq(get_signal_parameters(controller, "forecast_changed")[0],
+			"Right-click to attack: deal 24-36, take 24-36")
+	controller.order(enemy.position)
+	assert_lt(enemy.health, 100)
+
+
+func _shorten_sight(type_id: String) -> void:
+	var short_sighted: UnitType = _rules.units[type_id].duplicate()
+	short_sighted.sight = 1
+	_rules.units[type_id] = short_sighted
+	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+
+
+func _attack(unit: Unit, hex: Vector2i) -> String:
+	return _simulation.submit(AttackCommand.create(unit.owner_id, unit.id, hex)).error
+
+
+func _next_turn() -> void:
+	var turn: int = _state.turn
+	while _state.turn == turn:
+		for player_id: int in [_a, _b]:
+			_simulation.submit(EndTurnCommand.create(player_id))
+
+
+func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:
+	var unit: Unit = Unit.create(_rules.units[type_id], owner, hex)
+	_state.add_entity(unit)
+	return unit
+
+
+func _city(owner: int, hex: Vector2i) -> City:
+	return CityRules.found(_state, _rules, owner, hex)
+
+
+func _at(column: int, row: int) -> Vector2i:
+	return Hex.from_offset(Vector2i(column, row))
+
+
+func _east(hex: Vector2i) -> Vector2i:
+	return Hex.neighbor(hex, 0)

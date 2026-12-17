@@ -47,5 +47,10 @@ func _draw() -> void:
 		draw_circle(center, RADIUS, color)
 		draw_arc(center, RADIUS, 0.0, TAU, 32,
 				MapView.SELECTION_COLOR if selected else Color.WHITE, 4.0 if selected else 1.5, true)
+		if unit.health < unit_type.health:
+			var bar: Rect2 = Rect2(center + Vector2(-RADIUS, RADIUS + 2.0), Vector2(RADIUS * 2.0, 5.0))
+			draw_rect(bar, Color.BLACK)
+			bar.size.x *= float(unit.health) / unit_type.health
+			draw_rect(bar, Color.LIME_GREEN)
 		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.symbol,
 				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)

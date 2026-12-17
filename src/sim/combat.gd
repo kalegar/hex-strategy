@@ -1,0 +1,240 @@
+class_name Combat
+## Who can attack what, how much damage it does, and what happens after.
+##
+## Damage is BASE_DAMAGE scaled by the difference in strength, then by a random
+## factor. A wounded fighter is weaker, down to half strength. The defender gains
+## the tile's defence bonus.
+
+const BASE_DAMAGE: float = 30.0
+## A strength lead of this much multiplies damage by e (about 2.7).
+const STRENGTH_SCALE: float = 25.0
+const MIN_FACTOR: float = 0.8
+const MAX_FACTOR: float = 1.2
+
+const CITY_HEALTH: int = 150
+const CITY_STRENGTH: int = 15
+const CITY_STRENGTH_PER_CITIZEN: int = 2
+const CITY_HEALING: int = 20
+const UNIT_HEALING: int = 10
+const UNIT_HEALING_AT_HOME: int = 20
+
+const _NOTHING: String = "Nothing to attack there"
+
+
+## What an attack on a hex is expected to do, without the random factor's result.
+class Forecast:
+	var dealt_min: int
+	var dealt_max: int
+	## Both 0 when the defender cannot strike back.
+	var taken_min: int
+	var taken_max: int
+
+
+## Why this unit cannot attack the hex, judging by the hexes its owner can see.
+## Empty if it can.
+static func check(
+	state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i,
+	visible: Dictionary[Vector2i, bool]
+) -> String:
+	var type: UnitType = rules.units[attacker.type_id]
+	if type.strength <= 0 or type.unit_class != UnitType.UnitClass.MILITARY:
+		return "This unit cannot attack"
+	if attacker.moves_left <= 0:
+		return "The unit has no movement left"
+	# The same answer as for an empty hex, so that guessing reveals nothing.
+	if not visible.has(hex):
+		return _NOTHING
+	var target: SimEntity = target_at(state, rules, hex)
+	if target == null or target.owner_id == attacker.owner_id:
+		return _NOTHING
+	if not state.diplomacy.at_war(attacker.owner_id, target.owner_id):
+		return "You are not at war with them"
+	var reach: int = type.attack_range if is_ranged(type) else 1
+	if Hex.distance(attacker.position, hex) > reach:
+		return "Out of range"
+	var unit: Unit = target as Unit
+	if is_ranged(type) and unit != null \
+			and rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
+		return "Ranged units cannot attack civilians"
+	return ""
+
+
+## The hexes this unit can attack now.
+static func targets(state: GameState, rules: Ruleset, attacker: Unit) -> Array[Vector2i]:
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(
+		state, rules, attacker.owner_id
+	)
+	var type: UnitType = rules.units[attacker.type_id]
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in Hex.hexes_in_range(attacker.position, maxi(1, type.attack_range)):
+		if check(state, rules, attacker, hex, visible).is_empty():
+			result.append(hex)
+	return result
+
+
+## What an attack on the hex would hit: a city, else a military unit, else a
+## civilian. Null if there is nothing.
+static func target_at(state: GameState, rules: Ruleset, hex: Vector2i) -> SimEntity:
+	var city: City = state.city_at(hex)
+	if city != null:
+		return city
+	var civilian: Unit = null
+	for unit: Unit in state.units_at(hex):
+		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+			return unit
+		civilian = unit
+	return civilian
+
+
+static func is_ranged(type: UnitType) -> bool:
+	return type.ranged_strength > 0
+
+
+## A city's strength grows with its population and with a unit stationed there.
+static func city_strength(state: GameState, rules: Ruleset, city: City) -> float:
+	var strength: float = CITY_STRENGTH + CITY_STRENGTH_PER_CITIZEN * city.population
+	for unit: Unit in state.units_at(city.position):
+		strength += rules.units[unit.type_id].strength / 2.0
+	return strength * (1.0 + rules.terrain.defence(state.map.get_tile(city.position)) / 100.0)
+
+
+static func forecast(
+	state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i
+) -> Forecast:
+	var strengths: Vector2 = _strengths(state, rules, attacker, hex)
+	var result: Forecast = Forecast.new()
+	var target: SimEntity = target_at(state, rules, hex)
+	# A civilian on its own is captured without a fight.
+	if strengths.y <= 0.0:
+		return result
+	result.dealt_min = damage(strengths.x, strengths.y, MIN_FACTOR)
+	result.dealt_max = damage(strengths.x, strengths.y, MAX_FACTOR)
+	if not is_ranged(rules.units[attacker.type_id]) and target != null:
+		result.taken_min = damage(strengths.y, strengths.x, MIN_FACTOR)
+		result.taken_max = damage(strengths.y, strengths.x, MAX_FACTOR)
+	return result
+
+
+static func damage(from: float, against: float, factor: float) -> int:
+	return maxi(1, roundi(BASE_DAMAGE * exp((from - against) / STRENGTH_SCALE) * factor))
+
+
+## Carries out an attack that has passed check. Returns what happened.
+static func resolve(
+	state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i
+) -> Dictionary:
+	var type: UnitType = rules.units[attacker.type_id]
+	var ranged: bool = is_ranged(type)
+	var target: SimEntity = target_at(state, rules, hex)
+	var strengths: Vector2 = _strengths(state, rules, attacker, hex)
+	var outcome: Dictionary = {
+		"dealt": 0, "taken": 0, "destroyed": false, "lost": false, "captured": false
+	}
+	attacker.moves_left = 0
+
+	var city: City = target as City
+	var unit: Unit = target as Unit
+	if unit != null and strengths.y <= 0.0:
+		_advance(state, rules, attacker, hex)
+		outcome["captured"] = true
+		return outcome
+
+	var dealt: int = damage(strengths.x, strengths.y, _roll(state))
+	var taken: int = 0 if ranged else damage(strengths.y, strengths.x, _roll(state))
+	if city != null:
+		# Only a melee unit can finish a city off.
+		dealt = mini(dealt, city.health - (1 if ranged else 0))
+		city.health -= dealt
+		outcome["dealt"] = dealt
+		if city.health <= 0:
+			_capture_city(state, rules, city, attacker.owner_id)
+			_advance(state, rules, attacker, hex)
+			outcome["captured"] = true
+			return outcome
+	else:
+		outcome["dealt"] = mini(dealt, unit.health)
+		unit.health -= dealt
+		if unit.health <= 0:
+			state.remove_entity(unit.id)
+			outcome["destroyed"] = true
+			# The winner of a fight survives it.
+			attacker.health = maxi(1, attacker.health - taken)
+			outcome["taken"] = taken
+			if not ranged:
+				_advance(state, rules, attacker, hex)
+			return outcome
+
+	attacker.health -= taken
+	outcome["taken"] = taken
+	if attacker.health <= 0:
+		state.remove_entity(attacker.id)
+		outcome["lost"] = true
+	return outcome
+
+
+## Heals units that did nothing this turn, and every city. Call before movement
+## is refreshed.
+static func heal(state: GameState, rules: Ruleset) -> void:
+	for entity: SimEntity in state.entities.values():
+		var city: City = entity as City
+		var unit: Unit = entity as Unit
+		if city != null:
+			city.health = mini(CITY_HEALTH, city.health + CITY_HEALING)
+		elif unit != null and unit.moves_left == rules.units[unit.type_id].movement:
+			var at_home: bool = state.owner_of(unit.position) == unit.owner_id
+			var amount: int = UNIT_HEALING_AT_HOME if at_home else UNIT_HEALING
+			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
+
+
+## The attacker's and defender's strength, as (x, y). The defender's is 0 for a
+## civilian.
+static func _strengths(
+	state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i
+) -> Vector2:
+	var type: UnitType = rules.units[attacker.type_id]
+	var attack: float = type.ranged_strength if is_ranged(type) else type.strength
+	attack *= _condition(attacker.health, type.health)
+	var target: SimEntity = target_at(state, rules, hex)
+	var city: City = target as City
+	if city != null:
+		return Vector2(attack, city_strength(state, rules, city))
+	var unit: Unit = target as Unit
+	if unit == null:
+		return Vector2(attack, 0.0)
+	var defender: UnitType = rules.units[unit.type_id]
+	var bonus: float = 1.0 + rules.terrain.defence(state.map.get_tile(hex)) / 100.0
+	return Vector2(attack, defender.strength * bonus * _condition(unit.health, defender.health))
+
+
+static func _condition(health: int, full: int) -> float:
+	return 0.5 + 0.5 * health / full
+
+
+static func _roll(state: GameState) -> float:
+	return state.rng.randf_range(MIN_FACTOR, MAX_FACTOR)
+
+
+## Moves the attacker into a hex it has cleared, capturing any civilian there.
+static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i) -> void:
+	for other: Unit in state.units_at(hex):
+		if other.owner_id != attacker.owner_id:
+			other.owner_id = attacker.owner_id
+			other.moves_left = 0
+	attacker.position = hex
+	Visibility.reveal(state, rules, attacker.owner_id)
+
+
+## The city and its land change hands. A unit stationed there is lost.
+static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: int) -> void:
+	for unit: Unit in state.units_at(city.position):
+		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+			state.remove_entity(unit.id)
+	city.owner_id = captor
+	city.health = CITY_HEALTH / 2
+	city.population = maxi(1, city.population - 1)
+	city.queue.clear()
+	city.locked.clear()
+	city.production_stored = 0
+	for hex: Vector2i in state.tiles_of_city(city.id):
+		state.claim(hex, captor, city.id)
+	CityRules.assign_workers(state, rules, city)
