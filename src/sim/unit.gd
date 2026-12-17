@@ -2,10 +2,55 @@ class_name Unit
 extends SimEntity
 ## A unit on the map.
 
+## What the owner has told the unit to do. Anything but NONE means it is not
+## waiting for a decision.
+enum Order {
+	NONE,
+	## Left out for this turn only.
+	SKIP,
+	## Civilians: left out until woken.
+	SLEEP,
+	## Military: asleep and dug in.
+	FORTIFY,
+	## Asleep, and dug in if military, until an enemy comes into its sight.
+	ALERT,
+}
+
 var type_id: String
 var position: Vector2i
 var moves_left: int
 var health: int
+var order: Order = Order.NONE
+## Dug in, with better defence, until it moves or attacks. Unlike the order, this
+## can be seen by others.
+var fortified: bool = false
+## The enemy units already in sight of a unit on alert, so only new ones wake it.
+var watched: Array[int] = []
+
+
+## Whether the order keeps the unit out of the way until something wakes it.
+func is_resting() -> bool:
+	return order in [Order.SLEEP, Order.FORTIFY, Order.ALERT]
+
+
+## The unit is doing something, which ends any order and breaks its defences.
+func stir() -> void:
+	order = Order.NONE
+	fortified = false
+	watched.clear()
+
+
+## What another player who can see the unit may know.
+func public_copy() -> Unit:
+	var copy: Unit = Unit.new()
+	copy.id = id
+	copy.owner_id = owner_id
+	copy.type_id = type_id
+	copy.position = position
+	copy.moves_left = moves_left
+	copy.health = health
+	copy.fortified = fortified
+	return copy
 
 
 ## A new unit at full health and movement, not yet added to a state.
@@ -28,6 +73,9 @@ func write_data(data: Dictionary) -> void:
 	data["position"] = PlainData.hex_to_data(position)
 	data["moves_left"] = moves_left
 	data["health"] = health
+	data["order"] = order
+	data["fortified"] = fortified
+	data["watched"] = watched.duplicate()
 
 
 func read_data(data: Dictionary) -> bool:
@@ -35,10 +83,22 @@ func read_data(data: Dictionary) -> bool:
 	var hex: Variant = PlainData.read_hex(data, "position")
 	var moves: Variant = PlainData.read_int(data, "moves_left")
 	var hit_points: Variant = PlainData.read_int(data, "health")
-	if unit_type == null or hex == null or moves == null or hit_points == null:
+	var given: Variant = PlainData.read_int(data, "order")
+	var dug_in: Variant = data.get("fortified")
+	var seen: Variant = data.get("watched")
+	if unit_type == null or hex == null or moves == null or hit_points == null \
+			or given == null or given < 0 or given >= Order.size() \
+			or typeof(dug_in) != TYPE_BOOL or typeof(seen) != TYPE_ARRAY:
 		return false
 	type_id = unit_type
 	position = hex
 	moves_left = moves
 	health = hit_points
+	order = given
+	fortified = dug_in
+	watched.clear()
+	for entry: Variant in seen:
+		if typeof(entry) != TYPE_INT and typeof(entry) != TYPE_FLOAT:
+			return false
+		watched.append(int(entry))
 	return true

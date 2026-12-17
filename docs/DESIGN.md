@@ -52,6 +52,14 @@ A **turn** ends when every living player has finished it.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
+- **Ending your turn:** every city needs something to build, and every unit needs to have used its movement or been given an order.
+
+**Unit orders**
+
+- **Skip:** leaves the unit out for this turn. Moving it cancels the skip.
+- **Sleep** (civilians) and **Fortify** (military): the unit rests until the player selects it. A fortified unit defends 20% better until it moves or attacks.
+- **Alert** (any unit): sleeps, and fortifies if military, until an enemy at war comes into the unit's own line of sight. It stays dug in after waking.
+- Orders are private. Others can see that a unit is fortified, but not its orders.
 
 ### 4.3 Units
 

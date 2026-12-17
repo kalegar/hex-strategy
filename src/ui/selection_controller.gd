@@ -69,6 +69,7 @@ func click(hex: Variant) -> void:
 		if here[i].id == selected_id:
 			current = i
 	_select(here[(current + 1) % here.size()].id)
+	_wake(selected_id)
 
 
 ## Opens one of the player's cities. Other players' cities do not open.
@@ -114,6 +115,32 @@ func order(hex: Vector2i) -> void:
 		_session.submit(AttackCommand.create(player_id, selected_id, hex))
 	elif _search != null and _search.destinations.has(hex):
 		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
+
+
+func give_order(unit_order: Unit.Order) -> void:
+	var unit: Unit = selected_unit()
+	if unit != null and SetOrderCommand.check(_rules, unit, unit_order).is_empty():
+		_session.submit(SetOrderCommand.create(player_id, selected_id, unit_order))
+
+
+func selected_unit() -> Unit:
+	return _state.get_entity(selected_id) as Unit
+
+
+## Selects the player's unit or city, without waking it.
+func select_entity(id: int) -> void:
+	var unit: Unit = _state.get_entity(id) as Unit
+	if unit == null:
+		open_city(id)
+	elif unit.owner_id == player_id:
+		_select(id)
+
+
+## Picking a resting unit by hand wakes it.
+func _wake(id: int) -> void:
+	var unit: Unit = _state.get_entity(id) as Unit
+	if unit != null and unit.is_resting() and _state.turns.can_act(player_id):
+		_session.submit(SetOrderCommand.create(player_id, id, Unit.Order.NONE))
 
 
 func _select(id: int) -> void:

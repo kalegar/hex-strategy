@@ -62,6 +62,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_move_to(position - motion.relative / zoom.x)
 
 
+## Centers on a point, unless it is already comfortably on screen.
+func bring_into_view(point: Vector2) -> void:
+	var size: Vector2 = get_viewport_rect().size / zoom.x
+	# The outer part of the screen is where the panels are.
+	var comfortable: Rect2 = Rect2(position - size * 0.3, size * 0.6)
+	if not comfortable.has_point(point):
+		_move_to(point)
+
+
 func _move_to(target: Vector2) -> void:
 	position = target.clamp(area.position, area.end) if area.has_area() else target
 

@@ -10,6 +10,8 @@ var _b: int
 func before_each() -> void:
 	# Loaded for each test, because some change a unit's definition.
 	_rules = Ruleset.load_default()
+	# Ending a turn without orders for everything; test_orders covers the check.
+	_rules.require_orders = false
 	var rows: Array[String] = []
 	for row: int in 9:
 		rows.append("G G G G G G G G G G G G")

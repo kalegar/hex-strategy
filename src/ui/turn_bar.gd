@@ -6,12 +6,18 @@ extends VBoxContainer
 signal end_turn_pressed
 signal declare_war_pressed(target_id: int)
 signal found_city_pressed
+signal order_pressed(order: Unit.Order)
 
 var _title: Label = Label.new()
 var _gold: Label = Label.new()
 var _wars: VBoxContainer = VBoxContainer.new()
 var _end_turn: Button = Button.new()
 var _found: Button = Button.new()
+var _skip: Button = Button.new()
+var _rest: Button = Button.new()
+var _alert: Button = Button.new()
+## What the rest button orders, which depends on the unit.
+var _rest_order: Unit.Order = Unit.Order.FORTIFY
 
 
 func _ready() -> void:
@@ -28,6 +34,15 @@ func _ready() -> void:
 	add_child(_title)
 	add_child(_gold)
 	add_child(_found)
+	_skip.text = "Skip (Space)"
+	_skip.pressed.connect(order_pressed.emit.bind(Unit.Order.SKIP))
+	_rest.pressed.connect(func() -> void: order_pressed.emit(_rest_order))
+	_alert.text = "Alert (R)"
+	_alert.pressed.connect(order_pressed.emit.bind(Unit.Order.ALERT))
+	for button: Button in [_skip, _rest, _alert]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.visible = false
+		add_child(button)
 	add_child(_wars)
 	add_child(_end_turn)
 
@@ -38,6 +53,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		end_turn_pressed.emit()
 	elif key and key.pressed and not key.echo and key.keycode == KEY_B:
 		found_city_pressed.emit()
+	elif key and key.pressed and not key.echo and key.keycode == KEY_SPACE:
+		order_pressed.emit(Unit.Order.SKIP)
+	elif key and key.pressed and not key.echo and key.keycode == KEY_F:
+		order_pressed.emit(_rest_order)
+	elif key and key.pressed and not key.echo and key.keycode == KEY_R:
+		order_pressed.emit(Unit.Order.ALERT)
 
 
 ## Shows the button only for a unit that founds cities, with the reason if it
@@ -48,6 +69,28 @@ func show_founding(problem: Variant) -> void:
 		var reason: String = problem
 		_found.disabled = not reason.is_empty()
 		_found.tooltip_text = reason
+
+
+## Shows the order buttons for a selected unit; hides them for null.
+func show_orders(unit: Unit, rules: Ruleset) -> void:
+	for button: Button in [_skip, _rest, _alert]:
+		button.visible = unit != null
+	if unit == null:
+		return
+	var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
+	_rest_order = Unit.Order.FORTIFY if military else Unit.Order.SLEEP
+	_rest.text = "Fortify (F)" if military else "Sleep (F)"
+	_skip.disabled = unit.moves_left <= 0
+
+
+## Names what the end turn button will do while something is still waiting.
+func show_waiting(city: City, unit: Unit) -> void:
+	if city != null:
+		_end_turn.text = "Choose production (Enter)"
+	elif unit != null:
+		_end_turn.text = "Next unit (Enter)"
+	else:
+		_end_turn.text = "End turn (Enter)"
 
 
 func show_state(state: GameState, viewer_id: int) -> void:

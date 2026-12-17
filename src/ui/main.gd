@@ -39,6 +39,7 @@ func _ready() -> void:
 	_turn_bar.end_turn_pressed.connect(_end_turn)
 	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_turn_bar.found_city_pressed.connect(_selection.found_city)
+	_turn_bar.order_pressed.connect(_selection.give_order)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
 	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
@@ -49,8 +50,21 @@ func _ready() -> void:
 	_camera.frame(_map_view.bounds())
 
 
+## Ends the turn, or goes to what is still waiting for orders.
 func _end_turn() -> void:
-	_session.submit(EndTurnCommand.create(_viewer_id))
+	var city: City = Orders.waiting_city(_view, _viewer_id)
+	var unit: Unit = Orders.waiting_unit(_view, _viewer_id)
+	if _rules.require_orders and city != null:
+		_go_to(city.id, city.position)
+	elif _rules.require_orders and unit != null:
+		_go_to(unit.id, unit.position)
+	else:
+		_session.submit(EndTurnCommand.create(_viewer_id))
+
+
+func _go_to(id: int, hex: Vector2i) -> void:
+	_selection.select_entity(id)
+	_camera.bring_into_view(_map_view.to_global(_map_view.layout.hex_to_pixel(hex)))
 
 
 func _declare_war(target_id: int) -> void:
@@ -66,6 +80,8 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	_error.text = "The unit stopped short" if blocked else ""
 	if events.any(func(event: GameEvent) -> bool: return event.type == "city_blocked"):
 		_error.text = "Too close to another city"
+	if events.any(func(event: GameEvent) -> bool: return event.type == "unit_woken"):
+		_error.text = "A unit on alert has seen an enemy"
 	for event: GameEvent in events:
 		if event.type == "combat" and event.data["attacker"] == _viewer_id:
 			_error.text = describe_combat(event.data)
@@ -116,12 +132,16 @@ func _show_view() -> void:
 	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
 	_selection.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _viewer_id)
+	_turn_bar.show_waiting(
+		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id)
+	)
 	_update_tile_panel()
 
 
 func _update_selection() -> void:
 	_city_screen.show_city(_view, _selection.selected_city(), _rules)
 	_turn_bar.show_founding(_selection.founding_problem())
+	_turn_bar.show_orders(_selection.selected_unit(), _rules)
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.

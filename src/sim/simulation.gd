@@ -38,6 +38,7 @@ func submit(command: Command) -> CommandResult:
 	# Recorded before applying, in case apply changes the command's own fields.
 	command_log.append(command.to_dict())
 	var events: Array[GameEvent] = command.apply(state, rules)
+	events.append_array(Orders.wake_alerted(state, rules))
 	_reveal_all()
 	return CommandResult.new("", events)
 

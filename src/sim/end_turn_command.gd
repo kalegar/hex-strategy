@@ -14,7 +14,14 @@ func type_name() -> String:
 
 
 ## Whether the player may act at all is checked for every command by Simulation.
-func validate(_state: GameState, _rules: Ruleset) -> String:
+func validate(state: GameState, rules: Ruleset) -> String:
+	if not rules.require_orders:
+		return ""
+	var city: City = Orders.waiting_city(state, player_id)
+	if city != null:
+		return "%s has nothing to build" % city.name
+	if Orders.waiting_unit(state, player_id) != null:
+		return "A unit is waiting for orders"
 	return ""
 
 
@@ -31,6 +38,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 			var unit: Unit = entity as Unit
 			if unit != null:
 				unit.moves_left = rules.units[unit.type_id].movement
+				if unit.order == Unit.Order.SKIP:
+					unit.order = Unit.Order.NONE
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
 			events.append_array(CityRules.process_turn(state, rules, city))

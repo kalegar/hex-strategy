@@ -34,6 +34,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	var path: Array[Vector2i] = Movement.search(state, rules, unit).path_to(destination)
+	unit.stir()
 	var walked: Array[Vector2i] = Movement.follow(state, rules, unit, path)
 	var events: Array[GameEvent] = [GameEvent.new("unit_moved", {
 		"unit_id": unit_id,
@@ -51,6 +52,7 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		).map(PlainData.hex_to_data)
 		if not seen.is_empty():
 			events.append(GameEvent.new("unit_moved", {"unit_id": unit_id, "path": seen}, other))
+	events.append_array(Orders.wake_passed(state, rules, unit, walked))
 	return events
 
 
