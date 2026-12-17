@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://src/ui/handover_screen.gd" id="10"]
 [ext_resource type="Script" path="res://src/ui/settings_menu.gd" id="11"]
 [ext_resource type="Script" path="res://src/ui/save_menu.gd" id="12"]
+[ext_resource type="Script" path="res://src/view/map_view_3d.gd" id="13"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -21,6 +22,9 @@ script = ExtResource("2")
 
 [node name="MapCamera" type="Camera2D" parent="."]
 script = ExtResource("3")
+
+[node name="MapView3D" type="Node3D" parent="."]
+script = ExtResource("13")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 

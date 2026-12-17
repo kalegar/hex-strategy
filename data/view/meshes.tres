@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MeshSettings" format=3]
+
+[ext_resource type="Script" path="res://src/view/mesh_settings.gd" id="1_1fcwy"]
+
+[resource]
+script = ExtResource("1_1fcwy")
+meshes = Dictionary[String, String]({
+"city": "res://art/placeholder/city.tscn",
+"feature/forest": "res://art/placeholder/feature_forest.tscn",
+"feature/hills": "res://art/placeholder/feature_hills.tscn",
+"improvement/farm": "res://art/placeholder/improvement_farm.tscn",
+"improvement/fort": "res://art/placeholder/improvement_fort.tscn",
+"improvement/mine": "res://art/placeholder/improvement_mine.tscn",
+"improvement/road": "res://art/placeholder/improvement_road.tscn",
+"terrain/desert": "res://art/placeholder/terrain_desert.tscn",
+"terrain/grassland": "res://art/placeholder/terrain_grassland.tscn",
+"terrain/mountain": "res://art/placeholder/terrain_mountain.tscn",
+"terrain/plains": "res://art/placeholder/terrain_plains.tscn",
+"terrain/water": "res://art/placeholder/terrain_water.tscn",
+"unexplored": "res://art/placeholder/unexplored.tscn",
+"unit/archer": "res://art/placeholder/unit_archer.tscn",
+"unit/scout": "res://art/placeholder/unit_scout.tscn",
+"unit/settler": "res://art/placeholder/unit_settler.tscn",
+"unit/warrior": "res://art/placeholder/unit_warrior.tscn",
+"unit/worker": "res://art/placeholder/unit_worker.tscn"
+})

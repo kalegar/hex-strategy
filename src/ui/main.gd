@@ -21,6 +21,7 @@ var mods_dir: String = Ruleset.MODS_DIR
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
+@onready var _map_view_3d: MapView3D = $MapView3D
 @onready var _tile_panel: TilePanel = $Hud/TilePanel
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
 @onready var _city_screen: CityScreen = $Hud/CityScreen
@@ -47,6 +48,9 @@ func _ready() -> void:
 	_hotseat = Hotseat.new(_camera)
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
+	_map_view_3d.follow(_map_view, _camera)
+	_settings.changed.connect(_apply_view)
+	_apply_view()
 	_start.settings_pressed.connect(_open_settings)
 	_settings_button.pressed.connect(_open_settings)
 	# The camera polls the keys, so covering the screen is not enough to stop it.
@@ -229,6 +233,16 @@ func _begin_turn() -> void:
 func _auto_focus() -> void:
 	if _view.winner == 0 and _settings.is_on(UserSettings.AUTO_FOCUS):
 		_focus.go_to_next(_view, _viewer_id)
+
+
+## Shows the map flat or in 3D, as the player prefers. The flat view still holds
+## what is shown while it is hidden.
+func _apply_view() -> void:
+	var solid: bool = _settings.is_on(UserSettings.VIEW_3D)
+	_map_view.visible = not solid
+	_map_view.set_process(not solid)
+	_map_view.set_process_unhandled_input(not solid)
+	_map_view_3d.set_active(solid)
 
 
 func _open_settings() -> void:

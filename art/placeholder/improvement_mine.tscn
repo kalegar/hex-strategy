@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_na3ni"]
+albedo_color = Color(0.3, 0.27, 0.25, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ij8ag"]
+material = SubResource("StandardMaterial3D_na3ni")
+size = Vector3(0.4, 0.22, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ph3v"]
+albedo_color = Color(0.82, 0.82, 0.86, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gqs66"]
+material = SubResource("StandardMaterial3D_3ph3v")
+top_radius = 0.0
+bottom_radius = 0.18
+height = 0.25
+radial_segments = 12
+rings = 0
+
+[node name="ImprovementMine" type="Node3D" unique_id=1881900781]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=773437779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.11, 0.4)
+mesh = SubResource("BoxMesh_ij8ag")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=1928828890]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.34, 0.4)
+mesh = SubResource("CylinderMesh_gqs66")

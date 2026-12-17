@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iwmcy"]
+resource_name = "owner"
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ab33o"]
+material = SubResource("StandardMaterial3D_iwmcy")
+top_radius = 0.0
+bottom_radius = 0.24
+height = 0.6
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2xmkt"]
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_eu7tv"]
+material = SubResource("StandardMaterial3D_2xmkt")
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xe6m0"]
+albedo_color = Color(0.5, 0.33, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_hrc1r"]
+material = SubResource("StandardMaterial3D_xe6m0")
+size = Vector3(0.05, 0.7, 0.05)
+
+[node name="UnitArcher" type="Node3D" unique_id=1488134045]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=2018176521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("CylinderMesh_ab33o")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=1205173269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("SphereMesh_eu7tv")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=1059504992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.26, 0.45, 0)
+mesh = SubResource("BoxMesh_hrc1r")

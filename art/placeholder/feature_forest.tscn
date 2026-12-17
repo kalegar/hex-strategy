@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t2mvb"]
+albedo_color = Color(0.16, 0.33, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hu750"]
+material = SubResource("StandardMaterial3D_t2mvb")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.55
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iqeig"]
+albedo_color = Color(0.16, 0.33, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ve2g2"]
+material = SubResource("StandardMaterial3D_iqeig")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.55
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nc8vy"]
+albedo_color = Color(0.16, 0.33, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_jlfut"]
+material = SubResource("StandardMaterial3D_nc8vy")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.55
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_amdv3"]
+albedo_color = Color(0.16, 0.33, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_17rc0"]
+material = SubResource("StandardMaterial3D_amdv3")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.55
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma0s3"]
+albedo_color = Color(0.16, 0.33, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qdvqs"]
+material = SubResource("StandardMaterial3D_ma0s3")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.55
+radial_segments = 12
+rings = 0
+
+[node name="FeatureForest" type="Node3D" unique_id=2069476378]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=1203360525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.28, 0.1)
+mesh = SubResource("CylinderMesh_hu750")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=115684302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.28, 0.15)
+mesh = SubResource("CylinderMesh_ve2g2")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=694598312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, -0.6)
+mesh = SubResource("CylinderMesh_jlfut")
+
+[node name="Part3" type="MeshInstance3D" parent="." unique_id=1267952208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.28, 0.55)
+mesh = SubResource("CylinderMesh_17rc0")
+
+[node name="Part4" type="MeshInstance3D" parent="." unique_id=1257444737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0.28, -0.4)
+mesh = SubResource("CylinderMesh_qdvqs")

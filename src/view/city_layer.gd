@@ -7,7 +7,7 @@ const FONT_SIZE: int = 16
 var _layout: HexLayout
 var _state: GameState
 var _rules: Ruleset
-var _selected_id: int = 0
+var selected_id: int = 0
 ## The hexes in sight. What is elsewhere is remembered, and drawn fogged.
 ## Everything is drawn in full while this is empty.
 var _visible: Dictionary[Vector2i, bool] = {}
@@ -30,7 +30,7 @@ func show_cities(
 
 
 func select(city_id: int) -> void:
-	_selected_id = city_id
+	selected_id = city_id
 	queue_redraw()
 
 
@@ -51,7 +51,7 @@ func shade(color: Color, hex: Vector2i) -> Color:
 	return color.darkened(MapView.FOG_SHADE) if is_fogged(hex) else color
 
 
-func _label_text(city: City) -> String:
+func label_text(city: City) -> String:
 	var text: String = "%s (%d)" % [city.name, city.population]
 	if city.health < _rules.combat.city_health:
 		text += " %d/%d" % [city.health, _rules.combat.city_health]
@@ -61,7 +61,7 @@ func _label_text(city: City) -> String:
 ## The box behind a city's name, above the units that may share the hex.
 func _label_rect(city: City) -> Rect2:
 	var width: float = ThemeDB.fallback_font.get_string_size(
-		_label_text(city), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
+		label_text(city), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
 	).x + 12.0
 	var baseline: Vector2 = _layout.hex_to_pixel(city.position) \
 			+ Vector2(0.0, -_layout.size * 0.6 - 4.0)
@@ -79,10 +79,10 @@ func _draw() -> void:
 		var color: Color = _color(city.owner_id)
 		var box: Rect2 = Rect2(center - Vector2(half, half), Vector2(half, half) * 2.0)
 		draw_rect(box, shade(color.darkened(0.3), city.position))
-		var frame: Color = MapView.SELECTION_COLOR if city.id == _selected_id else Color.WHITE
+		var frame: Color = MapView.SELECTION_COLOR if city.id == selected_id else Color.WHITE
 		draw_rect(box, shade(frame, city.position), false, 3.0)
 		# Above the units that may share the hex.
-		var label: String = _label_text(city)
+		var label: String = label_text(city)
 		var box_of_label: Rect2 = _labels[city.id]
 		var at: Vector2 = Vector2(box_of_label.position.x, center.y - half - 4.0)
 		var width: float = box_of_label.size.x
@@ -94,7 +94,7 @@ func _draw() -> void:
 				Vector2(box_of_label.position.x - 9.0, box_of_label.get_center().y),
 				shade(MapView.SELECTION_COLOR, city.position)
 			)
-	var selected: City = _state.get_entity(_selected_id) as City
+	var selected: City = _state.get_entity(selected_id) as City
 	if selected != null:
 		for hex: Vector2i in selected.worked:
 			var locked: bool = selected.locked.has(hex)

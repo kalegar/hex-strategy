@@ -4,15 +4,16 @@ extends Node2D
 
 const RADIUS: float = 18.0
 
+## What was last given to show.
+var state: GameState
+var rules: Ruleset
 var _layout: HexLayout
-var _rules: Ruleset
-var _state: GameState
 var _selected_id: int = 0
 
 
-func show_units(state: GameState, rules: Ruleset, layout: HexLayout) -> void:
-	_state = state
-	_rules = rules
+func show_units(game: GameState, definitions: Ruleset, layout: HexLayout) -> void:
+	state = game
+	rules = definitions
 	_layout = layout
 	queue_redraw()
 
@@ -23,19 +24,19 @@ func select(unit_id: int) -> void:
 
 
 func _draw() -> void:
-	if _state == null:
+	if state == null:
 		return
-	for entity: SimEntity in _state.entities.values():
+	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
 		if unit == null:
 			continue
-		var unit_type: UnitType = _rules.units[unit.type_id]
+		var unit_type: UnitType = rules.units[unit.type_id]
 		var center: Vector2 = _layout.hex_to_pixel(unit.position)
 		# A military and a civilian unit sharing a hex are drawn side by side.
-		if _state.units_at(unit.position).size() > 1:
+		if state.units_at(unit.position).size() > 1:
 			var side: float = -1.0 if unit_type.unit_class == UnitType.UnitClass.MILITARY else 1.0
 			center.x += side * RADIUS * 0.9
-		var color: Color = owner_color(_state, _rules, unit.owner_id)
+		var color: Color = owner_color(state, rules, unit.owner_id)
 		if unit.moves_left <= 0:
 			color = color.darkened(0.45)
 		var selected: bool = unit.id == _selected_id

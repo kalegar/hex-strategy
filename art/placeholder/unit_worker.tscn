@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fagkj"]
+resource_name = "owner"
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ltxtt"]
+material = SubResource("StandardMaterial3D_fagkj")
+size = Vector3(0.28, 0.45, 0.22)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_437j7"]
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_1o1sn"]
+material = SubResource("StandardMaterial3D_437j7")
+radius = 0.13
+height = 0.26
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p1eei"]
+albedo_color = Color(0.5, 0.33, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_2qgcd"]
+material = SubResource("StandardMaterial3D_p1eei")
+size = Vector3(0.06, 0.55, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rgisv"]
+albedo_color = Color(0.4, 0.4, 0.45, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_vd3ay"]
+material = SubResource("StandardMaterial3D_rgisv")
+size = Vector3(0.24, 0.07, 0.07)
+
+[node name="UnitWorker" type="Node3D" unique_id=1068407228]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=1037172936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+mesh = SubResource("BoxMesh_ltxtt")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=22084087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("SphereMesh_1o1sn")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=2041675372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.38, 0)
+mesh = SubResource("BoxMesh_2qgcd")
+
+[node name="Part3" type="MeshInstance3D" parent="." unique_id=1282981199]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.66, 0)
+mesh = SubResource("BoxMesh_vd3ay")

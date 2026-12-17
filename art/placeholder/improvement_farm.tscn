@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bbupq"]
+albedo_color = Color(0.93, 0.82, 0.36, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_d1pah"]
+material = SubResource("StandardMaterial3D_bbupq")
+size = Vector3(0.6, 0.06, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o8s7f"]
+albedo_color = Color(0.93, 0.82, 0.36, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_cv6d1"]
+material = SubResource("StandardMaterial3D_o8s7f")
+size = Vector3(0.6, 0.06, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j6ky3"]
+albedo_color = Color(0.93, 0.82, 0.36, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_yv7f0"]
+material = SubResource("StandardMaterial3D_j6ky3")
+size = Vector3(0.6, 0.06, 0.1)
+
+[node name="ImprovementFarm" type="Node3D" unique_id=376391702]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=2116577205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.03, 0.2)
+mesh = SubResource("BoxMesh_d1pah")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=1907073864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.03, 0.43)
+mesh = SubResource("BoxMesh_cv6d1")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=886305162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.03, 0.66)
+mesh = SubResource("BoxMesh_yv7f0")
