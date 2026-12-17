@@ -11,6 +11,9 @@ var _viewer_id: int
 var _selection: SelectionController
 ## Where each player left the camera, as [position, zoom].
 var _camera_views: Dictionary[int, Array] = {}
+## Where preferences are kept. Changed only by tests, before the screen is added.
+var settings_path: String = UserSettings.PATH
+var _settings: UserSettings
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
@@ -23,11 +26,20 @@ var _camera_views: Dictionary[int, Array] = {}
 @onready var _unit_panel: UnitPanel = $Hud/UnitPanel
 @onready var _start: StartScreen = $Hud/Start
 @onready var _handover: HandoverScreen = $Hud/Handover
+@onready var _settings_menu: SettingsMenu = $Hud/Settings
+@onready var _settings_button: Button = $Hud/SettingsButton
 
 
 func _ready() -> void:
 	_rules = Ruleset.load_default()
 	_start.start_pressed.connect(start_game)
+	_settings = UserSettings.new(settings_path)
+	_start.settings_pressed.connect(_open_settings)
+	_settings_button.pressed.connect(_open_settings)
+	# The camera polls the keys, so covering the screen is not enough to stop it.
+	_settings_menu.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _settings_menu.visible)
+	)
 
 
 ## Sets up a new hotseat game and hands the screen to the first player.
@@ -49,7 +61,7 @@ func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
 	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
-	_handover.continued.connect(_frame_for_viewer)
+	_handover.continued.connect(_begin_turn)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
 	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
@@ -97,6 +109,10 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	for event: GameEvent in events:
 		if event.type == "combat" and event.data["attacker"] == _viewer_id:
 			_error.text = describe_combat(event.data)
+	# Taken before the view is refreshed, to see what this changed.
+	var actor: int = _selection.selected_id
+	var was_idle: City = _view.get_entity(actor) as City
+	var was_empty: bool = was_idle != null and was_idle.queue.is_empty()
 	_view = _session.get_view(_viewer_id)
 	# A new turn starts again from the first player. The hand-over screen comes with #15.
 	var new_turn: bool = events.any(
@@ -112,7 +128,12 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	_show_view()
 	if _viewer_id != previous:
 		_hand_over(previous)
+	elif new_turn:
+		_focus_first_action()
 	_announce(events)
+	if _viewer_id == previous and _view.winner == 0 and _settings.is_on(UserSettings.AUTO_FOCUS) \
+			and _finished_with(actor, was_empty, events):
+		_focus_next_action()
 
 
 ## Hides everything until the next player says they are ready.
@@ -124,6 +145,19 @@ func _hand_over(previous: int) -> void:
 	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
 
 
+## The player has taken the screen.
+func _begin_turn() -> void:
+	_frame_for_viewer()
+	_focus_first_action()
+
+
+## Selects what a player starting a turn should look at. On the first turn that
+## is the settler, which is the first unit each player is given.
+func _focus_first_action() -> void:
+	if _view.winner == 0 and _settings.is_on(UserSettings.AUTO_FOCUS):
+		_focus_next_action()
+
+
 ## Returns the camera to where this player left it, or shows the whole map.
 func _frame_for_viewer() -> void:
 	if _camera_views.has(_viewer_id):
@@ -131,6 +165,42 @@ func _frame_for_viewer() -> void:
 		_camera.zoom = _camera_views[_viewer_id][1]
 	else:
 		_camera.frame(_map_view.bounds())
+
+
+## Whether these events leave nothing more to decide about the selected unit or
+## city. `was_empty` says it was a city with nothing to build.
+func _finished_with(actor: int, was_empty: bool, events: Array[GameEvent]) -> bool:
+	for event: GameEvent in events:
+		match event.type:
+			"city_founded", "city_blocked":
+				return true
+			"city_changed":
+				# Only for giving an idle city work, so that a queue can be edited.
+				var city: City = _view.get_entity(actor) as City
+				return was_empty and city != null and not city.queue.is_empty()
+			"unit_moved", "unit_ordered", "combat":
+				# Waking a unit is the start of dealing with it.
+				if event.type == "unit_ordered" and event.data["order"] == Unit.Order.NONE:
+					continue
+				if event.type == "combat" and event.data["attacker"] != _viewer_id:
+					continue
+				var unit: Unit = _view.get_entity(actor) as Unit
+				return unit == null or unit.moves_left <= 0 or unit.order != Unit.Order.NONE
+	return false
+
+
+## Selects the next city or unit waiting for orders, if there is one.
+func _focus_next_action() -> void:
+	var city: City = Orders.waiting_city(_view, _viewer_id)
+	var unit: Unit = Orders.waiting_unit(_view, _viewer_id)
+	if city != null:
+		_go_to(city.id, city.position)
+	elif unit != null:
+		_go_to(unit.id, unit.position)
+
+
+func _open_settings() -> void:
+	_settings_menu.open(_settings)
 
 
 func _announce(events: Array[GameEvent]) -> void:

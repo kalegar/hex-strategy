@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://src/ui/unit_panel.gd" id="8"]
 [ext_resource type="Script" path="res://src/ui/start_screen.gd" id="9"]
 [ext_resource type="Script" path="res://src/ui/handover_screen.gd" id="10"]
+[ext_resource type="Script" path="res://src/ui/settings_menu.gd" id="11"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -57,6 +58,18 @@ offset_bottom = -12.0
 grow_horizontal = 0
 grow_vertical = 0
 script = ExtResource("5")
+
+[node name="SettingsButton" type="Button" parent="Hud"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -112.0
+offset_top = 6.0
+offset_right = -12.0
+offset_bottom = 36.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Settings"
 
 [node name="CityScreen" type="PanelContainer" parent="Hud"]
 visible = false
@@ -130,3 +143,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("7")
+
+[node name="Settings" type="ColorRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11")
