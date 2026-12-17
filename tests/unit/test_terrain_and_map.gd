@@ -57,7 +57,7 @@ func test_test_map_is_the_same_for_both_players() -> void:
 	for hex: Vector2i in map.tiles:
 		var opposite: Vector2i = Hex.from_offset(last - Hex.to_offset(hex))
 		assert_eq(map.tiles[opposite].terrain_id, map.tiles[hex].terrain_id)
-		assert_eq(map.tiles[opposite].feature_id, map.tiles[hex].feature_id)
+		assert_eq(map.tiles[opposite].features, map.tiles[hex].features)
 	assert_eq(Hex.from_offset(last - Hex.to_offset(map.starts[0])), map.starts[1])
 
 

@@ -41,7 +41,7 @@ func test_reach_on_open_ground() -> void:
 func test_rough_ground_uses_the_rest_of_the_movement() -> void:
 	var unit: Unit = _add("warrior", _first, _at(3, 3))
 	var forest: Vector2i = Hex.neighbor(unit.position, 0)
-	_state.map.get_tile(forest).feature_id = "forest"
+	_state.map.get_tile(forest).features = ["forest"]
 	var search: Movement.Search = Movement.search(_state, _rules, unit)
 	assert_eq(search.remaining[forest], 0)
 	assert_does_not_have(search.destinations, Hex.neighbor(forest, 0))
@@ -51,7 +51,7 @@ func test_a_unit_can_always_take_one_step() -> void:
 	var unit: Unit = _add("warrior", _first, _at(3, 3))
 	unit.moves_left = 1
 	var forest: Vector2i = Hex.neighbor(unit.position, 0)
-	_state.map.get_tile(forest).feature_id = "forest"
+	_state.map.get_tile(forest).features = ["forest"]
 	assert_has(Movement.search(_state, _rules, unit).destinations, forest)
 
 

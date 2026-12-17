@@ -22,6 +22,8 @@ Each file is named after its `id`. Fields left out keep their defaults. The fiel
 
 Choices such as `unit_class` are written by name (`"military"`, `"civilian"`), and colors as `"#6a9f4b"`.
 
+Terrain and features have a `height` (what stands on them hides what is behind it from anyone looking from a lower level) and an `elevation` (the level a unit standing there looks from). In a map, a tile is its terrain's letter followed by one for each feature.
+
 An improvement is something workers build. It goes on any passable land with `anywhere`, and otherwise on the `terrains` listed (when the tile has no feature) and on the `features` listed. `bonuses` adds yields on some ground:
 
 ```json

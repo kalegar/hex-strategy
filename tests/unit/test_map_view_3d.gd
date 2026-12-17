@@ -131,7 +131,7 @@ func test_a_missing_mesh_shows_a_placeholder() -> void:
 func test_units_cities_and_improvements_are_stacked_on_the_tiles() -> void:
 	var city: City = CityRules.found(_state, _rules, _a, _at(3, 3))
 	_state.map.get_tile(_at(4, 3)).improvement_id = "farm"
-	_state.map.get_tile(_at(4, 3)).feature_id = "forest"
+	_state.map.get_tile(_at(4, 3)).features = ["forest"]
 	var unit: Unit = _add("warrior", _a, _at(4, 3))
 	_open()
 	var tile: Node3D = _view.tile_node(_at(4, 3))
@@ -141,6 +141,20 @@ func test_units_cities_and_improvements_are_stacked_on_the_tiles() -> void:
 	assert_almost_eq(_view.city_node(city.id).position, MapView3D.hex_to_world(city.position),
 			Vector3.ONE * 0.001)
 	assert_not_null(_view.unit_node(unit.id))
+
+
+func test_hills_are_raised_with_everything_on_them() -> void:
+	_state.map.get_tile(_at(4, 3)).features = ["forest", "hills"]
+	var unit: Unit = _add("warrior", _a, _at(4, 3))
+	_add("warrior", _a, _at(3, 3))
+	_open()
+	var height: float = _view.tile_node(unit.position).position.y
+	assert_gt(height, 0.0)
+	assert_eq(_view.tile_node(_at(3, 3)).position.y, 0.0)
+	assert_eq(_view.unit_node(unit.id).position.y, height)
+	assert_not_null(_view.tile_node(unit.position).get_node_or_null("Feature"))
+	assert_not_null(_view.tile_node(unit.position).get_node_or_null("Feature2"))
+	assert_eq(_view.hex_at(_view.screen_position(unit.position)), unit.position)
 
 
 func test_military_and_civilian_units_on_a_city_can_be_told_apart() -> void:
@@ -178,7 +192,7 @@ func test_fog_hides_what_the_player_cannot_know() -> void:
 	_reveal()
 	watcher.position = _at(1, 0)
 	_reveal()
-	_state.map.get_tile(_at(10, 3)).feature_id = "forest"
+	_state.map.get_tile(_at(10, 3)).features = ["forest"]
 	_open()
 
 	assert_null(_view.unit_node(hidden.id), "out of sight")

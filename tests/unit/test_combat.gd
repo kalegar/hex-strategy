@@ -37,7 +37,7 @@ func test_terrain_and_wounds_change_the_forecast() -> void:
 	assert_eq([open.dealt_min, open.dealt_max], [24, 36])
 	assert_eq([open.taken_min, open.taken_max], [24, 36])
 
-	_state.map.get_tile(defender.position).feature_id = "hills"
+	_state.map.get_tile(defender.position).features = ["hills"]
 	var on_hills: Combat.Forecast = Combat.forecast(_state, _rules, attacker, defender.position)
 	assert_lt(on_hills.dealt_max, open.dealt_max)
 	assert_gt(on_hills.taken_max, open.taken_max)

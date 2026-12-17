@@ -45,15 +45,17 @@ static func parse(text: String, catalog: TerrainCatalog) -> Result:
 		if cells.size() != map.width or map.width < 1 or map.width > GameMap.MAX_SIDE:
 			return _failure("Row %d has the wrong number of tiles" % row)
 		for column: int in map.width:
-			# One terrain character, then optionally one feature character.
+			# One terrain character, then a character for each feature.
 			var cell: String = cells[column]
 			var terrain: Variant = terrain_codes.get(cell.substr(0, 1))
-			var feature: Variant = "" if cell.length() == 1 else feature_codes.get(cell.substr(1))
-			if typeof(terrain) != TYPE_STRING or typeof(feature) != TYPE_STRING:
+			var features: Array = []
+			for i: int in range(1, cell.length()):
+				features.append(feature_codes.get(cell[i]))
+			if typeof(terrain) != TYPE_STRING \
+					or features.any(func(id: Variant) -> bool: return typeof(id) != TYPE_STRING):
 				return _failure("Unknown tile '%s' in row %d" % [cell, row])
 			var terrain_id: String = terrain
-			var feature_id: String = feature
-			map.tiles[Hex.from_offset(Vector2i(column, row))] = Tile.new(terrain_id, feature_id)
+			map.tiles[Hex.from_offset(Vector2i(column, row))] = Tile.new(terrain_id, "+".join(features))
 
 	var start_list: Array = starts
 	for start_input: Variant in start_list:

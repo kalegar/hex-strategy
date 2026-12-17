@@ -15,8 +15,11 @@ enum Decoration { NONE, PEAK, HILLS, TREES }
 ## Percentage added to a defender's strength.
 @export var defence: int
 @export var passable: bool = true
-## Hides whatever is behind it.
-@export var blocks_sight: bool = false
+## Hides what is behind it from anyone looking from a lower level than this. 0
+## hides nothing.
+@export var height: int = 0
+## The level a unit standing here looks from.
+@export var elevation: int = 0
 ## Fill color on the map.
 @export var color: Color = Color.MAGENTA
 @export var decoration: Decoration = Decoration.NONE

@@ -135,10 +135,10 @@ func test_a_tile_is_remembered_as_it_was_last_seen() -> void:
 	_state.map.tiles[hex] = Tile.new("plains", "forest")
 	_look()
 	var tile: Tile = _view(_b).map.get_tile(hex)
-	assert_eq([tile.terrain_id, tile.feature_id], ["grassland", ""])
+	assert_eq([tile.terrain_id, tile.features], ["grassland", []])
 	_return()
 	tile = _view(_b).map.get_tile(hex)
-	assert_eq([tile.terrain_id, tile.feature_id], ["plains", "forest"])
+	assert_eq([tile.terrain_id, tile.features], ["plains", ["forest"]])
 
 
 func test_a_city_is_remembered_from_a_glimpse_on_the_way_past() -> void:

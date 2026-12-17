@@ -3,6 +3,9 @@ extends RefCounted
 ## The definitions of what a tile can be and hold, and the rules that combine
 ## them for a tile.
 
+## Higher than anything can look from.
+const UNKNOWN_HEIGHT: int = 1000
+
 
 var terrains: Dictionary[String, TerrainType] = {}
 var features: Dictionary[String, FeatureType] = {}
@@ -20,6 +23,8 @@ static func load_from(dir: String, found: Array[String], mods_dir: String = "") 
 		var terrain: TerrainType = terrains_found[label] as TerrainType
 		if terrain.passable and terrain.movement_cost <= 0:
 			found.append(label + ": movement_cost must be more than 0")
+		if terrain.height < 0 or terrain.elevation < 0:
+			found.append(label + ": height and elevation cannot be negative")
 		catalog.terrains[label.get_file().get_basename()] = terrain
 	var features_found: Dictionary[String, Resource] = Definitions.gather(
 		dir, mods_dir, "features", FeatureType, "feature", found
@@ -29,6 +34,8 @@ static func load_from(dir: String, found: Array[String], mods_dir: String = "") 
 		for id: String in feature.allowed_terrain:
 			if not catalog.terrains.has(id):
 				found.append("%s: there is no terrain '%s'" % [label, id])
+		if feature.height < 0 or feature.elevation < 0:
+			found.append(label + ": height and elevation cannot be negative")
 		catalog.features[label.get_file().get_basename()] = feature
 	var improvements_found: Dictionary[String, Resource] = Definitions.gather(
 		dir, mods_dir, "improvements", ImprovementType, "improvement", found
@@ -58,23 +65,27 @@ func check_tile(tile: Tile) -> String:
 	for id: String in tile.work:
 		if not improvements.has(id):
 			return "Unknown improvement '%s'" % id
-	if tile.feature_id.is_empty():
-		return ""
-	if not features.has(tile.feature_id):
-		return "Unknown feature '%s'" % tile.feature_id
-	if not features[tile.feature_id].allowed_terrain.has(tile.terrain_id):
-		return "Feature '%s' cannot be on '%s'" % [tile.feature_id, tile.terrain_id]
+	for i: int in tile.features.size():
+		var id: String = tile.features[i]
+		if not features.has(id):
+			return "Unknown feature '%s'" % id
+		if not features[id].allowed_terrain.has(tile.terrain_id):
+			return "Feature '%s' cannot be on '%s'" % [id, tile.terrain_id]
+		if tile.features.find(id) != i:
+			return "Feature '%s' is listed twice" % id
 	return ""
 
 
 func yields(tile: Tile) -> Yields:
 	var terrain: TerrainType = terrains[tile.terrain_id]
 	var result: Yields = Yields.new(terrain.food, terrain.production, terrain.gold)
-	var feature: FeatureType = features.get(tile.feature_id)
-	if feature != null:
-		result.food = maxi(0, result.food + feature.food)
-		result.production = maxi(0, result.production + feature.production)
-		result.gold = maxi(0, result.gold + feature.gold)
+	for feature: FeatureType in _features_of(tile):
+		result.food += feature.food
+		result.production += feature.production
+		result.gold += feature.gold
+	result.food = maxi(0, result.food)
+	result.production = maxi(0, result.production)
+	result.gold = maxi(0, result.gold)
 	for id: String in [tile.improvement_id, tile.road_id]:
 		var built: ImprovementType = improvements.get(id)
 		if built == null:
@@ -82,7 +93,7 @@ func yields(tile: Tile) -> Yields:
 		result.food += built.food
 		result.production += built.production
 		result.gold += built.gold
-		for ground: String in [tile.terrain_id, tile.feature_id]:
+		for ground: String in [tile.terrain_id] + tile.features:
 			var bonus: Dictionary = built.bonuses.get(ground, {})
 			result.food += int(bonus.get("food", 0))
 			result.production += int(bonus.get("production", 0))
@@ -96,14 +107,18 @@ func is_passable(tile: Tile) -> bool:
 
 ## Movement points needed to enter. Meaningless if the tile is not passable.
 func movement_cost(tile: Tile) -> int:
-	var feature: FeatureType = features.get(tile.feature_id)
-	return terrains[tile.terrain_id].movement_cost + (feature.movement_cost if feature else 0)
+	var cost: int = terrains[tile.terrain_id].movement_cost
+	for feature: FeatureType in _features_of(tile):
+		cost += feature.movement_cost
+	return cost
 
 
 ## Percentage added to a defender's strength.
 func defence(tile: Tile) -> int:
-	var feature: FeatureType = features.get(tile.feature_id)
-	return terrains[tile.terrain_id].defence + (feature.defence if feature else 0)
+	var total: int = terrains[tile.terrain_id].defence
+	for feature: FeatureType in _features_of(tile):
+		total += feature.defence
+	return total
 
 
 ## Percentage added to a military defender's strength by what is built here.
@@ -112,13 +127,34 @@ func improvement_defence(tile: Tile) -> int:
 	return built.defence if built else 0
 
 
-## Whether the tile hides what is behind it. An unexplored tile does, so that a
-## player's view never counts more as visible than the real state does.
-func blocks_sight(tile: Tile) -> bool:
+## The level the tile hides up to: nothing behind it is seen from there or lower
+## unless this is 0. An unexplored tile hides everything, so that a player's view
+## never counts more as visible than the real state does.
+func cover_height(tile: Tile) -> int:
 	if tile.terrain_id.is_empty():
-		return true
-	var feature: FeatureType = features.get(tile.feature_id)
-	return terrains[tile.terrain_id].blocks_sight or (feature != null and feature.blocks_sight)
+		return UNKNOWN_HEIGHT
+	var height: int = terrains[tile.terrain_id].height
+	for feature: FeatureType in _features_of(tile):
+		height = maxi(height, feature.height)
+	return height
+
+
+## The level a unit standing on the tile looks from.
+func elevation(tile: Tile) -> int:
+	if tile.terrain_id.is_empty():
+		return 0
+	var level: int = terrains[tile.terrain_id].elevation
+	for feature: FeatureType in _features_of(tile):
+		level = maxi(level, feature.elevation)
+	return level
+
+
+func _features_of(tile: Tile) -> Array[FeatureType]:
+	var result: Array[FeatureType] = []
+	for id: String in tile.features:
+		if features.has(id):
+			result.append(features[id])
+	return result
 
 
 func _check_improvement(label: String, type: ImprovementType, found: Array[String]) -> void:

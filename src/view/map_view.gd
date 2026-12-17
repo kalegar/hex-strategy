@@ -234,8 +234,8 @@ func _draw() -> void:
 		var terrain: TerrainType = catalog.terrains.get(tile.terrain_id)
 		if terrain != null:
 			_draw_decoration(center, terrain.decoration, terrain.decoration_color)
-		var feature: FeatureType = catalog.features.get(tile.feature_id)
-		if feature != null:
+		for id: String in tile.features:
+			var feature: FeatureType = catalog.features[id]
 			_draw_decoration(center, feature.decoration, feature.decoration_color)
 		_draw_road(hex, tile)
 		_draw_improvement(center, tile)

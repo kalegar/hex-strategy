@@ -35,7 +35,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 ### 4.1 Map
 
 - Hex grid, pointy-top, stored in axial coordinates.
-- Each tile has a terrain type, optional feature (forest, etc.), optional resource and an owner.
+- Each tile has a terrain type, any number of features (forest, hills), optional resource and an owner.
 - Terrain sets yields, movement cost and defence.
 - The MVP loads a hand-made map from a data file. Procedural generation comes later.
 - East-west wrapping: not in the MVP, but all neighbour and distance logic goes through one module so it can be added.
@@ -100,7 +100,7 @@ Each player has unexplored, explored and visible tiles. The authority decides wh
 
 An explored tile out of sight shows what the player last saw there: the ground, borders and any city, drawn fogged. Changes appear when the tile is seen again. Units are not remembered. A remembered city cannot be attacked, and another player's production is never shown. A player who loses a city knows it at once.
 
-Units see in a straight line. Mountains, hills and forests can be seen but not seen past.
+Units see in a straight line. Terrain and features have a height, and a tile can be seen but not seen past if its height is above the level the viewer stands at. Forests are height 1, hills and mountains height 2. A unit on hills stands at level 1, so it sees over forest, but not past other hills or mountains. Standing in forest raises nothing. A tile can hold both forest and hills; their yields, movement cost and defence add up.
 
 A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
 

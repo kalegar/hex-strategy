@@ -5,8 +5,9 @@ class_name Visibility
 ## in or next to the player's territory, and explored once it has ever been
 ## visible. An explored hex out of sight is shown as the player last saw it.
 ##
-## Sight runs in a straight line. Mountains, hills and forests can be seen but not
-## seen past. Where the line runs between two hexes, one clear side is enough.
+## Sight runs in a straight line. A tile can be seen but not seen past if its cover
+## reaches above the level the viewer stands at, so from a hill a unit sees over
+## forest. Where the line runs between two hexes, one clear side is enough.
 
 
 static func visible_hexes(
@@ -44,12 +45,13 @@ static func _look(
 	state: GameState, rules: Ruleset, from: Vector2i, target: Vector2i,
 	visible: Dictionary[Vector2i, bool]
 ) -> void:
+	var level: int = rules.terrain.elevation(state.map.get_tile(from))
 	for side: float in [1.0, -1.0]:
 		var line: Array[Vector2i] = Hex.line(from, target, side)
 		var clear: bool = true
 		for i: int in range(1, line.size() - 1):
 			var tile: Tile = state.map.get_tile(line[i])
-			if tile == null or rules.terrain.blocks_sight(tile):
+			if tile == null or rules.terrain.cover_height(tile) > level:
 				clear = false
 				break
 		if clear:

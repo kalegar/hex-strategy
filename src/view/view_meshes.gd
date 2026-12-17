@@ -30,12 +30,15 @@ func tile_keys(tile: Tile) -> Array[String]:
 	if tile.terrain_id.is_empty():
 		return ["unexplored"]
 	var terrain: String = "terrain/" + tile.terrain_id
-	if tile.feature_id.is_empty():
+	if tile.features.is_empty():
 		return [terrain]
-	var both: String = "%s+%s" % [terrain, tile.feature_id]
+	var both: String = "+".join([terrain] + tile.features)
 	if _settings.meshes.has(both):
 		return [both]
-	return [terrain, "feature/" + tile.feature_id]
+	var keys: Array[String] = [terrain]
+	for id: String in tile.features:
+		keys.append("feature/" + id)
+	return keys
 
 
 ## A new model. Only the game's own files are loaded, since a scene can run code.

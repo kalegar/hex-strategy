@@ -12,7 +12,8 @@ extends Resource
 @export var defence: int
 ## IDs of the terrains this feature can be on.
 @export var allowed_terrain: Array[String]
-## Hides whatever is behind it.
-@export var blocks_sight: bool = false
+## As for TerrainType. A tile takes the highest of its terrain's and features'.
+@export var height: int = 0
+@export var elevation: int = 0
 @export var decoration: TerrainType.Decoration = TerrainType.Decoration.NONE
 @export var decoration_color: Color = Color.BLACK

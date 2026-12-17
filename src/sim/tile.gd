@@ -3,8 +3,8 @@ extends RefCounted
 ## One hex of the map. Definitions are referred to by ID.
 
 var terrain_id: String
-## Empty for no feature.
-var feature_id: String
+## In ID order, so that the same features always compare and save the same.
+var features: Array[String] = []
 ## What workers have built. Empty for none.
 var improvement_id: String = ""
 var road_id: String = ""
@@ -12,24 +12,27 @@ var road_id: String = ""
 var work: Dictionary[String, int] = {}
 
 
+## `feature` names any number of features, joined with "+".
 func _init(terrain: String = "", feature: String = "") -> void:
 	terrain_id = terrain
-	feature_id = feature
+	features.assign(feature.split("+", false))
+	features.sort()
 
 
 func copy() -> Tile:
-	var result: Tile = Tile.new(terrain_id, feature_id)
+	var result: Tile = Tile.new(terrain_id, "+".join(features))
 	result.improvement_id = improvement_id
 	result.road_id = road_id
 	result.work = work.duplicate()
 	return result
 
 
-## [terrain, feature], followed by [improvement, road, work] if workers have been.
+## [terrain, features joined with "+"], followed by [improvement, road, work] if workers have been.
 func to_data() -> Array:
+	var feature: String = "+".join(features)
 	if improvement_id.is_empty() and road_id.is_empty() and work.is_empty():
-		return [terrain_id, feature_id]
-	return [terrain_id, feature_id, improvement_id, road_id, work.duplicate()]
+		return [terrain_id, feature]
+	return [terrain_id, feature, improvement_id, road_id, work.duplicate()]
 
 
 ## The decoded tile, or null if the input is malformed.
