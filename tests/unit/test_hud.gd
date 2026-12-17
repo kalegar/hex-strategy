@@ -1,6 +1,7 @@
 extends GutTest
 
 const MAIN_SCENE: PackedScene = preload("res://src/ui/main.tscn")
+const SETTINGS_PATH: String = "user://test_hud.cfg"
 
 var _main: Node
 var _bar: TurnBar
@@ -11,7 +12,11 @@ var _selection: SelectionController
 
 
 func before_each() -> void:
-	_main = add_child_autofree(MAIN_SCENE.instantiate())
+	_main = MAIN_SCENE.instantiate()
+	# Never the real preferences of whoever runs the tests.
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	_main.set("settings_path", SETTINGS_PATH)
+	add_child_autofree(_main)
 	_bar = _main.get_node("Hud/TurnBar")
 	_panel = _main.get_node("Hud/UnitPanel")
 	_handover = _main.get_node("Hud/Handover")
@@ -55,6 +60,8 @@ func test_keys_do_nothing_behind_the_hand_over_screen() -> void:
 
 
 func test_each_player_gets_their_own_camera_back() -> void:
+	# Auto-focus would move on from a remembered spot to reach the selection.
+	(_main.get("_settings") as UserSettings).set_on(UserSettings.AUTO_FOCUS, false)
 	_start()
 	_handover.dismiss()
 	_camera.position = Vector2(111.0, 99.0)
@@ -76,6 +83,8 @@ func test_the_unit_panel_follows_the_selection() -> void:
 	_selection.select_entity(unit.id)
 	assert_true(_panel.visible)
 	_panel.order_pressed.emit(Unit.Order.SKIP)
+	# Skipping may have moved the focus on, so go back to look.
+	_selection.select_entity(unit.id)
 	var shown: Array[Node] = _panel.find_children("*", "Label", true, false)
 	assert_string_contains((shown[1] as Label).text, "Skipping this turn")
 	_end_turn()

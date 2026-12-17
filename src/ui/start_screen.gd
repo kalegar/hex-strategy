@@ -3,6 +3,7 @@ extends ColorRect
 ## Where a new game is started.
 
 signal start_pressed(player_names: Array[String])
+signal settings_pressed
 
 const DEFAULT_NAMES: Array[String] = ["Player 1", "Player 2"]
 const BACKGROUND: Color = Color("14141c")
@@ -33,6 +34,10 @@ func _ready() -> void:
 	start.text = "New two-player game"
 	start.pressed.connect(_start)
 	column.add_child(start)
+	var settings: Button = Button.new()
+	settings.text = "Settings"
+	settings.pressed.connect(settings_pressed.emit)
+	column.add_child(settings)
 	var quit: Button = Button.new()
 	quit.text = "Quit"
 	quit.pressed.connect(func() -> void: get_tree().quit())
