@@ -1,0 +1,24 @@
+# Modding
+
+A mod is a folder in `user://mods/` (on Windows, `%APPDATA%\Godot\app_userdata\<game>\mods\`), laid out like the game's `data/` folder:
+
+```
+mods/
+  spears/
+    units/pikeman.json
+    buildings/
+    terrain/
+    features/
+```
+
+Mods use JSON only. A mod can add new definitions, but not replace existing ones. Mistakes are listed on the start screen with the mod and file, and no game starts until they are fixed.
+
+Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`); the files in `data/` are examples.
+
+```json
+{"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
+```
+
+Choices such as `unit_class` are written by name (`"military"`, `"civilian"`), and colors as `"#6a9f4b"`.
+
+A saved game that uses a mod needs that mod to load. New terrain and features only appear on maps that use them, and mods cannot add maps yet.

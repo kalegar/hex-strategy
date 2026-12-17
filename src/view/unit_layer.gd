@@ -2,9 +2,6 @@ class_name UnitLayer
 extends Node2D
 ## Draws units as placeholder discs: the owner's color and the unit's symbol.
 
-const OWNER_COLORS: Array[Color] = [
-	Color("c0392b"), Color("6c3bb5"), Color("d9822b"), Color("1f8a8a")
-]
 const RADIUS: float = 18.0
 
 var _layout: HexLayout
@@ -28,8 +25,6 @@ func select(unit_id: int) -> void:
 func _draw() -> void:
 	if _state == null:
 		return
-	var player_ids: Array[int] = _state.players.keys()
-	player_ids.sort()
 	for entity: SimEntity in _state.entities.values():
 		var unit: Unit = entity as Unit
 		if unit == null:
@@ -40,7 +35,7 @@ func _draw() -> void:
 		if _state.units_at(unit.position).size() > 1:
 			var side: float = -1.0 if unit_type.unit_class == UnitType.UnitClass.MILITARY else 1.0
 			center.x += side * RADIUS * 0.9
-		var color: Color = OWNER_COLORS[player_ids.find(unit.owner_id) % OWNER_COLORS.size()]
+		var color: Color = owner_color(_state, _rules, unit.owner_id)
 		if unit.moves_left <= 0:
 			color = color.darkened(0.45)
 		var selected: bool = unit.id == _selected_id
@@ -76,3 +71,11 @@ static func badge(unit: Unit) -> String:
 		Unit.Order.ALERT:
 			return "!"
 	return "F" if unit.fortified else ""
+
+
+## The color a player's units and cities are drawn in.
+static func owner_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
+	var ids: Array[int] = state.players.keys()
+	ids.sort()
+	var colors: Array[Color] = rules.setup.player_colors
+	return colors[ids.find(player_id) % colors.size()]

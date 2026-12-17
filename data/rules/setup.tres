@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SetupSettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/setup_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+starting_units = Array[String](["settler", "warrior", "archer", "scout"])
+map_path = "res://maps/twin_shores.json"
+player_colors = Array[Color]([Color(0.753, 0.224, 0.169, 1), Color(0.424, 0.231, 0.71, 1), Color(0.851, 0.51, 0.169, 1), Color(0.122, 0.541, 0.541, 1)])

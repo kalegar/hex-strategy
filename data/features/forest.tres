@@ -12,3 +12,5 @@ movement_cost = 1
 defence = 25
 allowed_terrain = Array[String](["grassland", "plains"])
 blocks_sight = true
+decoration = 3
+decoration_color = Color(0.184, 0.353, 0.165, 1)

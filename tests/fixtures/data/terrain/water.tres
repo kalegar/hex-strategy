@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/terrain_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water"
+name = "Water"
+food = 1
+production = 0
+gold = 1
+movement_cost = 1
+passable = false
+color = Color(0.239, 0.435, 0.62, 1)

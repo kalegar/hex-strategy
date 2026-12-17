@@ -1,9 +1,6 @@
 class_name GameSetup
 ## Creates new games. The UI gets a GameSession from here and uses only that.
 
-## Each player begins with these, on or next to their start position.
-const STARTING_UNITS: Array[String] = ["settler", "warrior", "archer", "scout"]
-
 
 class Result:
 	## Null if the game could not be created.
@@ -27,7 +24,8 @@ static func new_local_game(
 	state.map = loaded.map
 	for i: int in player_names.size():
 		var player: PlayerState = state.add_player(player_names[i])
-		for type_id: String in STARTING_UNITS:
+		# On the start position, or next to it.
+		for type_id: String in rules.setup.starting_units:
 			if not _place_unit(state, rules, rules.units[type_id], player.id, state.map.starts[i]):
 				result.error = "No room for the units of " + player.name
 				return result

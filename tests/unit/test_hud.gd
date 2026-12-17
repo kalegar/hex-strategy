@@ -16,6 +16,8 @@ func before_each() -> void:
 	# Never the real preferences of whoever runs the tests.
 	DirAccess.remove_absolute(SETTINGS_PATH)
 	_main.set("settings_path", SETTINGS_PATH)
+	_main.set("data_dir", TestRules.DIR)
+	_main.set("mods_dir", "")
 	add_child_autofree(_main)
 	_bar = _main.get_node("Hud/TurnBar")
 	_panel = _main.get_node("Hud/UnitPanel")
@@ -64,13 +66,17 @@ func test_each_player_gets_their_own_camera_back() -> void:
 	(_main.get("_settings") as UserSettings).set_on(UserSettings.AUTO_FOCUS, false)
 	_start()
 	_handover.dismiss()
+	# Orders first, because going to a unit moves the camera.
+	TestTurns.skip_all(_main)
 	_camera.position = Vector2(111.0, 99.0)
 	_camera.zoom = Vector2(2.0, 2.0)
-	_end_turn()
+	_bar.end_turn_pressed.emit()
 	_handover.dismiss()
 	assert_ne(_camera.zoom, Vector2(2.0, 2.0))
+	# Orders first, because going to a unit moves the camera.
+	TestTurns.skip_all(_main)
 	_camera.position = Vector2(300.0, 200.0)
-	_end_turn()
+	_bar.end_turn_pressed.emit()
 	_handover.dismiss()
 	assert_eq([_camera.position, _camera.zoom], [Vector2(111.0, 99.0), Vector2(2.0, 2.0)])
 
@@ -92,7 +98,7 @@ func test_the_unit_panel_follows_the_selection() -> void:
 
 
 func test_a_blank_status_for_a_unit_without_orders() -> void:
-	var rules: Ruleset = Ruleset.load_default()
+	var rules: Ruleset = TestRules.load()
 	var unit: Unit = Unit.create(rules.units["archer"], 1, Vector2i.ZERO)
 	assert_eq(UnitPanel.describe(unit, rules.units["archer"]),
 			"Moves 2/2   Health 100/100   Strength 10   Ranged 16, range 2")
@@ -101,11 +107,10 @@ func test_a_blank_status_for_a_unit_without_orders() -> void:
 func _start() -> void:
 	_main.start_game()
 	_selection = _main.get("_selection")
-	_main.get("_rules").require_orders = false
 
 
 func _end_turn() -> void:
-	_bar.end_turn_pressed.emit()
+	TestTurns.press_end(_main)
 
 
 func _press(code: Key) -> void:

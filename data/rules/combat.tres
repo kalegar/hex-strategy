@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CombatSettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/combat_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+base_damage = 30.0
+strength_scale = 25.0
+min_factor = 0.8
+max_factor = 1.2
+city_health = 150
+city_strength = 15
+city_strength_per_citizen = 2
+city_healing = 20
+healing = 10
+healing_at_home = 20
+fortify_bonus = 20

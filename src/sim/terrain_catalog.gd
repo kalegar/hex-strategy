@@ -3,26 +3,37 @@ extends RefCounted
 ## The terrain and feature definitions shipped with the game, and the rules that
 ## combine them for a tile.
 
-const TERRAIN_DIR: String = "res://data/terrain/"
-const FEATURE_DIR: String = "res://data/features/"
 
 var terrains: Dictionary[String, TerrainType] = {}
 var features: Dictionary[String, FeatureType] = {}
 
 
-## Loads every definition. Only ever loads from the game's own files, because a
-## resource from anywhere else could run code.
-static func load_default() -> TerrainCatalog:
+## Loads the terrain and features, adding anything wrong to `found`.
+static func load_from(dir: String, found: Array[String], mods_dir: String = "") -> TerrainCatalog:
 	var catalog: TerrainCatalog = TerrainCatalog.new()
-	for file: String in ResourceLoader.list_directory(TERRAIN_DIR):
-		var terrain: TerrainType = load(TERRAIN_DIR + file) as TerrainType
-		assert(terrain != null and terrain.id == file.get_basename(), "Bad terrain: " + file)
-		catalog.terrains[terrain.id] = terrain
-	for file: String in ResourceLoader.list_directory(FEATURE_DIR):
-		var feature: FeatureType = load(FEATURE_DIR + file) as FeatureType
-		assert(feature != null and feature.id == file.get_basename(), "Bad feature: " + file)
-		catalog.features[feature.id] = feature
+	var terrains_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "terrain", TerrainType, "terrain", found
+	)
+	for label: String in terrains_found:
+		var terrain: TerrainType = terrains_found[label] as TerrainType
+		if terrain.passable and terrain.movement_cost <= 0:
+			found.append(label + ": movement_cost must be more than 0")
+		catalog.terrains[label.get_file().get_basename()] = terrain
+	var features_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "features", FeatureType, "feature", found
+	)
+	for label: String in features_found:
+		var feature: FeatureType = features_found[label] as FeatureType
+		for id: String in feature.allowed_terrain:
+			if not catalog.terrains.has(id):
+				found.append("%s: there is no terrain '%s'" % [label, id])
+		catalog.features[label.get_file().get_basename()] = feature
 	return catalog
+
+
+static func load_default() -> TerrainCatalog:
+	var found: Array[String] = []
+	return load_from("res://data/", found)
 
 
 ## Why the tile is not valid, or an empty string if it is.

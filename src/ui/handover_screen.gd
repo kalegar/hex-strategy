@@ -1,33 +1,24 @@
 class_name HandoverScreen
-extends ColorRect
+extends OverlayScreen
 ## Covers the whole screen while the device passes to the next player, so that
 ## nobody sees another player's view. Keys do nothing while it is up.
 
 signal continued
 
-var _title: Label = Label.new()
+var _title: Label
 var _detail: Label = Label.new()
 
 
 func _ready() -> void:
 	# Opaque: nothing of the game may show through.
 	color = StartScreen.BACKGROUND
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	_title.add_theme_font_size_override("font_size", 40)
-	for label: Label in [_title, _detail]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(label)
-	var button: Button = Button.new()
-	button.text = "Start turn (Enter)"
-	button.focus_mode = Control.FOCUS_NONE
+	var column: VBoxContainer = add_column(16)
+	_title = make_heading(40)
+	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var button: Button = make_button("Start turn (Enter)", dismiss)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.pressed.connect(dismiss)
-	column.add_child(button)
-	center.add_child(column)
-	add_child(center)
+	for child: Control in [_title, _detail, button]:
+		column.add_child(child)
 
 
 func _input(event: InputEvent) -> void:

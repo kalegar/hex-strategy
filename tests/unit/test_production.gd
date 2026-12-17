@@ -11,9 +11,7 @@ var _city: City
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
-	# Ending a turn without orders for everything; test_orders covers the check.
-	_rules.require_orders = false
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -56,7 +54,7 @@ func test_a_unit_is_built_and_the_excess_carries_over() -> void:
 
 
 func test_nothing_is_saved_while_the_queue_is_empty() -> void:
-	_next_turn()
+	CityRules.process_turn(_state, _rules, _city)
 	assert_eq(_city.production_stored, 0)
 
 
@@ -107,7 +105,7 @@ func test_bad_queues_are_rejected() -> void:
 	assert_ne(_set_queue(["dragon"]), "")
 	assert_ne(_set_queue(["granary", "granary"]), "")
 	var too_long: Array[String] = []
-	too_long.resize(CityRules.MAX_QUEUE + 1)
+	too_long.resize(_rules.city.max_queue + 1)
 	too_long.fill("warrior")
 	assert_eq(_set_queue(too_long), "The queue is full")
 	_city.buildings.append("market")
@@ -170,7 +168,10 @@ func test_city_screen_text() -> void:
 
 
 func test_a_city_opens_from_its_name_and_closes_on_the_main_screen() -> void:
-	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
 	main.start_game()
 	var view: MapView = main.get_node("MapView")
 	var screen: CityScreen = main.get_node("Hud/CityScreen")
@@ -219,7 +220,7 @@ func _finish(item: String) -> void:
 func _next_turn() -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for player_id: int in [_a, _b]:
-		var result: CommandResult = _simulation.submit(EndTurnCommand.create(player_id))
+		var result: CommandResult = TestTurns.end(_simulation, player_id)
 		assert_eq(result.error, "")
 		events.append_array(result.events)
 	return events

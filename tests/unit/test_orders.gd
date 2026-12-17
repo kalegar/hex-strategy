@@ -10,7 +10,7 @@ var _b: int
 
 
 func before_each() -> void:
-	_rules = Ruleset.load_default()
+	_rules = TestRules.load()
 	var rows: Array[String] = []
 	for row: int in 9:
 		rows.append("G G G G G G G G G G G G G G")
@@ -150,7 +150,10 @@ func test_orders_survive_plain_data() -> void:
 
 
 func test_the_main_screen_leads_to_waiting_units_and_wakes_on_a_click() -> void:
-	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	var main: Node = MAIN_SCENE.instantiate()
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
 	main.start_game()
 	var view: MapView = main.get_node("MapView")
 	var bar: TurnBar = main.get_node("Hud/TurnBar")
@@ -179,6 +182,19 @@ func test_the_main_screen_leads_to_waiting_units_and_wakes_on_a_click() -> void:
 	while selection.selected_id != warrior.id:
 		view.hex_clicked.emit(warrior.position)
 	assert_eq(warrior.order, Unit.Order.NONE)
+
+
+func test_the_end_turn_button_says_what_is_waiting() -> void:
+	var bar: TurnBar = add_child_autofree(TurnBar.new())
+	var button: Button = bar.get_child(bar.get_child_count() - 1)
+	var unit: Unit = _add("warrior", _a, _at(3, 4))
+	var city: City = CityRules.found(_state, _rules, _a, _at(8, 4))
+	bar.show_waiting(city, unit)
+	assert_eq(button.text, "Choose production (Enter)")
+	bar.show_waiting(null, unit)
+	assert_eq(button.text, "Next unit (Enter)")
+	bar.show_waiting(null, null)
+	assert_eq(button.text, "End turn (Enter)")
 
 
 ## Puts a unit on alert again from where things stand.

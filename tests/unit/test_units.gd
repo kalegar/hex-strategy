@@ -7,7 +7,7 @@ var _second: int
 
 
 func before_all() -> void:
-	_rules = Ruleset.load_default()
+	_rules = TestRules.load()
 
 
 func before_each() -> void:
@@ -145,7 +145,7 @@ func test_new_game_gives_each_player_their_units() -> void:
 		for unit: Unit in view.entities.values():
 			if unit.owner_id == player_id:
 				types.append(unit.type_id)
-		assert_eq(types, GameSetup.STARTING_UNITS)
+		assert_eq(types, _rules.setup.starting_units)
 
 
 func test_controller_selects_cycles_and_moves() -> void:

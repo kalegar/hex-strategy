@@ -23,7 +23,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	var city: City = state.get_entity(city_id) as City
 	if city == null or city.owner_id != player_id:
 		return "No such city"
-	if queue.size() > CityRules.MAX_QUEUE:
+	if queue.size() > rules.city.max_queue:
 		return "The queue is full"
 	var planned: Dictionary[String, bool] = {}
 	for item: String in queue:

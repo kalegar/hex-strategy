@@ -14,3 +14,5 @@ extends Resource
 @export var allowed_terrain: Array[String]
 ## Hides whatever is behind it.
 @export var blocks_sight: bool = false
+@export var decoration: TerrainType.Decoration = TerrainType.Decoration.NONE
+@export var decoration_color: Color = Color.BLACK

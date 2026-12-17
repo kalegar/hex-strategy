@@ -6,7 +6,7 @@ var _catalog: TerrainCatalog
 
 
 func before_all() -> void:
-	_catalog = TerrainCatalog.load_default()
+	_catalog = TestRules.load().terrain
 
 
 func test_catalog_loads_every_definition() -> void:

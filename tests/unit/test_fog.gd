@@ -7,7 +7,7 @@ var _b: int
 
 
 func before_each() -> void:
-	_rules = Ruleset.load_default()
+	_rules = TestRules.load()
 	var rows: Array[String] = []
 	for row: int in 5:
 		rows.append("G G G G G G G G G G G G")

@@ -1,5 +1,5 @@
 class_name SettingsMenu
-extends ColorRect
+extends OverlayScreen
 ## Lists every setting, over whatever is on screen. Keys do nothing behind it.
 
 var _settings: UserSettings
@@ -8,15 +8,8 @@ var _toggles: Dictionary[String, CheckButton] = {}
 
 func _ready() -> void:
 	color = Color(0.05, 0.05, 0.08, 0.92)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	var title: Label = Label.new()
-	title.text = "Settings"
-	title.add_theme_font_size_override("font_size", 32)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
+	var column: VBoxContainer = add_column(12)
+	column.add_child(make_heading(32, "Settings"))
 	for option: Dictionary in UserSettings.OPTIONS:
 		var key: String = option["key"]
 		var toggle: CheckButton = CheckButton.new()
@@ -29,14 +22,9 @@ func _ready() -> void:
 		description.text = option["description"]
 		description.modulate = Color(1.0, 1.0, 1.0, 0.65)
 		column.add_child(description)
-	var close: Button = Button.new()
-	close.text = "Close (Esc)"
-	close.focus_mode = Control.FOCUS_NONE
+	var close: Button = make_button("Close (Esc)", hide)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(hide)
 	column.add_child(close)
-	center.add_child(column)
-	add_child(center)
 
 
 func open(settings: UserSettings) -> void:

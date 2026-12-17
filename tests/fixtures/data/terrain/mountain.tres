@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/terrain_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mountain"
+name = "Mountain"
+food = 0
+production = 0
+gold = 0
+movement_cost = 1
+passable = false
+blocks_sight = true
+color = Color(0.49, 0.478, 0.463, 1)
+decoration = 1
+decoration_color = Color(0.306, 0.29, 0.278, 1)

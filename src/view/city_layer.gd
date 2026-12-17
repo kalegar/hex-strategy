@@ -6,13 +6,15 @@ const FONT_SIZE: int = 16
 
 var _layout: HexLayout
 var _state: GameState
+var _rules: Ruleset
 var _selected_id: int = 0
 ## Where each city's name is drawn, by city ID.
 var _labels: Dictionary[int, Rect2] = {}
 
 
-func show_cities(state: GameState, layout: HexLayout) -> void:
+func show_cities(state: GameState, rules: Ruleset, layout: HexLayout) -> void:
 	_state = state
+	_rules = rules
 	_layout = layout
 	_labels.clear()
 	for city: City in state.cities():
@@ -35,8 +37,8 @@ func city_label_at(point: Vector2) -> int:
 
 func _label_text(city: City) -> String:
 	var text: String = "%s (%d)" % [city.name, city.population]
-	if city.health < Combat.CITY_HEALTH:
-		text += " %d/%d" % [city.health, Combat.CITY_HEALTH]
+	if city.health < _rules.combat.city_health:
+		text += " %d/%d" % [city.health, _rules.combat.city_health]
 	return text
 
 
@@ -53,14 +55,12 @@ func _label_rect(city: City) -> Rect2:
 func _draw() -> void:
 	if _state == null:
 		return
-	var player_ids: Array[int] = _state.players.keys()
-	player_ids.sort()
 	for hex: Vector2i in _state.territory:
-		_draw_border(hex, _color(player_ids, _state.owner_of(hex)))
+		_draw_border(hex, _color(_state.owner_of(hex)))
 	for city: City in _state.cities():
 		var center: Vector2 = _layout.hex_to_pixel(city.position)
 		var half: float = _layout.size * 0.6
-		var color: Color = _color(player_ids, city.owner_id)
+		var color: Color = _color(city.owner_id)
 		var box: Rect2 = Rect2(center - Vector2(half, half), Vector2(half, half) * 2.0)
 		draw_rect(box, color.darkened(0.3))
 		draw_rect(box, MapView.SELECTION_COLOR if city.id == _selected_id else Color.WHITE,
@@ -107,5 +107,5 @@ func _draw_border(hex: Vector2i, color: Color) -> void:
 			draw_line(edge[0], edge[1], color, 4.0, true)
 
 
-func _color(player_ids: Array[int], player_id: int) -> Color:
-	return UnitLayer.OWNER_COLORS[player_ids.find(player_id) % UnitLayer.OWNER_COLORS.size()]
+func _color(player_id: int) -> Color:
+	return UnitLayer.owner_color(_state, _rules, player_id)

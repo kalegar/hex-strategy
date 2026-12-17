@@ -1,35 +1,26 @@
 class_name OutcomeScreen
-extends ColorRect
+extends OverlayScreen
 ## Announces an elimination or the end of the game, over the whole screen.
 
 signal new_game_pressed
 
-var _title: Label = Label.new()
+var _title: Label
 var _detail: Label = Label.new()
-var _continue: Button = Button.new()
-var _new_game: Button = Button.new()
+var _continue: Button
+var _new_game: Button
 
 
 func _ready() -> void:
 	color = Color(0.0, 0.0, 0.0, 0.75)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	_title.add_theme_font_size_override("font_size", 40)
-	for label: Label in [_title, _detail]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(label)
-	_continue.text = "Continue"
-	_continue.pressed.connect(hide)
-	_new_game.text = "New game"
-	_new_game.pressed.connect(new_game_pressed.emit)
+	var column: VBoxContainer = add_column(16)
+	_title = make_heading(40)
+	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_continue = make_button("Continue", hide)
+	_new_game = make_button("New game", new_game_pressed.emit)
+	for child: Control in [_title, _detail, _continue, _new_game]:
+		column.add_child(child)
 	for button: Button in [_continue, _new_game]:
-		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		column.add_child(button)
-	center.add_child(column)
-	add_child(center)
 
 
 func show_victory(state: GameState) -> void:

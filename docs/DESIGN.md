@@ -154,7 +154,7 @@ The MVP has no networking, but must not need rework to add it:
 
 ### 7.4 Content
 
-Units, buildings, terrain and civilizations are data files (Godot resources shipped with the game), referenced by string IDs, so content can be added without changing rules code.
+Units, buildings, terrain and civilizations are data files referenced by string IDs, so content can be added without changing rules code. The game's own files are Godot resources or JSON. Mods are JSON only, because a resource file can run code (see [MODDING.md](MODDING.md)). Rule numbers are in `data/rules/`.
 
 ### 7.5 Testing
 

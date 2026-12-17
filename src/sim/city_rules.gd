@@ -1,31 +1,22 @@
 class_name CityRules
 ## How cities claim land, work it and grow.
 
-## The fewest steps between two cities.
-const MIN_DISTANCE: int = 4
-## How far from its center a city can claim and work tiles.
-const MAX_RADIUS: int = 3
-const FOOD_PER_CITIZEN: int = 2
-## The center tile yields at least this much.
-const CENTER_FOOD: int = 2
-const CENTER_PRODUCTION: int = 3
-const CENTER_GOLD: int = 1
-const MAX_QUEUE: int = 8
 
 
 ## Stored food needed to add a citizen.
-static func growth_cost(population: int) -> int:
-	return 10 + 5 * (population - 1)
+static func growth_cost(rules: Ruleset, population: int) -> int:
+	return rules.city.growth_cost_base + rules.city.growth_cost_per_citizen * (population - 1)
 
 
 ## Border progress needed to claim the next tile. Rises with the city's holdings.
-static func border_cost(state: GameState, city: City) -> int:
-	return 10 + 3 * maxi(0, state.tiles_of_city(city.id).size() - 7)
+static func border_cost(state: GameState, rules: Ruleset, city: City) -> int:
+	var extra: int = maxi(0, state.tiles_of_city(city.id).size() - rules.city.border_free_tiles)
+	return rules.city.border_cost_base + rules.city.border_cost_per_tile * extra
 
 
 ## Border progress a city makes each turn.
 static func border_rate(rules: Ruleset, city: City) -> int:
-	var rate: int = 1 + city.population
+	var rate: int = rules.city.border_rate_base + rules.city.border_rate_per_citizen * city.population
 	for id: String in city.buildings:
 		rate += rules.buildings[id].border_growth
 	return rate
@@ -35,8 +26,8 @@ static func border_rate(rules: Ruleset, city: City) -> int:
 static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
 	var center: Yields = rules.terrain.yields(state.map.get_tile(city.position))
 	var total: Yields = Yields.new(
-		maxi(center.food, CENTER_FOOD), maxi(center.production, CENTER_PRODUCTION),
-		maxi(center.gold, CENTER_GOLD)
+		maxi(center.food, rules.city.center_food), maxi(center.production, rules.city.center_production),
+		maxi(center.gold, rules.city.center_gold)
 	)
 	for hex: Vector2i in city.worked:
 		var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
@@ -52,7 +43,7 @@ static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
 
 
 static func food_surplus(state: GameState, rules: Ruleset, city: City) -> int:
-	return yields(state, rules, city).food - FOOD_PER_CITIZEN * city.population
+	return yields(state, rules, city).food - rules.city.food_per_citizen * city.population
 
 
 ## Creates a city and claims its center and the unowned tiles around it.
@@ -60,6 +51,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	var city: City = City.new()
 	city.owner_id = owner
 	city.position = hex
+	city.health = rules.combat.city_health
 	var count: int = state.cities().filter(func(c: City) -> bool: return c.owner_id == owner).size()
 	city.name = "%s city %d" % [state.players[owner].name, count + 1]
 	# Cities are never destroyed, so an existing capital means this is not the first.
@@ -78,7 +70,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 static func can_work(state: GameState, rules: Ruleset, city: City, hex: Vector2i) -> bool:
 	if hex == city.position or state.city_of(hex) != city.id:
 		return false
-	if Hex.distance(city.position, hex) > MAX_RADIUS:
+	if Hex.distance(city.position, hex) > rules.city.max_radius:
 		return false
 	var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
 	return tile.food + tile.production + tile.gold > 0
@@ -108,16 +100,16 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 	var income: Yields = yields(state, rules, city)
 	state.players[city.owner_id].gold += income.gold
 	var events: Array[GameEvent] = _produce(state, rules, city, income.production)
-	city.food_stored += income.food - FOOD_PER_CITIZEN * city.population
-	if city.food_stored >= growth_cost(city.population):
-		city.food_stored -= growth_cost(city.population)
+	city.food_stored += income.food - rules.city.food_per_citizen * city.population
+	if city.food_stored >= growth_cost(rules, city.population):
+		city.food_stored -= growth_cost(rules, city.population)
 		city.population += 1
 	elif city.food_stored < 0:
 		# Starving.
 		city.food_stored = 0
 		city.population = maxi(1, city.population - 1)
 	city.border_progress += border_rate(rules, city)
-	var cost: int = border_cost(state, city)
+	var cost: int = border_cost(state, rules, city)
 	if city.border_progress >= cost:
 		var next: Variant = next_claim(state, rules, city)
 		if next != null:
@@ -167,7 +159,7 @@ static func _produce(
 static func next_claim(state: GameState, rules: Ruleset, city: City) -> Variant:
 	var best: Variant = null
 	var best_score: int = 0
-	for hex: Vector2i in Hex.hexes_in_range(city.position, MAX_RADIUS):
+	for hex: Vector2i in Hex.hexes_in_range(city.position, rules.city.max_radius):
 		if state.map.get_tile(hex) == null or state.owner_of(hex) != 0:
 			continue
 		var touches: bool = Hex.neighbors(hex).any(

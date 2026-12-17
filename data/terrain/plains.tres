@@ -11,3 +11,4 @@ production = 1
 gold = 0
 movement_cost = 1
 passable = true
+color = Color(0.71, 0.655, 0.353, 1)

@@ -41,9 +41,9 @@ func show_waiting(city: City, unit: Unit) -> void:
 		_end_turn.text = "End turn (Enter)"
 
 
-func show_state(state: GameState, viewer_id: int) -> void:
+func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
-	_title.add_theme_color_override("font_color", player_color(state, viewer_id).lightened(0.35))
+	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = "Gold %d" % state.players[viewer_id].gold
 	for child: Node in _wars.get_children():
 		child.queue_free()
@@ -62,7 +62,5 @@ func show_state(state: GameState, viewer_id: int) -> void:
 
 
 ## The color a player's units are drawn in.
-static func player_color(state: GameState, player_id: int) -> Color:
-	var ids: Array[int] = state.players.keys()
-	ids.sort()
-	return UnitLayer.OWNER_COLORS[ids.find(player_id) % UnitLayer.OWNER_COLORS.size()]
+static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
+	return UnitLayer.owner_color(state, rules, player_id)
