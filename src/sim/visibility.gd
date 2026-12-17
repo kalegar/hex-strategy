@@ -102,8 +102,6 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		else:
 			view.map.tiles[hex] = Tile.new()
 	var highest_id: int = 0
-	for id: int in state.players:
-		highest_id = maxi(highest_id, id)
 	for id: int in state.entities:
 		var entity: SimEntity = state.entities[id]
 		var unit: Unit = entity as Unit

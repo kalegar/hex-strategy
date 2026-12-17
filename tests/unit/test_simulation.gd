@@ -117,6 +117,32 @@ func test_malformed_state_data_is_rejected() -> void:
 		assert_null(GameState.from_dict(input, _entity_types), str(input))
 
 
+func test_players_are_numbered_from_their_own_counter() -> void:
+	var state: GameState = GameState.new()
+	assert_eq(state.add_player("A").id, 1)
+	assert_eq(state.add_entity(Token.new()).id, 1)
+	assert_eq(state.add_entity(Token.new()).id, 2)
+	assert_eq(state.add_player("B").id, 2)
+	assert_eq(state.add_player("C").id, 3)
+	assert_eq(state.add_entity(Token.new()).id, 3)
+
+
+func test_a_player_and_an_entity_may_share_an_id_when_loading() -> void:
+	var simulation: Simulation = _new_simulation(SEED)
+	_play(simulation, 1)
+	var good: Dictionary = simulation.state.to_dict()
+	var player: Dictionary = good["players"][0]
+	var token: Dictionary = good["entities"][0].merged({"id": player["id"]}, true)
+	var shared: Dictionary = good.merged({"entities": [token]}, true)
+	assert_not_null(GameState.from_dict(shared, _entity_types))
+	for bad: Dictionary in [
+		shared.merged({"entities": [token, token]}, true),
+		good.merged({"players": [player, player]}, true),
+		good.merged({"players": [player.merged({"id": 0}, true)]}, true),
+	]:
+		assert_null(GameState.from_dict(bad, _entity_types), str(bad["players"]))
+
+
 func test_events_round_trip() -> void:
 	var event: GameEvent = GameEvent.new("moved", {"to": PlainData.hex_to_data(Vector2i(2, -3))})
 	var decoded: GameEvent = GameEvent.from_dict(_through_json(event.to_dict()))
@@ -126,11 +152,10 @@ func test_events_round_trip() -> void:
 
 func test_ids_are_unique_and_not_reused() -> void:
 	var state: GameState = GameState.new()
-	var player: PlayerState = state.add_player("A")
+	state.add_player("A")
 	var first: SimEntity = state.add_entity(Token.new())
 	state.remove_entity(first.id)
 	var second: SimEntity = state.add_entity(Token.new())
-	assert_ne(first.id, player.id)
 	assert_ne(second.id, first.id)
 	assert_null(state.get_entity(first.id))
 

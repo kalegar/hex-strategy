@@ -21,7 +21,7 @@ var entities: Dictionary[int, SimEntity] = {}
 ## The only source of randomness in the simulation.
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-## IDs are shared by players and entities and never reused. 0 means "none".
+## The next entity ID. IDs are never reused. 0 means "none".
 var _next_id: int = 1
 
 
@@ -30,7 +30,7 @@ func _init(rng_seed: int = 0) -> void:
 
 
 func add_player(player_name: String) -> PlayerState:
-	var player: PlayerState = PlayerState.new(_take_id(), player_name)
+	var player: PlayerState = PlayerState.new(_free_player_id(), player_name)
 	players[player.id] = player
 	return player
 
@@ -186,7 +186,7 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 	var player_inputs: Array = player_list
 	for player_input: Variant in player_inputs:
 		var player: PlayerState = PlayerState.from_dict(player_input)
-		if player == null or not state._claim_id(player.id, used_ids):
+		if player == null or player.id <= 0 or state.players.has(player.id):
 			return null
 		state.players[player.id] = player
 	state.turns = TurnState.from_dict(dictionary.get("turns"), state.players)
@@ -308,6 +308,14 @@ static func territory_from_data(
 			return null
 		result[coordinates] = owner_and_city
 	return result
+
+
+## Players are numbered separately from entities, from 1.
+func _free_player_id() -> int:
+	var id: int = 1
+	while players.has(id):
+		id += 1
+	return id
 
 
 func _take_id() -> int:
