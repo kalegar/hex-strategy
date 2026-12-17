@@ -194,3 +194,10 @@ static func describe_forecast(forecast: Combat.Forecast) -> String:
 	return "Right-click to attack: deal %d-%d, %s" % [
 		forecast.dealt_min, forecast.dealt_max, taken
 	]
+
+
+## Moves on to another game, with nothing selected.
+func use_session(session: GameSession) -> void:
+	_session = session
+	selected_id = 0
+	player_id = 0

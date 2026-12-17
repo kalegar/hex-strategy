@@ -14,6 +14,8 @@ var _camera_views: Dictionary[int, Array] = {}
 ## Where preferences are kept. Changed only by tests, before the screen is added.
 var settings_path: String = UserSettings.PATH
 var _settings: UserSettings
+## Where games are saved. Changed only by tests, before the screen is added.
+var saves_dir: String = SaveGame.DIR
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
@@ -28,6 +30,9 @@ var _settings: UserSettings
 @onready var _handover: HandoverScreen = $Hud/Handover
 @onready var _settings_menu: SettingsMenu = $Hud/Settings
 @onready var _settings_button: Button = $Hud/SettingsButton
+@onready var _save_menu: SaveMenu = $Hud/SaveMenu
+@onready var _save_button: Button = $Hud/SaveButton
+@onready var _load_button: Button = $Hud/LoadButton
 
 
 func _ready() -> void:
@@ -40,6 +45,14 @@ func _ready() -> void:
 	_settings_menu.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _settings_menu.visible)
 	)
+	_start.load_pressed.connect(_open_load)
+	_save_button.pressed.connect(_open_save)
+	_load_button.pressed.connect(_open_load)
+	_save_menu.save_chosen.connect(save_game)
+	_save_menu.load_chosen.connect(load_game)
+	_save_menu.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _save_menu.visible)
+	)
 
 
 ## Sets up a new hotseat game and hands the screen to the first player.
@@ -49,12 +62,68 @@ func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
 		_error.text = "Could not start the game: " + game.error
 		push_error(_error.text)
 		return
-	_session = game.session
-	_viewer_id = _session.local_player_ids()[0]
-	_view = _session.get_view(_viewer_id)
-	_selection = SelectionController.new(_session, _rules, _map_view)
+	_begin(game.session)
+
+
+func save_game(save_name: String) -> void:
+	var problem: String = SaveGame.check_name(save_name)
+	if problem.is_empty():
+		problem = _session.save_game(SaveGame.path_for(saves_dir, save_name))
+	if not problem.is_empty():
+		_save_menu.show_error(problem)
+		return
+	_save_menu.hide()
+	_error.text = "Saved '%s'" % save_name
+
+
+func load_game(save_name: String) -> void:
+	var game: GameSetup.Result = GameSetup.load_local_game(
+		SaveGame.path_for(saves_dir, save_name), _rules
+	)
+	if game.session == null:
+		_save_menu.show_error(game.error)
+		return
+	_save_menu.hide()
+	_begin(game.session)
+
+
+## Shows a new or loaded game, starting with whoever is able to act.
+func _begin(session: GameSession) -> void:
+	if _session != null:
+		_session.events_received.disconnect(_on_events_received)
+		_session.command_rejected.disconnect(_on_command_rejected)
+	_session = session
 	_session.events_received.connect(_on_events_received)
 	_session.command_rejected.connect(_on_command_rejected)
+	_viewer_id = _session.local_player_ids()[0]
+	_view = _session.get_view(_viewer_id)
+	for id: int in _session.local_player_ids():
+		if not _view.players[id].eliminated and _view.turns.can_act(id):
+			_viewer_id = id
+			_view = _session.get_view(id)
+			break
+	if _selection == null:
+		_connect_game_ui()
+	else:
+		_selection.use_session(_session)
+	_camera_views.clear()
+	_error.text = ""
+	_forecast.text = ""
+	_outcome.hide()
+	_start.hide()
+	_map_view.show_map(_view.map)
+	_show_view()
+	_frame_for_viewer()
+	if _view.winner != 0:
+		_handover.hide()
+		_outcome.show_victory(_view)
+	else:
+		_handover.show_for(_view.players[_viewer_id].name, _view.turn)
+
+
+## Done once, when there is first a game to act on.
+func _connect_game_ui() -> void:
+	_selection = SelectionController.new(_session, _rules, _map_view)
 	_map_view.hover_changed.connect(_update_tile_panel.unbind(1))
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
 	_turn_bar.end_turn_pressed.connect(_end_turn)
@@ -67,11 +136,14 @@ func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
 	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
 	_city_screen.closed.connect(_selection.close_city)
 	_city_screen.queue_changed.connect(_selection.set_queue)
-	_map_view.show_map(_view.map)
-	_show_view()
-	_start.hide()
-	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
-	_frame_for_viewer()
+
+
+func _open_save() -> void:
+	_save_menu.open_to_save(saves_dir)
+
+
+func _open_load() -> void:
+	_save_menu.open_to_load(saves_dir, _session != null)
 
 
 ## Ends the turn, or goes to what is still waiting for orders.

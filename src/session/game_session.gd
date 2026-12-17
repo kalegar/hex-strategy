@@ -28,3 +28,8 @@ signal command_rejected(player_id: int, reason: String)
 ## A copy of the game as this player is allowed to know it, or null if the player
 ## is not local. Changing the copy has no effect on the game.
 @abstract func get_view(player_id: int) -> GameState
+
+
+## Saves the whole game. Returns why it failed, or an empty string. Only a session
+## that holds the authoritative state can do this.
+@abstract func save_game(path: String) -> String
