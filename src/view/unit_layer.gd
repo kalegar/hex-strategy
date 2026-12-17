@@ -70,6 +70,8 @@ static func badge(unit: Unit) -> String:
 			return "Z"
 		Unit.Order.ALERT:
 			return "!"
+		Unit.Order.BUILD:
+			return "B"
 	return "F" if unit.fortified else ""
 
 

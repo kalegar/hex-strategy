@@ -71,6 +71,8 @@ func check() -> Array[String]:
 	]:
 		var value: int = city.get(field)
 		_require(value > 0, "city.tres: %s must be more than 0" % field, found)
+	var city_road: ImprovementType = terrain.improvements.get(city.road)
+	_require(city_road != null and city_road.road, "city.tres: there is no road '%s'" % city.road, found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

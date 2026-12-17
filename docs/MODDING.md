@@ -9,16 +9,24 @@ mods/
     buildings/
     terrain/
     features/
+    improvements/
 ```
 
 Mods use JSON only. A mod can add new definitions, but not replace existing ones. Mistakes are listed on the start screen with the mod and file, and no game starts until they are fixed.
 
-Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`); the files in `data/` are examples.
+Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`); the files in `data/` are examples.
 
 ```json
 {"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
 ```
 
 Choices such as `unit_class` are written by name (`"military"`, `"civilian"`), and colors as `"#6a9f4b"`.
+
+An improvement is something workers build. It goes on any passable land with `anywhere`, and otherwise on the `terrains` listed (when the tile has no feature) and on the `features` listed. `bonuses` adds yields on some ground:
+
+```json
+{"id": "orchard", "name": "Orchard", "symbol": "Or", "turns": 3, "food": 1,
+ "terrains": ["grassland"], "bonuses": {"grassland": {"gold": 1}}}
+```
 
 A saved game that uses a mod needs that mod to load. New terrain and features only appear on maps that use them, and mods cannot add maps yet.

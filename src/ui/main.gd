@@ -144,6 +144,7 @@ func _connect_game_ui() -> void:
 	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
+	_unit_panel.build_pressed.connect(_selection.build)
 	_handover.continued.connect(_begin_turn)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
@@ -279,7 +280,11 @@ func _show_view() -> void:
 
 func _update_selection() -> void:
 	_city_screen.show_city(_view, _selection.selected_city(), _rules)
-	_unit_panel.show_unit(_selection.selected_unit(), _rules, _selection.founding_problem())
+	var unit: Unit = _selection.selected_unit()
+	_unit_panel.show_unit(
+		unit, _rules, _selection.founding_problem(), _selection.build_choices(),
+		_view.map.get_tile(unit.position) if unit != null else null
+	)
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.

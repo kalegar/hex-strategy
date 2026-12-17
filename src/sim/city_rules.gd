@@ -58,6 +58,11 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	if not state.cities().any(func(c: City) -> bool: return c.capital_of == owner):
 		city.capital_of = owner
 	state.add_entity(city)
+	# A city's tile holds no improvement, but always a road.
+	var ground: Tile = state.map.get_tile(hex)
+	ground.improvement_id = ""
+	ground.work.clear()
+	ground.road_id = rules.city.road
 	state.claim(hex, owner, city.id)
 	for next: Vector2i in Hex.neighbors(hex):
 		if state.map.get_tile(next) != null and state.owner_of(next) == 0:

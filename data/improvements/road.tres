@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ImprovementType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/improvement_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "road"
+name = "Road"
+symbol = "Rd"
+color = Color(0.55, 0.4, 0.26, 1)
+turns = 2
+road = true
+movement_cost = 0.5
+own_land_only = false
+anywhere = true

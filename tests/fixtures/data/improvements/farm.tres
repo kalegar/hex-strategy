@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ImprovementType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/improvement_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "farm"
+name = "Farm"
+symbol = "Fm"
+color = Color(0.93, 0.82, 0.36, 1)
+turns = 3
+food = 1
+terrains = Array[String](["grassland", "plains", "desert"])

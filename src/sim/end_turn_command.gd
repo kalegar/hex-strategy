@@ -38,6 +38,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 				unit.moves_left = rules.units[unit.type_id].movement
 				if unit.order == Unit.Order.SKIP:
 					unit.order = Unit.Order.NONE
+		# Before the cities, so that they can use what is finished.
+		BuildCommand.advance(state, rules)
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
 			events.append_array(CityRules.process_turn(state, rules, city))

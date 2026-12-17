@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal order_pressed(order: Unit.Order)
 signal found_city_pressed
+signal build_pressed(improvement_id: String)
 
 var _name: Label = Label.new()
 var _stats: Label = Label.new()
@@ -11,6 +12,8 @@ var _found: Button = Button.new()
 var _skip: Button = Button.new()
 var _rest: Button = Button.new()
 var _alert: Button = Button.new()
+var _stop: Button = Button.new()
+var _builds: HBoxContainer = HBoxContainer.new()
 ## What the rest button orders, which depends on the unit.
 var _rest_order: Unit.Order = Unit.Order.FORTIFY
 
@@ -38,6 +41,12 @@ func _ready() -> void:
 		# Without focus, the arrow keys keep panning the map.
 		button.focus_mode = Control.FOCUS_NONE
 		buttons.add_child(button)
+	_stop.text = "Stop building"
+	_stop.focus_mode = Control.FOCUS_NONE
+	_stop.pressed.connect(order_pressed.emit.bind(Unit.Order.NONE))
+	buttons.add_child(_stop)
+	_builds.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(_builds)
 	column.add_child(buttons)
 	margin.add_child(column)
 	add_child(margin)
@@ -61,7 +70,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Hides the panel for null. `founding_problem` is null for a unit that cannot
 ## found cities, and otherwise why it cannot do so here, or an empty string.
-func show_unit(unit: Unit, rules: Ruleset, founding_problem: Variant) -> void:
+## `build_choices` holds the same for each improvement a worker could build, and
+## `tile` is where the unit stands.
+func show_unit(
+	unit: Unit, rules: Ruleset, founding_problem: Variant,
+	build_choices: Dictionary = {}, tile: Tile = null
+) -> void:
 	visible = unit != null
 	if unit == null:
 		return
@@ -69,6 +83,23 @@ func show_unit(unit: Unit, rules: Ruleset, founding_problem: Variant) -> void:
 	var military: bool = unit_type.unit_class == UnitType.UnitClass.MILITARY
 	_name.text = unit_type.name
 	_stats.text = describe(unit, unit_type)
+	var building: ImprovementType = rules.terrain.improvements.get(unit.building)
+	if building != null and tile != null:
+		_stats.text += "   Building %s %d/%d" % [
+			building.name, tile.work.get(unit.building, 0), building.turns
+		]
+	_stop.visible = building != null
+	for child: Node in _builds.get_children():
+		_builds.remove_child(child)
+		child.queue_free()
+	for id: String in build_choices:
+		var button: Button = Button.new()
+		button.text = "Build " + rules.terrain.improvements[id].name
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = build_choices[id]
+		button.disabled = not button.tooltip_text.is_empty()
+		button.pressed.connect(build_pressed.emit.bind(id))
+		_builds.add_child(button)
 	_rest_order = Unit.Order.FORTIFY if military else Unit.Order.SLEEP
 	_rest.text = "Fortify (F)" if military else "Sleep (F)"
 	_skip.disabled = unit.moves_left <= 0
@@ -81,7 +112,7 @@ func show_unit(unit: Unit, rules: Ruleset, founding_problem: Variant) -> void:
 
 static func describe(unit: Unit, unit_type: UnitType) -> String:
 	var parts: PackedStringArray = [
-		"Moves %d/%d" % [unit.moves_left, unit_type.movement],
+		"Moves %s/%d" % [points(unit.moves_left), unit_type.movement],
 		"Health %d/%d" % [unit.health, unit_type.health],
 	]
 	if unit_type.strength > 0:
@@ -97,3 +128,8 @@ static func describe(unit: Unit, unit_type: UnitType) -> String:
 	if not status.is_empty():
 		parts.append(status)
 	return "   ".join(parts)
+
+
+## Movement points, without a needless decimal.
+static func points(amount: float) -> String:
+	return str(int(amount)) if amount == floorf(amount) else String.num(amount, 2)

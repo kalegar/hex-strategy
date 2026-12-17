@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ImprovementType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/improvement_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mine"
+name = "Mine"
+symbol = "Mn"
+color = Color(0.82, 0.82, 0.86, 1)
+turns = 4
+production = 1
+bonuses = {
+"hills": {
+"production": 1
+}
+}
+terrains = Array[String](["plains", "desert"])
+features = Array[String](["hills"])

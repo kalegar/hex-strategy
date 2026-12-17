@@ -40,7 +40,7 @@ func to_dict() -> Dictionary:
 	for row: int in height:
 		for column: int in width:
 			var tile: Tile = tiles[Hex.from_offset(Vector2i(column, row))]
-			tile_list.append([tile.terrain_id, tile.feature_id])
+			tile_list.append(tile.to_data())
 	var start_list: Array[Array] = []
 	for start: Vector2i in starts:
 		start_list.append(PlainData.hex_to_data(start))
@@ -68,16 +68,12 @@ static func from_dict(input: Variant) -> GameMap:
 			or tile_inputs.size() != map.width * map.height:
 		return null
 	for i: int in tile_inputs.size():
-		if typeof(tile_inputs[i]) != TYPE_ARRAY:
+		var tile: Tile = Tile.from_data(tile_inputs[i])
+		if tile == null:
 			return null
-		var pair: Array = tile_inputs[i]
-		if pair.size() != 2 or typeof(pair[0]) != TYPE_STRING or typeof(pair[1]) != TYPE_STRING:
-			return null
-		var terrain: String = pair[0]
-		var feature: String = pair[1]
 		@warning_ignore("integer_division")
 		var offset: Vector2i = Vector2i(i % map.width, i / map.width)
-		map.tiles[Hex.from_offset(offset)] = Tile.new(terrain, feature)
+		map.tiles[Hex.from_offset(offset)] = tile
 	var start_inputs: Array = start_list
 	for start_input: Variant in start_inputs:
 		var start: Variant = PlainData.read_hex({"hex": start_input}, "hex")

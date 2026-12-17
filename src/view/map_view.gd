@@ -183,8 +183,34 @@ func _draw() -> void:
 		var feature: FeatureType = catalog.features.get(tile.feature_id)
 		if feature != null:
 			_draw_decoration(center, feature.decoration, feature.decoration_color)
+		_draw_road(hex, tile)
+		_draw_improvement(center, tile)
 		if not _visible.is_empty() and not _visible.has(hex) and not tile.terrain_id.is_empty():
 			draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
+
+
+## A road runs toward each neighbor that has one.
+func _draw_road(hex: Vector2i, tile: Tile) -> void:
+	var road: ImprovementType = catalog.improvements.get(tile.road_id)
+	if road == null:
+		return
+	var center: Vector2 = layout.hex_to_pixel(hex)
+	draw_circle(center, 5.0, road.color)
+	for next: Vector2i in Hex.neighbors(hex):
+		var other: Tile = _map.get_tile(next)
+		if other != null and not other.road_id.is_empty():
+			draw_line(center, center.lerp(layout.hex_to_pixel(next), 0.5), road.color, 7.0)
+
+
+## A small labelled plate, clear of the units in the middle.
+func _draw_improvement(center: Vector2, tile: Tile) -> void:
+	var built: ImprovementType = catalog.improvements.get(tile.improvement_id)
+	if built == null:
+		return
+	var at: Vector2 = center + Vector2(-HEX_SIZE * 0.42, -HEX_SIZE * 0.42)
+	draw_rect(Rect2(at - Vector2(13.0, 10.0), Vector2(26.0, 20.0)), Color(0.0, 0.0, 0.0, 0.65))
+	draw_string(ThemeDB.fallback_font, at + Vector2(-13.0, 5.0), built.symbol,
+			HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, built.color)
 
 
 static func terrain_color(terrain_catalog: TerrainCatalog, terrain_id: String) -> Color:
