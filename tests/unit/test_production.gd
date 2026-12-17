@@ -171,14 +171,15 @@ func test_city_screen_text() -> void:
 
 func test_a_city_opens_from_its_name_and_closes_on_the_main_screen() -> void:
 	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	main.start_game()
 	var view: MapView = main.get_node("MapView")
 	var screen: CityScreen = main.get_node("Hud/CityScreen")
-	var bar: TurnBar = main.get_node("Hud/TurnBar")
+	var panel: UnitPanel = main.get_node("Hud/UnitPanel")
 	var start: Vector2i = Hex.from_offset(Vector2i(3, 3))
 	# The warrior first, then the settler.
 	view.hex_clicked.emit(start)
 	view.hex_clicked.emit(start)
-	bar.found_city_pressed.emit()
+	panel.found_city_pressed.emit()
 	view.hex_clicked.emit(null)
 	assert_false(screen.visible)
 

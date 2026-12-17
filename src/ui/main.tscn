@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://src/ui/turn_bar.gd" id="5"]
 [ext_resource type="Script" path="res://src/ui/city_screen.gd" id="6"]
 [ext_resource type="Script" path="res://src/ui/outcome_screen.gd" id="7"]
+[ext_resource type="Script" path="res://src/ui/unit_panel.gd" id="8"]
+[ext_resource type="Script" path="res://src/ui/start_screen.gd" id="9"]
+[ext_resource type="Script" path="res://src/ui/handover_screen.gd" id="10"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -88,6 +91,36 @@ offset_top = 68.0
 offset_right = 700.0
 offset_bottom = 91.0
 theme_override_colors/font_color = Color(1, 0.6, 0.5, 1)
+
+[node name="UnitPanel" type="PanelContainer" parent="Hud"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("8")
+
+[node name="Start" type="ColorRect" parent="Hud"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("9")
+
+[node name="Handover" type="ColorRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10")
 
 [node name="Outcome" type="ColorRect" parent="Hud"]
 visible = false

@@ -1,0 +1,106 @@
+extends GutTest
+
+const MAIN_SCENE: PackedScene = preload("res://src/ui/main.tscn")
+
+var _main: Node
+var _bar: TurnBar
+var _panel: UnitPanel
+var _handover: HandoverScreen
+var _camera: MapCamera
+var _selection: SelectionController
+
+
+func before_each() -> void:
+	_main = add_child_autofree(MAIN_SCENE.instantiate())
+	_bar = _main.get_node("Hud/TurnBar")
+	_panel = _main.get_node("Hud/UnitPanel")
+	_handover = _main.get_node("Hud/Handover")
+	_camera = _main.get_node("MapCamera")
+
+
+func test_the_game_waits_on_the_start_screen() -> void:
+	var start: StartScreen = _main.get_node("Hud/Start")
+	assert_true(start.visible)
+	assert_null(_main.get("_session"))
+
+
+func test_starting_with_names() -> void:
+	var start: StartScreen = _main.get_node("Hud/Start")
+	var edits: Array[Node] = start.find_children("*", "LineEdit", true, false)
+	(edits[0] as LineEdit).text = "  Ada  "
+	var button: Button = start.find_children("*", "Button", true, false)[0]
+	button.pressed.emit()
+	assert_false(start.visible)
+	assert_true(_handover.visible)
+	assert_eq((_bar.get_child(0) as Label).text, "Turn 1: Ada")
+	assert_eq(_main.get("_view").players.values()[1].name, "Player 2")
+
+
+func test_the_screen_is_covered_between_players() -> void:
+	_start()
+	_handover.dismiss()
+	_end_turn()
+	assert_true(_handover.visible)
+	assert_eq(_handover.color.a, 1.0)
+
+
+func test_keys_do_nothing_behind_the_hand_over_screen() -> void:
+	_start()
+	var title: Label = _bar.get_child(0)
+	_press(KEY_SPACE)
+	assert_eq(_selection.selected_id, 0)
+	_press(KEY_ENTER)
+	assert_false(_handover.visible, "Enter starts the turn")
+	assert_eq(title.text, "Turn 1: Player 1", "and does not also end it")
+
+
+func test_each_player_gets_their_own_camera_back() -> void:
+	_start()
+	_handover.dismiss()
+	_camera.position = Vector2(111.0, 99.0)
+	_camera.zoom = Vector2(2.0, 2.0)
+	_end_turn()
+	_handover.dismiss()
+	assert_ne(_camera.zoom, Vector2(2.0, 2.0))
+	_camera.position = Vector2(300.0, 200.0)
+	_end_turn()
+	_handover.dismiss()
+	assert_eq([_camera.position, _camera.zoom], [Vector2(111.0, 99.0), Vector2(2.0, 2.0)])
+
+
+func test_the_unit_panel_follows_the_selection() -> void:
+	_start()
+	assert_false(_panel.visible)
+	var view: GameState = _main.get("_view")
+	var unit: Unit = Orders.waiting_unit(view, _main.get("_viewer_id"))
+	_selection.select_entity(unit.id)
+	assert_true(_panel.visible)
+	_panel.order_pressed.emit(Unit.Order.SKIP)
+	var shown: Array[Node] = _panel.find_children("*", "Label", true, false)
+	assert_string_contains((shown[1] as Label).text, "Skipping this turn")
+	_end_turn()
+	assert_false(_panel.visible, "the next player has nothing selected")
+
+
+func test_a_blank_status_for_a_unit_without_orders() -> void:
+	var rules: Ruleset = Ruleset.load_default()
+	var unit: Unit = Unit.create(rules.units["archer"], 1, Vector2i.ZERO)
+	assert_eq(UnitPanel.describe(unit, rules.units["archer"]),
+			"Moves 2/2   Health 100/100   Strength 10   Ranged 16, range 2")
+
+
+func _start() -> void:
+	_main.start_game()
+	_selection = _main.get("_selection")
+	_main.get("_rules").require_orders = false
+
+
+func _end_turn() -> void:
+	_bar.end_turn_pressed.emit()
+
+
+func _press(code: Key) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	get_viewport().push_input(event)

@@ -151,8 +151,10 @@ func test_orders_survive_plain_data() -> void:
 
 func test_the_main_screen_leads_to_waiting_units_and_wakes_on_a_click() -> void:
 	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	main.start_game()
 	var view: MapView = main.get_node("MapView")
 	var bar: TurnBar = main.get_node("Hud/TurnBar")
+	var panel: UnitPanel = main.get_node("Hud/UnitPanel")
 	var selection: SelectionController = main.get("_selection")
 	var state: GameState = main.get("_session").get("_simulation").state
 	var viewer: int = main.get("_viewer_id")
@@ -162,7 +164,7 @@ func test_the_main_screen_leads_to_waiting_units_and_wakes_on_a_click() -> void:
 		var next: Unit = Orders.waiting_unit(state, viewer)
 		bar.end_turn_pressed.emit()
 		assert_eq(selection.selected_id, next.id)
-		bar.order_pressed.emit(Unit.Order.SKIP)
+		panel.order_pressed.emit(Unit.Order.SKIP)
 	bar.end_turn_pressed.emit()
 	assert_ne(main.get("_viewer_id"), viewer)
 
@@ -170,7 +172,7 @@ func test_the_main_screen_leads_to_waiting_units_and_wakes_on_a_click() -> void:
 	var warrior: Unit = Orders.waiting_unit(state, other)
 	selection.select_entity(warrior.id)
 	var order: Unit.Order = Unit.Order.ALERT
-	bar.order_pressed.emit(order)
+	panel.order_pressed.emit(order)
 	assert_eq(warrior.order, order)
 	view.hex_clicked.emit(null)
 	view.hex_clicked.emit(warrior.position)

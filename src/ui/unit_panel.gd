@@ -1,0 +1,99 @@
+class_name UnitPanel
+extends PanelContainer
+## The selected unit and the things it can be told to do.
+
+signal order_pressed(order: Unit.Order)
+signal found_city_pressed
+
+var _name: Label = Label.new()
+var _stats: Label = Label.new()
+var _found: Button = Button.new()
+var _skip: Button = Button.new()
+var _rest: Button = Button.new()
+var _alert: Button = Button.new()
+## What the rest button orders, which depends on the unit.
+var _rest_order: Unit.Order = Unit.Order.FORTIFY
+
+
+func _ready() -> void:
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	for side: String in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	var column: VBoxContainer = VBoxContainer.new()
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	for label: Label in [_name, _stats]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(label)
+	_found.text = "Found city (B)"
+	_found.pressed.connect(found_city_pressed.emit)
+	_skip.text = "Skip (Space)"
+	_skip.pressed.connect(order_pressed.emit.bind(Unit.Order.SKIP))
+	_rest.pressed.connect(func() -> void: order_pressed.emit(_rest_order))
+	_alert.text = "Alert (R)"
+	_alert.pressed.connect(order_pressed.emit.bind(Unit.Order.ALERT))
+	for button: Button in [_found, _skip, _rest, _alert]:
+		# Without focus, the arrow keys keep panning the map.
+		button.focus_mode = Control.FOCUS_NONE
+		buttons.add_child(button)
+	column.add_child(buttons)
+	margin.add_child(column)
+	add_child(margin)
+	hide()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.keycode:
+		KEY_B:
+			found_city_pressed.emit()
+		KEY_SPACE:
+			order_pressed.emit(Unit.Order.SKIP)
+		KEY_F:
+			order_pressed.emit(_rest_order)
+		KEY_R:
+			order_pressed.emit(Unit.Order.ALERT)
+
+
+## Hides the panel for null. `founding_problem` is null for a unit that cannot
+## found cities, and otherwise why it cannot do so here, or an empty string.
+func show_unit(unit: Unit, rules: Ruleset, founding_problem: Variant) -> void:
+	visible = unit != null
+	if unit == null:
+		return
+	var unit_type: UnitType = rules.units[unit.type_id]
+	var military: bool = unit_type.unit_class == UnitType.UnitClass.MILITARY
+	_name.text = unit_type.name
+	_stats.text = describe(unit, unit_type)
+	_rest_order = Unit.Order.FORTIFY if military else Unit.Order.SLEEP
+	_rest.text = "Fortify (F)" if military else "Sleep (F)"
+	_skip.disabled = unit.moves_left <= 0
+	_found.visible = founding_problem != null
+	if founding_problem != null:
+		var reason: String = founding_problem
+		_found.disabled = not reason.is_empty()
+		_found.tooltip_text = reason
+
+
+static func describe(unit: Unit, unit_type: UnitType) -> String:
+	var parts: PackedStringArray = [
+		"Moves %d/%d" % [unit.moves_left, unit_type.movement],
+		"Health %d/%d" % [unit.health, unit_type.health],
+	]
+	if unit_type.strength > 0:
+		parts.append("Strength %d" % unit_type.strength)
+	if unit_type.ranged_strength > 0:
+		parts.append("Ranged %d, range %d" % [unit_type.ranged_strength, unit_type.attack_range])
+	var status: String = {
+		Unit.Order.SKIP: "Skipping this turn",
+		Unit.Order.SLEEP: "Sleeping",
+		Unit.Order.FORTIFY: "Fortified",
+		Unit.Order.ALERT: "On alert",
+	}.get(unit.order, "Fortified" if unit.fortified else "")
+	if not status.is_empty():
+		parts.append(status)
+	return "   ".join(parts)
