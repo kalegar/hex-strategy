@@ -136,6 +136,7 @@ func test_outcomes_survive_plain_data_and_views() -> void:
 
 func test_the_main_screen_announces_the_winner() -> void:
 	var main: Node = add_child_autofree(MAIN_SCENE.instantiate())
+	main.start_game()
 	var session: LocalSession = main.get("_session")
 	var state: GameState = session.get("_simulation").state
 	var ids: Array[int] = state.living_player_ids()

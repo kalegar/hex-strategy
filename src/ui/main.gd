@@ -9,6 +9,8 @@ var _view: GameState
 ## The local player at the screen.
 var _viewer_id: int
 var _selection: SelectionController
+## Where each player left the camera, as [position, zoom].
+var _camera_views: Dictionary[int, Array] = {}
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
@@ -18,11 +20,18 @@ var _selection: SelectionController
 @onready var _error: Label = $Hud/Error
 @onready var _outcome: OutcomeScreen = $Hud/Outcome
 @onready var _forecast: Label = $Hud/Forecast
+@onready var _unit_panel: UnitPanel = $Hud/UnitPanel
+@onready var _start: StartScreen = $Hud/Start
+@onready var _handover: HandoverScreen = $Hud/Handover
 
 
 func _ready() -> void:
 	_rules = Ruleset.load_default()
-	var names: Array[String] = ["Player 1", "Player 2"]
+	_start.start_pressed.connect(start_game)
+
+
+## Sets up a new hotseat game and hands the screen to the first player.
+func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
 	var game: GameSetup.Result = GameSetup.new_local_game(MAP_PATH, names, randi(), _rules)
 	if game.session == null:
 		_error.text = "Could not start the game: " + game.error
@@ -38,8 +47,9 @@ func _ready() -> void:
 	_map_view.selection_changed.connect(_update_tile_panel.unbind(1))
 	_turn_bar.end_turn_pressed.connect(_end_turn)
 	_turn_bar.declare_war_pressed.connect(_declare_war)
-	_turn_bar.found_city_pressed.connect(_selection.found_city)
-	_turn_bar.order_pressed.connect(_selection.give_order)
+	_unit_panel.found_city_pressed.connect(_selection.found_city)
+	_unit_panel.order_pressed.connect(_selection.give_order)
+	_handover.continued.connect(_frame_for_viewer)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
 	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
@@ -47,7 +57,9 @@ func _ready() -> void:
 	_city_screen.queue_changed.connect(_selection.set_queue)
 	_map_view.show_map(_view.map)
 	_show_view()
-	_camera.frame(_map_view.bounds())
+	_start.hide()
+	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
+	_frame_for_viewer()
 
 
 ## Ends the turn, or goes to what is still waiting for orders.
@@ -90,6 +102,7 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	var new_turn: bool = events.any(
 		func(event: GameEvent) -> bool: return event.type == "turn_started"
 	)
+	var previous: int = _viewer_id
 	if new_turn or not _view.turns.can_act(_viewer_id):
 		for id: int in _session.local_player_ids():
 			if not _view.players[id].eliminated and _view.turns.can_act(id):
@@ -97,7 +110,27 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 				_view = _session.get_view(id)
 				break
 	_show_view()
+	if _viewer_id != previous:
+		_hand_over(previous)
 	_announce(events)
+
+
+## Hides everything until the next player says they are ready.
+func _hand_over(previous: int) -> void:
+	_camera_views[previous] = [_camera.position, _camera.zoom]
+	_map_view.select(null)
+	_error.text = ""
+	_forecast.text = ""
+	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
+
+
+## Returns the camera to where this player left it, or shows the whole map.
+func _frame_for_viewer() -> void:
+	if _camera_views.has(_viewer_id):
+		_camera.position = _camera_views[_viewer_id][0]
+		_camera.zoom = _camera_views[_viewer_id][1]
+	else:
+		_camera.frame(_map_view.bounds())
 
 
 func _announce(events: Array[GameEvent]) -> void:
@@ -140,8 +173,7 @@ func _show_view() -> void:
 
 func _update_selection() -> void:
 	_city_screen.show_city(_view, _selection.selected_city(), _rules)
-	_turn_bar.show_founding(_selection.founding_problem())
-	_turn_bar.show_orders(_selection.selected_unit(), _rules)
+	_unit_panel.show_unit(_selection.selected_unit(), _rules, _selection.founding_problem())
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.
