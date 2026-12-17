@@ -3,6 +3,8 @@ extends SimEntity
 ## A city. The owner sees all of it; other players only what public_copy keeps.
 
 var name: String
+## The player whose original capital this is, or 0. Kept when the city changes hands.
+var capital_of: int = 0
 var position: Vector2i
 var population: int = 1
 var health: int = Combat.CITY_HEALTH
@@ -31,6 +33,7 @@ func public_copy() -> City:
 	copy.id = id
 	copy.owner_id = owner_id
 	copy.name = name
+	copy.capital_of = capital_of
 	copy.position = position
 	copy.population = population
 	copy.health = health
@@ -39,6 +42,7 @@ func public_copy() -> City:
 
 func write_data(data: Dictionary) -> void:
 	data["name"] = name
+	data["capital_of"] = capital_of
 	data["position"] = PlainData.hex_to_data(position)
 	data["population"] = population
 	data["health"] = health
@@ -53,6 +57,7 @@ func write_data(data: Dictionary) -> void:
 
 func read_data(data: Dictionary) -> bool:
 	var city_name: Variant = PlainData.read_string(data, "name")
+	var capital: Variant = PlainData.read_int(data, "capital_of")
 	var hex: Variant = PlainData.read_hex(data, "position")
 	var size: Variant = PlainData.read_int(data, "population")
 	var food: Variant = PlainData.read_int(data, "food_stored")
@@ -60,9 +65,10 @@ func read_data(data: Dictionary) -> bool:
 	var saved: Variant = PlainData.read_int(data, "production_stored")
 	var hit_points: Variant = PlainData.read_int(data, "health")
 	if city_name == null or hex == null or size == null or food == null or progress == null \
-			or saved == null or hit_points == null:
+			or saved == null or hit_points == null or capital == null:
 		return false
 	name = city_name
+	capital_of = capital
 	position = hex
 	population = size
 	food_stored = food

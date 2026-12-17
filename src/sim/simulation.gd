@@ -23,6 +23,10 @@ func _init(game_state: GameState, command_types: TypeRegistry, game_rules: Rules
 func submit(command: Command) -> CommandResult:
 	if not state.players.has(command.player_id):
 		return CommandResult.new("Unknown player")
+	if state.winner != 0:
+		return CommandResult.new("The game is over")
+	if state.players[command.player_id].eliminated:
+		return CommandResult.new("You have been eliminated")
 	if state.turns.has_finished(command.player_id):
 		return CommandResult.new("You have ended your turn")
 	var ahead: int = state.turns.waiting_for(command.player_id)

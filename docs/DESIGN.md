@@ -103,7 +103,9 @@ A move order is judged only on what the player knows. If something unseen is in 
 | Religion | To be designed | Later |
 | Economy | Amass wealth and complete a very expensive great project | Later |
 
-A player with no cities and no settlers is eliminated.
+A player's original capital is the first city they found. Domination is won by holding every original capital, once every other remaining player has founded one, or by being the last player left.
+
+A player with no cities and no settlers is eliminated, and their remaining units are removed.
 
 ## 6. Civilizations
 

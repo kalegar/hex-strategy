@@ -72,12 +72,22 @@ func _draw() -> void:
 		var width: float = box_of_label.size.x
 		draw_rect(box_of_label, Color(0.0, 0.0, 0.0, 0.65))
 		draw_string(ThemeDB.fallback_font, at, label, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE)
+		if city.capital_of != 0:
+			_draw_diamond(Vector2(box_of_label.position.x - 9.0, box_of_label.get_center().y))
 	var selected: City = _state.get_entity(_selected_id) as City
 	if selected != null:
 		for hex: Vector2i in selected.worked:
 			var locked: bool = selected.locked.has(hex)
 			draw_circle(_layout.hex_to_pixel(hex) + Vector2(0.0, _layout.size * 0.55), 7.0,
 					MapView.SELECTION_COLOR if locked else Color.WHITE)
+
+
+## Marks an original capital.
+func _draw_diamond(center: Vector2) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0.0, -8.0), center + Vector2(7.0, 0.0),
+		center + Vector2(0.0, 8.0), center + Vector2(-7.0, 0.0),
+	]), MapView.SELECTION_COLOR)
 
 
 ## Draws the edges of a tile that face land its owner does not hold.

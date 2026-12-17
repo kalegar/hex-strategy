@@ -16,6 +16,7 @@ var _selection: SelectionController
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
 @onready var _city_screen: CityScreen = $Hud/CityScreen
 @onready var _error: Label = $Hud/Error
+@onready var _outcome: OutcomeScreen = $Hud/Outcome
 @onready var _forecast: Label = $Hud/Forecast
 
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_turn_bar.found_city_pressed.connect(_selection.found_city)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
+	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
 	_city_screen.closed.connect(_selection.close_city)
 	_city_screen.queue_changed.connect(_selection.set_queue)
 	_map_view.show_map(_view.map)
@@ -74,11 +76,21 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	)
 	if new_turn or not _view.turns.can_act(_viewer_id):
 		for id: int in _session.local_player_ids():
-			if _view.turns.can_act(id):
+			if not _view.players[id].eliminated and _view.turns.can_act(id):
 				_viewer_id = id
 				_view = _session.get_view(id)
 				break
 	_show_view()
+	_announce(events)
+
+
+func _announce(events: Array[GameEvent]) -> void:
+	if _view.winner != 0:
+		_outcome.show_victory(_view)
+		return
+	for event: GameEvent in events:
+		if event.type == "player_eliminated":
+			_outcome.show_defeat(_view.players[event.data["player_id"]].name)
 
 
 static func describe_combat(data: Dictionary) -> String:

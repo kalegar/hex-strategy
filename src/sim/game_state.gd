@@ -4,6 +4,8 @@ extends RefCounted
 ## from initial setup.
 
 var turn: int = 1
+## The winning player, or 0 while the game goes on.
+var winner: int = 0
 var turns: TurnState = TurnState.new()
 var diplomacy: Diplomacy = Diplomacy.new()
 ## Per player, every hex they have ever seen.
@@ -41,8 +43,10 @@ func add_entity(entity: SimEntity) -> SimEntity:
 
 ## The players still in the game, in ID order.
 func living_player_ids() -> Array[int]:
-	# Elimination arrives with #13; until then every player is living.
-	var ids: Array[int] = players.keys()
+	var ids: Array[int] = []
+	for id: int in players:
+		if not players[id].eliminated:
+			ids.append(id)
 	ids.sort()
 	return ids
 
@@ -122,6 +126,7 @@ func to_dict() -> Dictionary:
 		entity_list.append(entities[id].to_dict())
 	return {
 		"turn": turn,
+		"winner": winner,
 		"turns": turns.to_dict(),
 		"wars": diplomacy.to_data(),
 		"explored": _explored_data(),
@@ -142,13 +147,15 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 		return null
 	var dictionary: Dictionary = input
 	var turn_number: Variant = PlainData.read_int(dictionary, "turn")
+	var winner_id: Variant = PlainData.read_int(dictionary, "winner")
 	var next_id: Variant = PlainData.read_int(dictionary, "next_id")
 	var seed_text: Variant = PlainData.read_string(dictionary, "rng_seed")
 	var state_text: Variant = PlainData.read_string(dictionary, "rng_state")
 	var player_list: Variant = PlainData.read_array(dictionary, "players")
 	var entity_list: Variant = PlainData.read_array(dictionary, "entities")
 	var decoded_map: GameMap = GameMap.from_dict(dictionary.get("map"))
-	if turn_number == null or next_id == null or seed_text == null or state_text == null \
+	if winner_id == null or turn_number == null or next_id == null or seed_text == null \
+			or state_text == null \
 			or player_list == null or entity_list == null or decoded_map == null:
 		return null
 	var seed_string: String = seed_text
@@ -158,6 +165,7 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 
 	var state: GameState = GameState.new()
 	state.turn = turn_number
+	state.winner = winner_id
 	state.map = decoded_map
 	state._next_id = next_id
 	# Setting the seed resets the generator's state, so the seed goes first.
