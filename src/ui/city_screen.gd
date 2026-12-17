@@ -1,0 +1,185 @@
+class_name CityScreen
+extends PanelContainer
+## Everything about the selected city, over one side of the map so that worked
+## tiles can still be chosen. Reads only the view it is given.
+
+signal closed
+## The player wants this production queue instead.
+signal queue_changed(city_id: int, queue: Array[String])
+
+var _title: Label = Label.new()
+var _body: VBoxContainer = VBoxContainer.new()
+
+
+func _ready() -> void:
+	var margin: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	var column: VBoxContainer = VBoxContainer.new()
+	var header: HBoxContainer = HBoxContainer.new()
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.add_theme_font_size_override("font_size", 20)
+	header.add_child(_title)
+	header.add_child(_button("Close (Esc)", closed.emit))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
+	column.add_child(header)
+	column.add_child(scroll)
+	margin.add_child(column)
+	add_child(margin)
+
+
+## Hides the screen if there is no city.
+func show_city(state: GameState, city: City, rules: Ruleset) -> void:
+	visible = city != null
+	if city == null:
+		return
+	_title.text = city.name
+	for child: Node in _body.get_children():
+		child.queue_free()
+	_add_heading("City")
+	_add_text(describe_stats(state, city, rules))
+	_add_heading("Production queue")
+	_add_queue(state, city, rules)
+	_add_heading("Build")
+	_add_choices(state, city, rules)
+	_add_heading("Buildings")
+	if city.buildings.is_empty():
+		_add_text("None yet")
+	for id: String in city.buildings:
+		_add_text("%s: %s" % [rules.item_name(id), describe_effects(rules.buildings[id])])
+
+
+static func describe_stats(state: GameState, city: City, rules: Ruleset) -> String:
+	var yields: Yields = CityRules.yields(state, rules, city)
+	var surplus: int = CityRules.food_surplus(state, rules, city)
+	var growth: String = "Not growing"
+	if surplus > 0:
+		var needed: int = CityRules.growth_cost(city.population) - city.food_stored
+		growth = "Grows in " + _turns(_turns_for(needed, surplus))
+	elif city.food_stored + surplus < 0 and city.population > 1:
+		growth = "Starving"
+	return "\n".join(PackedStringArray([
+		"Population %d" % city.population,
+		"Food %d/%d (%+d a turn)" % [
+			city.food_stored, CityRules.growth_cost(city.population), surplus
+		],
+		growth,
+		"Production %d a turn" % yields.production,
+		"Gold %d a turn" % yields.gold,
+		"Borders %d/%d (+%d a turn)" % [
+			city.border_progress, CityRules.border_cost(state, city),
+			CityRules.border_rate(rules, city)
+		],
+	]))
+
+
+static func describe_effects(building: BuildingType) -> String:
+	var effects: PackedStringArray = []
+	var amounts: Dictionary[String, int] = {
+		"food": building.food, "production": building.production,
+		"gold": building.gold, "border growth": building.border_growth,
+	}
+	for label: String in amounts:
+		if amounts[label] != 0:
+			effects.append("%+d %s" % [amounts[label], label])
+	return ", ".join(effects)
+
+
+func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
+	if city.queue.is_empty():
+		_add_text("Nothing. Production is wasted until you choose.")
+		return
+	var production: int = CityRules.yields(state, rules, city).production
+	for i: int in city.queue.size():
+		var item: String = city.queue[i]
+		var text: String = "%d. %s" % [i + 1, rules.item_name(item)]
+		if i == 0:
+			text += " %d/%d, %s" % [
+				city.production_stored, rules.item_cost(item),
+				_turns(_turns_for(rules.item_cost(item) - city.production_stored, production))
+			]
+		var row: HBoxContainer = HBoxContainer.new()
+		var label: Label = Label.new()
+		label.text = text
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var up: Button = _button("Up", _move.bind(city, i, i - 1))
+		up.disabled = i == 0
+		row.add_child(up)
+		var down: Button = _button("Down", _move.bind(city, i, i + 1))
+		down.disabled = i == city.queue.size() - 1
+		row.add_child(down)
+		row.add_child(_button("Remove", _remove.bind(city, i)))
+		_body.add_child(row)
+
+
+func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
+	var production: int = CityRules.yields(state, rules, city).production
+	var items: Array = rules.units.keys() + rules.buildings.keys()
+	for item: String in items:
+		if rules.buildings.has(item) and (city.buildings.has(item) or city.queue.has(item)):
+			continue
+		var text: String = "%s (%d, %s)" % [
+			rules.item_name(item), rules.item_cost(item),
+			_turns(_turns_for(rules.item_cost(item), production))
+		]
+		if rules.buildings.has(item):
+			text += "  " + describe_effects(rules.buildings[item])
+		var button: Button = _button(text, _append.bind(city, item))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = city.queue.size() >= CityRules.MAX_QUEUE
+		_body.add_child(button)
+
+
+func _append(city: City, item: String) -> void:
+	var queue: Array[String] = city.queue.duplicate()
+	queue.append(item)
+	queue_changed.emit(city.id, queue)
+
+
+func _remove(city: City, index: int) -> void:
+	var queue: Array[String] = city.queue.duplicate()
+	queue.remove_at(index)
+	queue_changed.emit(city.id, queue)
+
+
+func _move(city: City, from: int, to: int) -> void:
+	var queue: Array[String] = city.queue.duplicate()
+	var item: String = queue.pop_at(from)
+	queue.insert(to, item)
+	queue_changed.emit(city.id, queue)
+
+
+func _add_heading(text: String) -> void:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", MapView.SELECTION_COLOR)
+	_body.add_child(label)
+
+
+func _add_text(text: String) -> void:
+	var label: Label = Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(label)
+
+
+func _button(text: String, pressed: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	# Without focus, the arrow keys keep panning the map.
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(pressed)
+	return button
+
+
+static func _turns_for(needed: int, per_turn: int) -> int:
+	return maxi(1, ceili(float(needed) / maxi(1, per_turn)))
+
+
+static func _turns(count: int) -> String:
+	return "1 turn" if count == 1 else "%d turns" % count

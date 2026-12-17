@@ -229,6 +229,8 @@ func test_controller_founds_a_city_and_locks_tiles() -> void:
 	assert_null(controller.founding_problem())
 
 	controller.click(city.position)
+	assert_null(controller.selected_city(), "a tile click does not open the city")
+	controller.open_city(city.id)
 	assert_eq(controller.selected_city().id, city.id)
 	var tile: Vector2i = city.position + Vector2i(1, 0)
 	controller.click(tile)

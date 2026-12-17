@@ -8,6 +8,7 @@ signal declare_war_pressed(target_id: int)
 signal found_city_pressed
 
 var _title: Label = Label.new()
+var _gold: Label = Label.new()
 var _wars: VBoxContainer = VBoxContainer.new()
 var _end_turn: Button = Button.new()
 var _found: Button = Button.new()
@@ -15,6 +16,7 @@ var _found: Button = Button.new()
 
 func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_end_turn.text = "End turn (Enter)"
 	# Without focus, the arrow keys keep panning the map.
 	_end_turn.focus_mode = Control.FOCUS_NONE
@@ -24,6 +26,7 @@ func _ready() -> void:
 	_found.visible = false
 	_found.pressed.connect(found_city_pressed.emit)
 	add_child(_title)
+	add_child(_gold)
 	add_child(_found)
 	add_child(_wars)
 	add_child(_end_turn)
@@ -49,6 +52,7 @@ func show_founding(problem: Variant) -> void:
 
 func show_state(state: GameState, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
+	_gold.text = "Gold %d" % state.players[viewer_id].gold
 	for child: Node in _wars.get_children():
 		child.queue_free()
 	for other: int in state.living_player_ids():

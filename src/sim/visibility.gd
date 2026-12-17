@@ -68,7 +68,12 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	view.turn = state.turn
 	view.turns = state.turns
 	view.diplomacy = state.diplomacy
-	view.players = state.players
+	# Other players' treasuries stay private.
+	for id: int in state.players:
+		var player: PlayerState = PlayerState.new(id, state.players[id].name)
+		if id == player_id:
+			player.gold = state.players[id].gold
+		view.players[id] = player
 	view.map.width = state.map.width
 	view.map.height = state.map.height
 	# Start positions are left out, because they show where opponents began.

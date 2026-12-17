@@ -8,7 +8,9 @@ const MAX_RADIUS: int = 3
 const FOOD_PER_CITIZEN: int = 2
 ## The center tile yields at least this much.
 const CENTER_FOOD: int = 2
-const CENTER_PRODUCTION: int = 1
+const CENTER_PRODUCTION: int = 3
+const CENTER_GOLD: int = 1
+const MAX_QUEUE: int = 8
 
 
 ## Stored food needed to add a citizen.
@@ -22,21 +24,30 @@ static func border_cost(state: GameState, city: City) -> int:
 
 
 ## Border progress a city makes each turn.
-static func border_rate(city: City) -> int:
-	return 1 + city.population
+static func border_rate(rules: Ruleset, city: City) -> int:
+	var rate: int = 1 + city.population
+	for id: String in city.buildings:
+		rate += rules.buildings[id].border_growth
+	return rate
 
 
-## What the city gets each turn from its center and worked tiles.
+## What the city gets each turn from its center, worked tiles and buildings.
 static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
 	var center: Yields = rules.terrain.yields(state.map.get_tile(city.position))
 	var total: Yields = Yields.new(
-		maxi(center.food, CENTER_FOOD), maxi(center.production, CENTER_PRODUCTION), center.gold
+		maxi(center.food, CENTER_FOOD), maxi(center.production, CENTER_PRODUCTION),
+		maxi(center.gold, CENTER_GOLD)
 	)
 	for hex: Vector2i in city.worked:
 		var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
 		total.food += tile.food
 		total.production += tile.production
 		total.gold += tile.gold
+	for id: String in city.buildings:
+		var building: BuildingType = rules.buildings[id]
+		total.food += building.food
+		total.production += building.production
+		total.gold += building.gold
 	return total
 
 
@@ -89,9 +100,12 @@ static func assign_workers(state: GameState, rules: Ruleset, city: City) -> void
 	city.worked.assign(city.locked + candidates.slice(0, city.population - city.locked.size()))
 
 
-## Runs one turn of growth and border expansion.
-static func process_turn(state: GameState, rules: Ruleset, city: City) -> void:
-	city.food_stored += food_surplus(state, rules, city)
+## Runs one turn of income, production, growth and border expansion.
+static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[GameEvent]:
+	var income: Yields = yields(state, rules, city)
+	state.players[city.owner_id].gold += income.gold
+	var events: Array[GameEvent] = _produce(state, rules, city, income.production)
+	city.food_stored += income.food - FOOD_PER_CITIZEN * city.population
 	if city.food_stored >= growth_cost(city.population):
 		city.food_stored -= growth_cost(city.population)
 		city.population += 1
@@ -99,7 +113,7 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> void:
 		# Starving.
 		city.food_stored = 0
 		city.population = maxi(1, city.population - 1)
-	city.border_progress += border_rate(city)
+	city.border_progress += border_rate(rules, city)
 	var cost: int = border_cost(state, city)
 	if city.border_progress >= cost:
 		var next: Variant = next_claim(state, rules, city)
@@ -108,6 +122,41 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> void:
 			state.claim(hex, city.owner_id, city.id)
 			city.border_progress -= cost
 	assign_workers(state, rules, city)
+	return events
+
+
+## Saves production toward the first item in the queue and finishes it once there
+## is enough; the excess carries over. Nothing is saved while the queue is empty.
+## A unit with no room waits, paid for, until a tile is free.
+static func _produce(
+	state: GameState, rules: Ruleset, city: City, production: int
+) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	if city.queue.is_empty():
+		return events
+	var item: String = city.queue[0]
+	var cost: int = rules.item_cost(item)
+	city.production_stored += production
+	if city.production_stored < cost:
+		return events
+	if rules.units.has(item):
+		var unit_type: UnitType = rules.units[item]
+		var hex: Variant = Placement.free_hex(
+			state, rules, unit_type, city.owner_id, city.position
+		)
+		if hex == null:
+			city.production_stored = cost
+			return events
+		var coordinates: Vector2i = hex
+		state.add_entity(Unit.create(unit_type, city.owner_id, coordinates))
+	else:
+		city.buildings.append(item)
+	city.queue.pop_front()
+	city.production_stored -= cost
+	events.append(GameEvent.new(
+		"production_finished", {"city_id": city.id, "item": item}, city.owner_id
+	))
+	return events
 
 
 ## The unowned tile the city would claim next: the nearest, then the richest.

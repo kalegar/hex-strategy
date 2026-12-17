@@ -1,0 +1,25 @@
+class_name Placement
+## Finds room for a new unit.
+
+
+## The center, or the first tile next to it, where a new unit of this type can
+## stand. Null if there is none.
+static func free_hex(
+	state: GameState, rules: Ruleset, unit_type: UnitType, owner: int, center: Vector2i
+) -> Variant:
+	var candidates: Array[Vector2i] = [center]
+	candidates.append_array(Hex.neighbors(center))
+	for hex: Vector2i in candidates:
+		var tile: Tile = state.map.get_tile(hex)
+		if tile == null or not rules.terrain.is_passable(tile):
+			continue
+		var city: City = state.city_at(hex)
+		if city != null and city.owner_id != owner:
+			continue
+		var free: bool = state.units_at(hex).all(func(other: Unit) -> bool:
+			return other.owner_id == owner \
+					and rules.units[other.type_id].unit_class != unit_type.unit_class
+		)
+		if free:
+			return hex
+	return null

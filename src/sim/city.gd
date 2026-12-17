@@ -12,6 +12,12 @@ var border_progress: int = 0
 var locked: Array[Vector2i] = []
 ## Tiles being worked, not counting the center, which is always worked.
 var worked: Array[Vector2i] = []
+## IDs of the buildings here.
+var buildings: Array[String] = []
+## IDs of the units and buildings to build, the current one first.
+var queue: Array[String] = []
+## Production saved toward the current item.
+var production_stored: int = 0
 
 
 func type_name() -> String:
@@ -37,6 +43,9 @@ func write_data(data: Dictionary) -> void:
 	data["border_progress"] = border_progress
 	data["locked"] = locked.map(PlainData.hex_to_data)
 	data["worked"] = worked.map(PlainData.hex_to_data)
+	data["buildings"] = buildings.duplicate()
+	data["queue"] = queue.duplicate()
+	data["production_stored"] = production_stored
 
 
 func read_data(data: Dictionary) -> bool:
@@ -45,13 +54,18 @@ func read_data(data: Dictionary) -> bool:
 	var size: Variant = PlainData.read_int(data, "population")
 	var food: Variant = PlainData.read_int(data, "food_stored")
 	var progress: Variant = PlainData.read_int(data, "border_progress")
-	if city_name == null or hex == null or size == null or food == null or progress == null:
+	var saved: Variant = PlainData.read_int(data, "production_stored")
+	if city_name == null or hex == null or size == null or food == null or progress == null \
+			or saved == null:
 		return false
 	name = city_name
 	position = hex
 	population = size
 	food_stored = food
 	border_progress = progress
+	production_stored = saved
+	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
+		return false
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
 
 
@@ -66,4 +80,17 @@ static func _read_hexes(data: Dictionary, key: String, into: Array[Vector2i]) ->
 			return false
 		var coordinates: Vector2i = hex
 		into.append(coordinates)
+	return true
+
+
+static func _read_strings(data: Dictionary, key: String, into: Array[String]) -> bool:
+	var list: Variant = PlainData.read_array(data, key)
+	if list == null:
+		return false
+	var inputs: Array = list
+	for input: Variant in inputs:
+		if typeof(input) != TYPE_STRING:
+			return false
+		var text: String = input
+		into.append(text)
 	return true

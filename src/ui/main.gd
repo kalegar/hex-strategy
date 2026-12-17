@@ -14,7 +14,7 @@ var _selection: SelectionController
 @onready var _camera: MapCamera = $MapCamera
 @onready var _tile_panel: TilePanel = $Hud/TilePanel
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
-@onready var _city_panel: CityPanel = $Hud/CityPanel
+@onready var _city_screen: CityScreen = $Hud/CityScreen
 @onready var _error: Label = $Hud/Error
 
 
@@ -38,6 +38,8 @@ func _ready() -> void:
 	_turn_bar.declare_war_pressed.connect(_declare_war)
 	_turn_bar.found_city_pressed.connect(_selection.found_city)
 	_selection.selection_updated.connect(_update_selection)
+	_city_screen.closed.connect(_selection.close_city)
+	_city_screen.queue_changed.connect(_selection.set_queue)
 	_map_view.show_map(_view.map)
 	_show_view()
 	_camera.frame(_map_view.bounds())
@@ -86,7 +88,7 @@ func _show_view() -> void:
 
 
 func _update_selection() -> void:
-	_city_panel.show_city(_view, _selection.selected_city(), _rules)
+	_city_screen.show_city(_view, _selection.selected_city(), _rules)
 	_turn_bar.show_founding(_selection.founding_problem())
 
 

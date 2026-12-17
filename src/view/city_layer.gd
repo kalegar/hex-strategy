@@ -2,20 +2,49 @@ class_name CityLayer
 extends Node2D
 ## Draws borders, cities and the tiles the selected city is working.
 
+const FONT_SIZE: int = 16
+
 var _layout: HexLayout
 var _state: GameState
 var _selected_id: int = 0
+## Where each city's name is drawn, by city ID.
+var _labels: Dictionary[int, Rect2] = {}
 
 
 func show_cities(state: GameState, layout: HexLayout) -> void:
 	_state = state
 	_layout = layout
+	_labels.clear()
+	for city: City in state.cities():
+		_labels[city.id] = _label_rect(city)
 	queue_redraw()
 
 
 func select(city_id: int) -> void:
 	_selected_id = city_id
 	queue_redraw()
+
+
+## The ID of the city whose name is at this position, or 0.
+func city_label_at(point: Vector2) -> int:
+	for city_id: int in _labels:
+		if _labels[city_id].has_point(point):
+			return city_id
+	return 0
+
+
+func _label_text(city: City) -> String:
+	return "%s (%d)" % [city.name, city.population]
+
+
+## The box behind a city's name, above the units that may share the hex.
+func _label_rect(city: City) -> Rect2:
+	var width: float = ThemeDB.fallback_font.get_string_size(
+		_label_text(city), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
+	).x + 12.0
+	var baseline: Vector2 = _layout.hex_to_pixel(city.position) \
+			+ Vector2(0.0, -_layout.size * 0.6 - 4.0)
+	return Rect2(baseline + Vector2(-width / 2.0, -FONT_SIZE), Vector2(width, FONT_SIZE + 5.0))
 
 
 func _draw() -> void:
@@ -34,12 +63,12 @@ func _draw() -> void:
 		draw_rect(box, MapView.SELECTION_COLOR if city.id == _selected_id else Color.WHITE,
 				false, 3.0)
 		# Above the units that may share the hex.
-		var label: String = "%s (%d)" % [city.name, city.population]
-		var at: Vector2 = center + Vector2(-_layout.size * 2.0, -half - 4.0)
-		var width: float = _layout.size * 4.0
-		draw_string_outline(ThemeDB.fallback_font, at, label, HORIZONTAL_ALIGNMENT_CENTER,
-				width, 16, 5, Color.BLACK)
-		draw_string(ThemeDB.fallback_font, at, label, HORIZONTAL_ALIGNMENT_CENTER, width, 16)
+		var label: String = _label_text(city)
+		var box_of_label: Rect2 = _labels[city.id]
+		var at: Vector2 = Vector2(box_of_label.position.x, center.y - half - 4.0)
+		var width: float = box_of_label.size.x
+		draw_rect(box_of_label, Color(0.0, 0.0, 0.0, 0.65))
+		draw_string(ThemeDB.fallback_font, at, label, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE)
 	var selected: City = _state.get_entity(_selected_id) as City
 	if selected != null:
 		for hex: Vector2i in selected.worked:

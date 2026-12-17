@@ -9,6 +9,7 @@ static func commands() -> TypeRegistry:
 	types.register(DeclareWarCommand)
 	types.register(FoundCityCommand)
 	types.register(ToggleWorkedTileCommand)
+	types.register(SetProductionCommand)
 	return types
 
 
