@@ -36,11 +36,45 @@ func after_all() -> void:
 		DirAccess.remove_absolute(SETTINGS_PATH)
 
 
-func test_queuing_does_not_move_the_unit() -> void:
+func test_queuing_takes_this_turns_movement_at_once() -> void:
 	var unit: Unit = _add("warrior", _a, _at(2, 1))
-	assert_eq(_queue(unit, _at(8, 1)), "")
-	assert_eq([unit.position, unit.moves_left, unit.goal], [_at(2, 1), 2.0, _at(8, 1)])
+	var result: CommandResult = _simulation.submit(
+		QueueMoveCommand.create(_a, unit.id, _at(8, 1))
+	)
+	assert_eq(result.error, "")
+	assert_eq([unit.position, unit.moves_left, unit.goal], [_at(4, 1), 0.0, _at(8, 1)])
+	assert_eq(_events(result, "unit_moved"), [unit.id])
 	assert_null(Orders.waiting_unit(_state, _a))
+
+
+func test_changing_the_destination_moves_the_unit_at_once() -> void:
+	var unit: Unit = _add("warrior", _a, _at(2, 1))
+	unit.goal = _at(8, 1)
+	_queue(unit, _at(2, 7))
+	assert_ne(unit.position, _at(2, 1))
+	assert_eq([unit.moves_left, unit.goal], [0.0, _at(2, 7)])
+	assert_eq(Hex.distance(unit.position, _at(2, 1)), 2)
+
+
+func test_a_first_move_that_is_blocked_leaves_the_unit_active() -> void:
+	var unit: Unit = _add("warrior", _a, _at(2, 1))
+	_add("warrior", _b, _at(4, 1))
+	var result: CommandResult = _simulation.submit(
+		QueueMoveCommand.create(_a, unit.id, _at(8, 1))
+	)
+	assert_eq([unit.position, unit.goal, unit.moves_left], [_at(3, 1), null, 1.0])
+	assert_eq(_events(result, "queue_blocked"), [unit.id])
+	assert_eq(Orders.waiting_unit(_state, _a), unit)
+
+
+func test_a_first_move_waits_for_a_queued_unit_ahead() -> void:
+	var front: Unit = _add("warrior", _a, _at(4, 1))
+	front.goal = _at(10, 1)
+	var rear: Unit = _add("warrior", _a, _at(2, 1))
+	_queue(rear, _at(9, 1))
+	assert_eq([rear.position, rear.goal], [_at(2, 1), _at(9, 1)], "not reported blocked")
+	_end(_a)
+	assert_eq([rear.position, front.position], [_at(4, 1), _at(6, 1)])
 
 
 func test_a_unit_without_movement_can_queue() -> void:
@@ -100,7 +134,7 @@ func test_arriving_with_movement_left_holds_the_turn() -> void:
 
 func test_a_blocked_unit_becomes_active_and_holds_the_turn() -> void:
 	var unit: Unit = _add("warrior", _a, _at(2, 1))
-	_queue(unit, _at(8, 1))
+	_queued_earlier(unit, _at(8, 1))
 	_add("warrior", _b, _at(4, 1))
 	var result: CommandResult = _simulation.submit(EndTurnCommand.create(_a))
 	assert_eq([unit.position, unit.goal, unit.moves_left], [_at(3, 1), null, 1.0])
@@ -124,8 +158,8 @@ func test_the_others_still_move_when_one_is_blocked() -> void:
 func test_a_unit_waits_for_the_one_ahead_to_move() -> void:
 	var rear: Unit = _add("warrior", _a, _at(2, 1))
 	var front: Unit = _add("warrior", _a, _at(4, 1))
-	_queue(rear, _at(9, 1))
-	_queue(front, _at(10, 1))
+	_queued_earlier(rear, _at(9, 1))
+	_queued_earlier(front, _at(10, 1))
 	assert_eq(_end(_a), "")
 	assert_eq([rear.position, front.position], [_at(4, 1), _at(6, 1)])
 	assert_eq([rear.goal, front.goal], [_at(9, 1), _at(10, 1)])
@@ -163,7 +197,7 @@ func test_seeing_an_enemy_does_not_stop_the_queue() -> void:
 	assert_eq([unit.position, unit.goal], [_at(4, 1), _at(8, 1)])
 
 
-func test_doing_something_else_clears_the_queue() -> void:
+func test_doing_something_else_clears_the_queued_earlier() -> void:
 	var actions: Array[Callable] = [
 		func(unit: Unit) -> Command:
 			return MoveUnitCommand.create(_a, unit.id, _at(3, 1)),
@@ -176,7 +210,7 @@ func test_doing_something_else_clears_the_queue() -> void:
 	]
 	for i: int in actions.size():
 		var unit: Unit = _add("warrior", _a, _at(2, 1))
-		_queue(unit, _at(8, 1))
+		_queued_earlier(unit, _at(8, 1))
 		var command: Command = actions[i].call(unit)
 		assert_eq(_simulation.submit(command).error, "", str(i))
 		assert_null(unit.goal, str(i))
@@ -185,28 +219,30 @@ func test_doing_something_else_clears_the_queue() -> void:
 
 func test_sleeping_founding_and_attacking_clear_the_queue() -> void:
 	var settler: Unit = _add("settler", _a, _at(2, 5))
-	_queue(settler, _at(12, 5))
+	_queued_earlier(settler, _at(12, 5))
 	_simulation.submit(SetOrderCommand.create(_a, settler.id, Unit.Order.SLEEP))
 	assert_null(settler.goal)
 	_queue(settler, _at(12, 5))
 	assert_eq(settler.order, Unit.Order.NONE, "queuing wakes it")
+	# The next turn, with its movement back.
+	settler.moves_left = 2
 	_simulation.submit(FoundCityCommand.create(_a, settler.id))
 	assert_null(_state.get_entity(settler.id))
 
 	_state.diplomacy.declare_war(_a, _b)
 	var warrior: Unit = _add("warrior", _a, _at(9, 1))
 	_add("warrior", _b, _at(10, 1))
-	_queue(warrior, _at(2, 1))
+	_queued_earlier(warrior, _at(2, 1))
 	_simulation.submit(AttackCommand.create(_a, warrior.id, _at(10, 1)))
 	assert_null(warrior.goal)
 
 
-func test_cancelling_only_clears_the_queue() -> void:
+func test_cancelling_only_clears_the_queued_earlier() -> void:
 	var unit: Unit = _add("warrior", _a, _at(2, 1))
 	var spent: Unit = _add("warrior", _a, _at(2, 5))
 	spent.moves_left = 0
 	for each: Unit in [unit, spent]:
-		_queue(each, _at(8, 4))
+		_queued_earlier(each, _at(8, 4))
 		var moves: float = each.moves_left
 		assert_eq(_simulation.submit(CancelMoveCommand.create(_a, each.id)).error, "")
 		assert_eq([each.goal, each.moves_left, each.order], [null, moves, Unit.Order.NONE])
@@ -256,7 +292,7 @@ func test_right_click_hover_and_cancel_on_the_map() -> void:
 	assert_eq(map_view.turns_shown, 3)
 
 	controller.order(_at(8, 1))
-	assert_eq([unit.position, unit.goal], [_at(2, 1), _at(8, 1)])
+	assert_eq([unit.position, unit.goal], [_at(4, 1), _at(8, 1)], "sets off at once")
 	assert_eq(map_view.queued_path.back(), _at(8, 1))
 	assert_eq(map_view.queued_path.front(), unit.position)
 
@@ -264,6 +300,9 @@ func test_right_click_hover_and_cancel_on_the_map() -> void:
 	assert_null(unit.goal)
 	assert_eq(map_view.queued_path.size(), 0)
 
+	# The next turn, with its movement back.
+	unit.moves_left = 2
+	controller.show_state(session.get_view(_a), _a)
 	controller.order(_at(3, 1))
 	assert_eq(unit.position, _at(3, 1), "within reach moves at once")
 
@@ -323,6 +362,11 @@ func _shorten_sight() -> void:
 
 func _queue(unit: Unit, to: Vector2i) -> String:
 	return _simulation.submit(QueueMoveCommand.create(unit.owner_id, unit.id, to)).error
+
+
+## A unit whose move was queued on an earlier turn, and has yet to walk on.
+func _queued_earlier(unit: Unit, to: Vector2i) -> void:
+	unit.goal = to
 
 
 func _end(player: int) -> String:

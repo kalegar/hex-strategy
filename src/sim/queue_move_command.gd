@@ -1,7 +1,8 @@
 class_name QueueMoveCommand
 extends Command
-## Sends a unit toward a hex that may take several turns to reach. Nothing moves
-## until its owner ends the turn.
+## Sends a unit toward a hex that may take several turns to reach. It sets off at
+## once with the movement it has, and after that moves when its owner ends the
+## turn. A new destination is a new queue, so it sets off at once too.
 
 var unit_id: int
 var destination: Vector2i
@@ -29,13 +30,15 @@ func validate(state: GameState, rules: Ruleset) -> String:
 
 
 ## Ends any order. Defences last until the unit actually moves.
-func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
+func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	unit.order = Unit.Order.NONE
 	unit.building = ""
 	unit.watched.clear()
 	unit.goal = destination
-	return [GameEvent.new("unit_queued", {"unit_id": unit_id}, player_id)]
+	var events: Array[GameEvent] = [GameEvent.new("unit_queued", {"unit_id": unit_id}, player_id)]
+	events.append_array(QueuedMoves.start(state, rules, unit))
+	return events
 
 
 func write_data(data: Dictionary) -> void:

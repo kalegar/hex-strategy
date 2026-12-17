@@ -1,5 +1,6 @@
 class_name QueuedMoves
-## Carries out a player's queued moves when they end the turn.
+## Carries out queued moves: the first as soon as it is queued, and the rest when
+## the player ends the turn.
 ##
 ## A unit goes as far along its route as its movement allows, taking another way
 ## if the ground turns out to be impassable. If it cannot end where it should, its
@@ -34,6 +35,20 @@ static func run(state: GameState, rules: Ruleset, player_id: int) -> Array[GameE
 	if not idle.is_empty():
 		events.append(GameEvent.new("turn_held", {"unit_id": idle[0].id}, player_id))
 	return events
+
+
+## Walks a newly queued unit as far as it can go now. One behind another queued
+## unit is left until the turn ends, when that one has made room.
+static func start(state: GameState, rules: Ruleset, unit: Unit) -> Array[GameEvent]:
+	var queued: Array[Unit] = []
+	for entity: SimEntity in state.entities.values():
+		var other: Unit = entity as Unit
+		if other != null and other.owner_id == unit.owner_id and other.goal != null \
+				and other.moves_left > 0:
+			queued.append(other)
+	if unit.moves_left <= 0 or _is_behind(state, rules, unit, queued):
+		return []
+	return _advance(state, rules, unit)
 
 
 ## Whether this turn's move would end on a tile another queued unit still holds.
