@@ -77,7 +77,7 @@ func test_command_submitted_by_a_handler_waits_its_turn() -> void:
 	for entry: Dictionary in _received:
 		token_ids.append(entry["events"][0].data["token_id"])
 	# Both players hear about the first roll before either hears about the reply.
-	assert_eq(token_ids, [3, 3, 4, 4] as Array[int])
+	assert_eq(token_ids, [1, 1, 2, 2] as Array[int])
 
 
 func test_view_shows_the_game_without_the_random_generator() -> void:

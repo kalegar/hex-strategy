@@ -55,6 +55,18 @@ func test_view_holds_only_what_the_player_knows() -> void:
 	assert_eq(view.rng.seed, 0)
 
 
+func test_a_views_next_id_counts_entities_only() -> void:
+	var mine: Unit = _add("warrior", _a, _at(1, 2))
+	_state.add_player("C")
+	_state.add_player("D")
+	_simulation()
+	var view: GameState = _view(_a)
+
+	assert_eq(view.to_dict()["next_id"], mine.id + 1)
+	assert_eq(view.players.size(), _state.players.size())
+	assert_not_null(view.get_entity(mine.id))
+
+
 func test_an_enemy_out_of_sight_is_not_in_the_view_even_on_explored_ground() -> void:
 	var mine: Unit = _add("warrior", _a, _at(3, 2))
 	var theirs: Unit = _add("warrior", _b, _at(1, 2))
