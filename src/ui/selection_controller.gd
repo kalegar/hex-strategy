@@ -43,6 +43,7 @@ func show_state(state: GameState, viewer_id: int) -> void:
 		state, _rules, _map_view.layout, Visibility.visible_hexes(state, _rules, viewer_id)
 	)
 	_select(selected_id)
+	_map_view.announce_world()
 
 
 ## Selects a unit on the clicked hex; clicking again moves on to the next one.
@@ -187,6 +188,7 @@ func _select(id: int) -> void:
 		_targets = Combat.targets(_state, _rules, unit)
 	_map_view.units.select(selected_id)
 	_map_view.cities.select(selected_id)
+	_map_view.markings_changed.emit()
 	var reachable: Array[Vector2i] = []
 	if _search != null:
 		reachable = _search.destinations

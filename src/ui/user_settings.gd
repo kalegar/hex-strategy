@@ -7,6 +7,7 @@ extends RefCounted
 
 const PATH: String = "user://settings.cfg"
 const AUTO_FOCUS: String = "auto_focus_next"
+const VIEW_3D: String = "view_3d"
 ## Every setting is on or off for now.
 const OPTIONS: Array[Dictionary] = [{
 	"key": AUTO_FOCUS,
@@ -14,8 +15,16 @@ const OPTIONS: Array[Dictionary] = [{
 	"description": "When your turn starts, and after a unit is done or a city gets\n"
 			+ "something to build, select whatever needs you next.",
 	"default": true,
+}, {
+	"key": VIEW_3D,
+	"label": "3D map (preview)",
+	"description": "Show the map in 3D, with placeholder models.",
+	"default": false,
 }]
 const _SECTION: String = "settings"
+
+## A setting was changed.
+signal changed
 
 var _path: String
 var _file: ConfigFile = ConfigFile.new()
@@ -43,6 +52,7 @@ func is_on(key: String) -> bool:
 ## Takes effect at once and is saved.
 func set_on(key: String, value: bool) -> void:
 	_file.set_value(_SECTION, key, value)
+	changed.emit()
 	var error: Error = _file.save(_path)
 	if error != OK:
 		push_warning("Could not save settings: " + error_string(error))

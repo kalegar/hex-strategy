@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dcfc1"]
+albedo_color = Color(0.49, 0.478, 0.463, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_c20w6"]
+material = SubResource("StandardMaterial3D_dcfc1")
+top_radius = 0.985
+bottom_radius = 0.985
+height = 0.3
+radial_segments = 6
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_67mmh"]
+albedo_color = Color(0.3675, 0.3585, 0.34724998, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lv8um"]
+material = SubResource("StandardMaterial3D_67mmh")
+top_radius = 0.0
+bottom_radius = 0.85
+height = 1.1
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dis55"]
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_njlhg"]
+material = SubResource("StandardMaterial3D_dis55")
+top_radius = 0.0
+bottom_radius = 0.23
+height = 0.3
+radial_segments = 12
+rings = 0
+
+[node name="TerrainMountain" type="Node3D" unique_id=107755467]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=788405366]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("CylinderMesh_c20w6")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=1560853679]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("CylinderMesh_lv8um")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=1394999585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("CylinderMesh_njlhg")

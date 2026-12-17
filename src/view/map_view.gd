@@ -13,6 +13,10 @@ signal hex_clicked(hex: Variant)
 signal city_label_clicked(city_id: int)
 ## A hex on the map was right-clicked without dragging.
 signal hex_ordered(hex: Vector2i)
+## The tiles, units or cities shown have changed.
+signal world_changed
+## The highlights, paths or hovered and selected hexes have changed.
+signal markings_changed
 
 const HEX_SIZE: float = 48.0
 ## For terrain that has no definition.
@@ -69,7 +73,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# Checked every frame because the camera can move under a still mouse.
 	var over_ui: bool = get_viewport().gui_get_hovered_control() != null
-	_set_hovered(null if over_ui else hex_at(get_global_mouse_position()))
+	set_hovered(null if over_ui else hex_at(get_global_mouse_position()))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -107,37 +111,38 @@ func click_city_label(global_point: Vector2) -> bool:
 ## Highlights the hexes a unit can move to. Empty to clear.
 func show_reachable(hexes: Array[Vector2i]) -> void:
 	_reachable = hexes
-	_highlights.queue_redraw()
+	_redraw_markings()
 
 
 ## Highlights the hexes a unit can attack. Empty to clear.
 func show_targets(hexes: Array[Vector2i]) -> void:
 	_targets = hexes
-	_highlights.queue_redraw()
+	_redraw_markings()
 
 
 ## Draws a line through these hexes. Empty to clear.
 func show_path(hexes: Array[Vector2i]) -> void:
 	_path = hexes
-	_highlights.queue_redraw()
+	_redraw_markings()
 
 
 ## Draws a queued route and marks its end. Empty to clear.
 func show_queued(hexes: Array[Vector2i]) -> void:
 	queued_path = hexes
-	_highlights.queue_redraw()
+	_redraw_markings()
 
 
 func show_turns(count: int) -> void:
 	turns_shown = count
-	_highlights.queue_redraw()
+	_redraw_markings()
 
 
 func show_map(map: GameMap) -> void:
 	_map = map
-	_set_hovered(null)
+	set_hovered(null)
 	select(null)
 	queue_redraw()
+	world_changed.emit()
 
 
 ## Redraws a newer view of the same map, keeping the selection. `visible_now`
@@ -146,6 +151,7 @@ func update_map(map: GameMap, visible_now: Dictionary[Vector2i, bool]) -> void:
 	_map = map
 	_visible = visible_now
 	queue_redraw()
+	world_changed.emit()
 
 
 ## The hex on the map at a global position, or null.
@@ -158,7 +164,7 @@ func select(hex: Variant) -> void:
 	if hex == selected:
 		return
 	selected = hex
-	_highlights.queue_redraw()
+	_redraw_markings()
 	selection_changed.emit(selected)
 
 
@@ -174,12 +180,44 @@ func bounds() -> Rect2:
 	return result
 
 
-func _set_hovered(hex: Variant) -> void:
+func set_hovered(hex: Variant) -> void:
 	if hex == hovered:
 		return
 	hovered = hex
-	_highlights.queue_redraw()
+	_redraw_markings()
 	hover_changed.emit(hovered)
+
+
+## Tells the views that units or cities have changed.
+func announce_world() -> void:
+	world_changed.emit()
+
+
+## What is shown, for another view of the same thing.
+func shown_map() -> GameMap:
+	return _map
+
+
+func reachable_hexes() -> Array[Vector2i]:
+	return _reachable
+
+
+func target_hexes() -> Array[Vector2i]:
+	return _targets
+
+
+func path_shown() -> Array[Vector2i]:
+	return _path
+
+
+## Whether the hex is out of sight, and shows what was last seen.
+func is_fogged(hex: Vector2i) -> bool:
+	return not _visible.is_empty() and not _visible.has(hex)
+
+
+func _redraw_markings() -> void:
+	_highlights.queue_redraw()
+	markings_changed.emit()
 
 
 func _draw() -> void:

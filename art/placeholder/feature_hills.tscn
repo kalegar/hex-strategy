@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mrayl"]
+albedo_color = Color(0.45, 0.38, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_tfq0o"]
+material = SubResource("StandardMaterial3D_mrayl")
+radius = 0.34
+height = 0.34
+radial_segments = 12
+rings = 4
+is_hemisphere = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_itshs"]
+albedo_color = Color(0.45, 0.38, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_1qo62"]
+material = SubResource("StandardMaterial3D_itshs")
+radius = 0.34
+height = 0.34
+radial_segments = 12
+rings = 4
+is_hemisphere = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_abk8t"]
+albedo_color = Color(0.45, 0.38, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_dl54w"]
+material = SubResource("StandardMaterial3D_abk8t")
+radius = 0.34
+height = 0.34
+radial_segments = 12
+rings = 4
+is_hemisphere = true
+
+[node name="FeatureHills" type="Node3D" unique_id=587623846]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=463239106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0.25)
+mesh = SubResource("SphereMesh_tfq0o")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=1749298591]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0.35)
+mesh = SubResource("SphereMesh_1qo62")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=864594384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0, -0.55)
+mesh = SubResource("SphereMesh_dl54w")

@@ -20,7 +20,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 | Topic | Decision |
 | --- | --- |
 | Engine / language | Godot 4.7, statically typed GDScript |
-| Visuals | 2D top-down now, 3D possible later |
+| Visuals | 2D top-down, with a 3D preview behind a setting |
 | Setting | Fantasy; magic is expressed through units, abilities and wonders, with no separate mana or spell system |
 | Players | Full game targets 2 to 12+ |
 | Turns | Hybrid: simultaneous at peace, alternating between players at war |
@@ -175,6 +175,8 @@ The MVP has no networking, but must not need rework to add it:
 ### 7.4 Content
 
 Units, buildings, terrain and civilizations are data files referenced by string IDs, so content can be added without changing rules code. The game's own files are Godot resources or JSON. Mods are JSON only, because a resource file can run code (see [MODDING.md](MODDING.md)). Rule numbers are in `data/rules/`.
+
+**3D view.** A fixed camera looks down and north. It draws what the 2D view has been told to show, so selection and orders work the same in both. Which mesh each thing uses is set in `data/view/meshes.tres`, so artists can swap one without code; the conventions for a mesh are in `src/view/mesh_settings.gd`. Anything without a mesh shows a placeholder. Mods cannot supply meshes yet, because scene and resource files can run code.
 
 ### 7.5 Testing
 

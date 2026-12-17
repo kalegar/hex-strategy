@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ftsmb"]
+albedo_color = Color(0.863, 0.784, 0.541, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_m8e2l"]
+material = SubResource("StandardMaterial3D_ftsmb")
+top_radius = 0.985
+bottom_radius = 0.985
+height = 0.3
+radial_segments = 6
+rings = 0
+
+[node name="TerrainDesert" type="Node3D" unique_id=356512289]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=737343412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("CylinderMesh_m8e2l")

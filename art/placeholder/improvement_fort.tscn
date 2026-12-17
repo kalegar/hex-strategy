@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0r6qw"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_se5hh"]
+material = SubResource("StandardMaterial3D_0r6qw")
+size = Vector3(0.14, 0.38, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l52sh"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_mpc76"]
+material = SubResource("StandardMaterial3D_l52sh")
+size = Vector3(0.14, 0.38, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8mbaq"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_5sdn4"]
+material = SubResource("StandardMaterial3D_8mbaq")
+size = Vector3(0.14, 0.38, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ks17o"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_3dhxx"]
+material = SubResource("StandardMaterial3D_ks17o")
+size = Vector3(0.14, 0.38, 0.14)
+
+[node name="ImprovementFort" type="Node3D" unique_id=178367042]
+
+[node name="Part0" type="MeshInstance3D" parent="." unique_id=44550248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.19, -0.45)
+mesh = SubResource("BoxMesh_se5hh")
+
+[node name="Part1" type="MeshInstance3D" parent="." unique_id=184529741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.19, -0.45)
+mesh = SubResource("BoxMesh_mpc76")
+
+[node name="Part2" type="MeshInstance3D" parent="." unique_id=1031218996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.19, 0.45)
+mesh = SubResource("BoxMesh_5sdn4")
+
+[node name="Part3" type="MeshInstance3D" parent="." unique_id=1591646717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.19, 0.45)
+mesh = SubResource("BoxMesh_3dhxx")

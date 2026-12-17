@@ -33,9 +33,10 @@ The second command exits with a non-zero code if a test fails.
 | --- | --- |
 | `src/sim/` | Rules and game state. No nodes, rendering or input. |
 | `src/session/` | Local and (later) network sessions |
-| `src/view/` | Map rendering and camera |
+| `src/view/` | Map rendering (2D and 3D) and camera |
 | `src/ui/` | HUD and menus |
-| `data/` | Unit, building and terrain definitions |
+| `data/` | Unit, building and terrain definitions, and which meshes to use |
+| `art/` | Models. Placeholders for now. |
 | `maps/` | Hand-made maps |
 | `tests/` | Automated tests |
 | `docs/` | Design documents |
