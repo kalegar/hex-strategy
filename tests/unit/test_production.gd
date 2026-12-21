@@ -30,7 +30,7 @@ func before_each() -> void:
 
 
 func test_everything_can_be_built() -> void:
-	assert_eq(_rules.buildings.size(), 4)
+	assert_eq(_rules.buildings.size(), 6)
 	for item: String in _rules.units.keys() + _rules.buildings.keys():
 		assert_gt(_rules.item_cost(item), 0, item)
 

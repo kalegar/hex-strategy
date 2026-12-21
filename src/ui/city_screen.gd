@@ -69,7 +69,7 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 	return "\n".join(PackedStringArray([
 		"Population %d" % city.population,
 		"Health %d/%d, defence %d" % [
-			city.health, rules.combat.city_health, roundi(Combat.city_strength(state, rules, city))
+			city.health, Combat.max_health(rules, city), roundi(Combat.city_strength(state, rules, city))
 		],
 		"Food %d/%d (%+d a turn)" % [
 			city.food_stored, CityRules.growth_cost(rules, city.population), surplus
@@ -93,6 +93,10 @@ static func describe_effects(building: BuildingType) -> String:
 	for label: String in amounts:
 		if amounts[label] != 0:
 			effects.append("%+d %s" % [amounts[label], label])
+	if building.city_health_percent != 0:
+		effects.append("%+d%% city health" % building.city_health_percent)
+	if building.city_attack_percent != 0:
+		effects.append("%+d%% city ranged damage" % building.city_attack_percent)
 	return ", ".join(effects)
 
 
@@ -131,7 +135,8 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 	var production: int = CityRules.yields(state, rules, city).production
 	var items: Array = rules.units.keys() + rules.buildings.keys()
 	for item: String in items:
-		if rules.buildings.has(item) and (city.buildings.has(item) or city.queue.has(item)):
+		if rules.buildings.has(item) and (city.buildings.has(item) or city.queue.has(item)
+				or not CityRules.requirement_problem(rules, city, item).is_empty()):
 			continue
 		var text: String = "%s (%d, %s)" % [
 			rules.item_name(item), rules.item_cost(item),

@@ -58,8 +58,8 @@ func shade(color: Color, hex: Vector2i) -> Color:
 
 func label_text(city: City) -> String:
 	var text: String = "%s (%d)" % [city.name, city.population]
-	if city.health < _rules.combat.city_health:
-		text += " %d/%d" % [city.health, _rules.combat.city_health]
+	if city.health < Combat.max_health(_rules, city):
+		text += " %d/%d" % [city.health, Combat.max_health(_rules, city)]
 	return text
 
 

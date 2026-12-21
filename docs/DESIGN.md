@@ -78,7 +78,7 @@ A **turn** ends when every living player has finished it.
 - Damage depends on the strength ratio, terrain and health, with a small random factor rolled by the authority.
 - Melee attackers take damage back. Ranged attackers do not.
 - Units heal when they do not act: 15 health a turn in their own territory, 10 in neutral land (including other players' land at peace) and 5 in the territory of a player they are at war with. The amounts are in `data/rules/combat.tres`.
-- Cities have health and defence and are captured by a melee unit.
+- Cities have health and defence and are captured by a melee unit. A city's maximum health is the base number in `data/rules/combat.tres` plus what its buildings add, and it heals back up to the new maximum. A captured city keeps its buildings and their bonuses.
 - A melee winner advances and survives the fight. A civilian on its own is captured; ranged units cannot attack one.
 - Ranged units can fire on anything in range that their owner can see. They can weaken a city but not take it.
 - A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.
@@ -93,6 +93,8 @@ A **turn** ends when every living player has finished it.
 - Saved production carries over between items. Nothing is saved while the queue is empty. A finished unit with no free tile in or next to the city waits.
 - On the map, a city's label has a second line for the viewer's own cities: the current item and the turns left (for example "Archer: 3 turns"), "waiting for room" for a finished unit with no free tile, or "Nothing queued". The turns match the City Screen. Other players' cities show no production. Clicking either line opens the city.
 - A city can have one of each building.
+- A building can require another that the city has finished building. Until then it is not offered in the production list, and the rules refuse to queue or buy it. Queueing the requirement is not enough.
+- Defensive buildings (section 4.4): Walls add 50% to a city's maximum health. A Castle requires Walls and adds another 50% health and 50% to the damage of the city's ranged attack. The bonuses add together. They are set in each building's data file (`city_health_percent`, `city_attack_percent`, `requires`).
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates growth toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
 - Cities are at least 4 tiles apart. A city the player has seen, even if it is now out of sight, counts: "Found city" is disabled and the rules refuse the order without costing the turn. A city the player has never seen still counts, but only trying reveals it, and that costs the settler its turn.

@@ -88,6 +88,21 @@ func check() -> Array[String]:
 		_require(amount >= 0, "economy.tres: %s cannot be negative" % field, found)
 	_require(economy.unpaid_damage_penalty_max < 100, "economy.tres: unpaid_damage_penalty_max must be under 100", found)
 	_require(economy.unpaid_production_penalty_max < 100, "economy.tres: unpaid_production_penalty_max must be under 100", found)
+	for id: String in buildings:
+		var needed: String = buildings[id].requires
+		if needed.is_empty():
+			continue
+		if not buildings.has(needed):
+			found.append("%s: requires '%s', which is not a building" % [id, needed])
+			continue
+		# Following the chain of requirements must come to an end.
+		var chain: Dictionary[String, bool] = {id: true}
+		while not needed.is_empty() and buildings.has(needed):
+			if chain.has(needed):
+				found.append("%s: its requirements lead back to '%s'" % [id, needed])
+				break
+			chain[needed] = true
+			needed = buildings[needed].requires
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)
