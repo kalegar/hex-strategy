@@ -105,7 +105,8 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		if i == 0:
 			text += " %d/%d, %s" % [
 				city.production_stored, rules.item_cost(item),
-				_turns(_turns_for(rules.item_cost(item) - city.production_stored, production))
+				"waiting for room" if CityRules.is_waiting_for_room(state, rules, city)
+				else _turns(CityRules.turns_to_finish(state, rules, city))
 			]
 		var row: HBoxContainer = HBoxContainer.new()
 		var label: Label = Label.new()

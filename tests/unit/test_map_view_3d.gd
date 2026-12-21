@@ -307,3 +307,15 @@ func _reveal() -> void:
 
 func _at(column: int, row: int) -> Vector2i:
 	return Hex.from_offset(Vector2i(column, row))
+
+
+func test_city_labels_carry_the_production_line_for_own_cities_only() -> void:
+	var city: City = CityRules.found(_state, _rules, _a, _at(5, 3))
+	city.queue.assign(["warrior"])
+	var other: City = CityRules.found(_state, _rules, _b, _at(7, 3))
+	other.queue.assign(["warrior"])
+	_open()
+	assert_string_contains(_view.overlay.city_text(city.id), _rules.item_name("warrior"))
+	var box: Rect2 = _view.overlay.city_label_rect(city.id)
+	assert_eq(_view.overlay.city_at(box.position + Vector2(box.size.x / 2.0, box.size.y - 3.0)), city.id)
+	assert_false(_view.overlay.city_text(other.id).contains(_rules.item_name("warrior")))

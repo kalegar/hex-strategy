@@ -89,6 +89,7 @@ A **turn** ends when every living player has finished it.
 - Each population point works one hex within the city's borders, producing food, production and gold.
 - Food drives growth. Production builds one queued item at a time. Gold is a shared treasury.
 - Saved production carries over between items. Nothing is saved while the queue is empty. A finished unit with no free tile in or next to the city waits.
+- On the map, a city's label has a second line for the viewer's own cities: the current item and the turns left (for example "Archer: 3 turns"), "waiting for room" for a finished unit with no free tile, or "Nothing queued". The turns match the City Screen. Other players' cities show no production. Clicking either line opens the city.
 - A city can have one of each building.
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates growth toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.

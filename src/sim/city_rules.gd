@@ -183,3 +183,23 @@ static func next_claim(state: GameState, rules: Ruleset, city: City) -> Variant:
 static func _work_score(state: GameState, rules: Ruleset, hex: Vector2i) -> int:
 	var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
 	return 3 * tile.food + 2 * tile.production + tile.gold
+
+
+## Turns until the first queued item is done, counting what is saved. At least 1
+## while something is queued, and 0 for an empty queue.
+static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int:
+	if city.queue.is_empty():
+		return 0
+	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored
+	var per_turn: int = maxi(1, yields(state, rules, city).production)
+	return maxi(1, ceili(float(needed) / per_turn))
+
+
+## Whether the first queued item is a unit that is paid for but has no free tile.
+static func is_waiting_for_room(state: GameState, rules: Ruleset, city: City) -> bool:
+	if city.queue.is_empty() or not rules.units.has(city.queue[0]):
+		return false
+	if city.production_stored < rules.item_cost(city.queue[0]):
+		return false
+	var unit_type: UnitType = rules.units[city.queue[0]]
+	return Placement.free_hex(state, rules, unit_type, city.owner_id, city.position) == null
