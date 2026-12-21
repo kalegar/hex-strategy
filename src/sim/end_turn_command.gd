@@ -38,6 +38,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		state.turns.start(state.diplomacy.groups(state.living_player_ids()))
 		# Before movement refreshes, which is how acting is told apart from resting.
 		Combat.heal(state, rules)
+		for city: City in state.cities():
+			city.has_fired = false
 		for entity: SimEntity in state.entities.values():
 			var unit: Unit = entity as Unit
 			if unit != null:

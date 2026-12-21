@@ -15,6 +15,9 @@ extends Resource
 @export var city_strength: int = 15
 @export var city_strength_per_citizen: int = 2
 @export var city_healing: int = 20
+## How far a city can fire, once a turn, on an enemy unit it can see.
+@export var city_range: int = 2
+@export var city_ranged_strength: int = 15
 @export_group("Units")
 ## Health regained each turn by a unit that does nothing, by whose territory it
 ## stands in. Hostile is a player at war with the unit's owner; neutral is

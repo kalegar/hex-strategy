@@ -175,6 +175,75 @@ static func heal(state: GameState, rules: Ruleset) -> void:
 			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
 
 
+## Why this city cannot fire on the hex, judging by the hexes its owner can see.
+## Empty if it can. A city fires on enemy military units, not on civilians or cities.
+static func city_check(
+	state: GameState, rules: Ruleset, city: City, hex: Vector2i,
+	visible: Dictionary[Vector2i, bool]
+) -> String:
+	if city.has_fired:
+		return "The city has already fired"
+	# The same answer as for an empty hex, so that guessing reveals nothing.
+	if not visible.has(hex):
+		return _NOTHING
+	var unit: Unit = target_at(state, rules, hex) as Unit
+	if unit == null or unit.owner_id == city.owner_id:
+		return _NOTHING
+	if not state.diplomacy.at_war(city.owner_id, unit.owner_id):
+		return "You are not at war with them"
+	if Hex.distance(city.position, hex) > rules.combat.city_range:
+		return "Out of range"
+	if rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
+		return "Ranged units cannot attack civilians"
+	return ""
+
+
+## The hexes this city can fire on now.
+static func city_targets(state: GameState, rules: Ruleset, city: City) -> Array[Vector2i]:
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(
+		state, rules, city.owner_id
+	)
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in Hex.hexes_in_range(city.position, rules.combat.city_range):
+		if city_check(state, rules, city, hex, visible).is_empty():
+			result.append(hex)
+	return result
+
+
+## What a city's shot at the hex is expected to do. It takes no return fire.
+static func city_forecast(
+	state: GameState, rules: Ruleset, city: City, hex: Vector2i
+) -> Forecast:
+	var result: Forecast = Forecast.new()
+	var unit: Unit = target_at(state, rules, hex) as Unit
+	var attack: float = _city_attack(rules, city)
+	var defence: float = _defence(state, rules, unit, hex)
+	result.dealt_min = damage(rules, attack, defence, rules.combat.min_factor)
+	result.dealt_max = damage(rules, attack, defence, rules.combat.max_factor)
+	return result
+
+
+## Carries out a shot that has passed city_check. Returns what happened, in the
+## same form as resolve.
+static func city_resolve(
+	state: GameState, rules: Ruleset, city: City, hex: Vector2i
+) -> Dictionary:
+	var unit: Unit = target_at(state, rules, hex) as Unit
+	var outcome: Dictionary = {
+		"dealt": 0, "taken": 0, "destroyed": false, "lost": false, "captured": false
+	}
+	city.has_fired = true
+	var dealt: int = damage(
+		rules, _city_attack(rules, city), _defence(state, rules, unit, hex), _roll(state, rules)
+	)
+	outcome["dealt"] = mini(dealt, unit.health)
+	unit.health -= dealt
+	if unit.health <= 0:
+		state.remove_entity(unit.id)
+		outcome["destroyed"] = true
+	return outcome
+
+
 ## Health a resting unit regains: more in its own land, less in the land of a
 ## player it is at war with, and the middle amount everywhere else.
 static func _healing(state: GameState, rules: Ruleset, unit: Unit) -> int:
@@ -201,13 +270,22 @@ static func _strengths(
 	var unit: Unit = target as Unit
 	if unit == null:
 		return Vector2(attack, 0.0)
+	return Vector2(attack, _defence(state, rules, unit, hex))
+
+
+## A unit's strength in defence on its hex, with cover, fortifying and wounds.
+static func _defence(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> float:
 	var defender: UnitType = rules.units[unit.type_id]
 	var tile: Tile = state.map.get_tile(hex)
 	var cover: int = rules.terrain.defence(tile) + rules.terrain.improvement_defence(tile)
 	if unit.fortified:
 		cover += rules.combat.fortify_bonus
 	var bonus: float = 1.0 + cover / 100.0
-	return Vector2(attack, defender.strength * bonus * _condition(unit.health, defender.health))
+	return defender.strength * bonus * _condition(unit.health, defender.health)
+
+
+static func _city_attack(rules: Ruleset, city: City) -> float:
+	return rules.combat.city_ranged_strength * _condition(city.health, rules.combat.city_health)
 
 
 static func _condition(health: int, full: int) -> float:

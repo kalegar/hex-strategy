@@ -21,6 +21,8 @@ var buildings: Array[String] = []
 var queue: Array[String] = []
 ## Production saved toward the current item.
 var production_stored: int = 0
+## Whether it has fired this turn. Only its owner knows.
+var has_fired: bool = false
 
 
 func type_name() -> String:
@@ -53,6 +55,7 @@ func write_data(data: Dictionary) -> void:
 	data["buildings"] = buildings.duplicate()
 	data["queue"] = queue.duplicate()
 	data["production_stored"] = production_stored
+	data["has_fired"] = has_fired
 
 
 func read_data(data: Dictionary) -> bool:
@@ -64,8 +67,9 @@ func read_data(data: Dictionary) -> bool:
 	var progress: Variant = PlainData.read_int(data, "border_progress")
 	var saved: Variant = PlainData.read_int(data, "production_stored")
 	var hit_points: Variant = PlainData.read_int(data, "health")
+	var fired: Variant = data.get("has_fired")
 	if city_name == null or hex == null or size == null or food == null or progress == null \
-			or saved == null or hit_points == null or capital == null:
+			or saved == null or hit_points == null or capital == null or typeof(fired) != TYPE_BOOL:
 		return false
 	name = city_name
 	capital_of = capital
@@ -75,6 +79,7 @@ func read_data(data: Dictionary) -> bool:
 	border_progress = progress
 	production_stored = saved
 	health = hit_points
+	has_fired = fired
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
 		return false
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
