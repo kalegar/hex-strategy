@@ -50,7 +50,7 @@ func show_waiting(city: City, unit: Unit) -> void:
 func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
-	_gold.text = "Gold %d" % state.players[viewer_id].gold
+	_gold.text = describe_gold(state, rules, viewer_id)
 	_show_met(state, viewer_id)
 
 
@@ -83,3 +83,21 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 ## The color a player's units are drawn in.
 static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
 	return UnitLayer.owner_color(state, rules, player_id)
+
+
+## The treasury, and what it gains and loses each turn.
+static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> String:
+	var income: int = Economy.income(state, rules, player_id)
+	var upkeep: int = Economy.upkeep(state, rules, player_id)
+	var text: String = "Gold %d (%+d a turn)\nIncome %d, upkeep %d" % [
+		state.players[player_id].gold, income - upkeep, income, upkeep
+	]
+	var unpaid: int = state.players[player_id].unpaid_turns
+	if unpaid > 0:
+		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [
+			unpaid, "turn" if unpaid == 1 else "turns", Economy.damage_penalty(state, rules, player_id)
+		]
+		var production: int = Economy.production_penalty(state, rules, player_id)
+		if production > 0:
+			text += ", -%d%% production" % production
+	return text

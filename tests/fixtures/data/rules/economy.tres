@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EconomySettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/economy_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+free_military_units = 10
+military_upkeep = 1
+building_price_multiple = 4
+unpaid_damage_penalty = 5
+unpaid_damage_penalty_max = 40
+unpaid_production_grace = 3
+unpaid_production_penalty = 10
+unpaid_production_penalty_max = 50

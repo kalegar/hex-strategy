@@ -1,0 +1,81 @@
+class_name Economy
+## What a player earns and spends in gold each turn, and what buildings cost to buy.
+
+
+## Gold a turn from all the player's cities.
+static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var total: int = 0
+	for city: City in state.cities():
+		if city.owner_id == player_id:
+			total += CityRules.yields(state, rules, city).gold
+	return total
+
+
+## Gold a turn for the player's military units beyond the free ones. Civilians
+## cost nothing.
+static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var extra: int = military_units(state, rules, player_id).size() - rules.economy.free_military_units
+	return maxi(0, extra) * rules.economy.military_upkeep
+
+
+## What a building costs to buy outright.
+static func price(rules: Ruleset, building_id: String) -> int:
+	return rules.item_cost(building_id) * rules.economy.building_price_multiple
+
+
+## The player's military units, oldest first.
+static func military_units(state: GameState, rules: Ruleset, player_id: int) -> Array[Unit]:
+	var result: Array[Unit] = []
+	var ids: Array[int] = state.entities.keys()
+	ids.sort()
+	for id: int in ids:
+		var unit: Unit = state.entities[id] as Unit
+		if unit != null and unit.owner_id == player_id \
+				and rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+			result.append(unit)
+	return result
+
+
+## Takes the turn's upkeep. If the treasury cannot cover it, it is emptied and the
+## turn counts against the player, which weakens their units and then their
+## cities. Paying in full ends the penalties at once.
+static func pay_upkeep(state: GameState, rules: Ruleset, player_id: int) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var cost: int = upkeep(state, rules, player_id)
+	var player: PlayerState = state.players[player_id]
+	if cost <= player.gold:
+		player.gold -= cost
+		player.unpaid_turns = 0
+		return events
+	player.gold = 0
+	player.unpaid_turns += 1
+	events.append(GameEvent.new("upkeep_unpaid", {"turns": player.unpaid_turns}, player_id))
+	return events
+
+
+## Percent less damage the player's military units deal, from unpaid upkeep.
+static func damage_penalty(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var turns: int = _unpaid_turns(state, player_id)
+	return mini(rules.economy.unpaid_damage_penalty_max, turns * rules.economy.unpaid_damage_penalty)
+
+
+## Percent less production in the player's cities, from unpaid upkeep. It starts
+## after a few turns.
+static func production_penalty(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var turns: int = _unpaid_turns(state, player_id) - rules.economy.unpaid_production_grace
+	return mini(
+		rules.economy.unpaid_production_penalty_max,
+		maxi(0, turns) * rules.economy.unpaid_production_penalty
+	)
+
+
+## 0 for a player the state does not hold, as in a view that has not met them.
+static func _unpaid_turns(state: GameState, player_id: int) -> int:
+	return state.players[player_id].unpaid_turns if state.players.has(player_id) else 0
+
+
+## An amount of damage dealt by this player's military units, less what unpaid
+## upkeep takes off it. Never less than 1.
+static func weakened(state: GameState, rules: Ruleset, player_id: int, amount: int) -> int:
+	var lost: int = damage_penalty(state, rules, player_id)
+	return amount if lost == 0 else maxi(1, roundi(amount * (100 - lost) / 100.0))

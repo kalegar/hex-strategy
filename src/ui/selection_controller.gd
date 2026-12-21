@@ -99,6 +99,10 @@ func set_queue(city_id: int, queue: Array[String]) -> void:
 	_session.submit(SetProductionCommand.create(player_id, city_id, queue))
 
 
+func buy(city_id: int, building_id: String) -> void:
+	_session.submit(BuyBuildingCommand.create(player_id, city_id, building_id))
+
+
 func selected_city() -> City:
 	return _state.get_entity(selected_id) as City
 

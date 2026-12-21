@@ -13,6 +13,7 @@ var units: Dictionary[String, UnitType] = {}
 var buildings: Dictionary[String, BuildingType] = {}
 var combat: CombatSettings = CombatSettings.new()
 var city: CitySettings = CitySettings.new()
+var economy: EconomySettings = EconomySettings.new()
 var setup: SetupSettings = SetupSettings.new()
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
@@ -50,6 +51,9 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 		rules.buildings[id] = building
 	rules.combat = _load_settings(dir + "rules/combat.tres", rules.combat, found) as CombatSettings
 	rules.city = _load_settings(dir + "rules/city.tres", rules.city, found) as CitySettings
+	rules.economy = _load_settings(
+		dir + "rules/economy.tres", rules.economy, found
+	) as EconomySettings
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
 	found.append_array(rules.check())
 	return rules
@@ -73,6 +77,17 @@ func check() -> Array[String]:
 		_require(value > 0, "city.tres: %s must be more than 0" % field, found)
 	var city_road: ImprovementType = terrain.improvements.get(city.road)
 	_require(city_road != null and city_road.road, "city.tres: there is no road '%s'" % city.road, found)
+	_require(economy.free_military_units >= 0, "economy.tres: free_military_units cannot be negative", found)
+	_require(economy.military_upkeep >= 0, "economy.tres: military_upkeep cannot be negative", found)
+	_require(economy.building_price_multiple > 0, "economy.tres: building_price_multiple must be more than 0", found)
+	for field: String in [
+		"unpaid_damage_penalty", "unpaid_damage_penalty_max", "unpaid_production_grace",
+		"unpaid_production_penalty", "unpaid_production_penalty_max",
+	]:
+		var amount: int = economy.get(field)
+		_require(amount >= 0, "economy.tres: %s cannot be negative" % field, found)
+	_require(economy.unpaid_damage_penalty_max < 100, "economy.tres: unpaid_damage_penalty_max must be under 100", found)
+	_require(economy.unpaid_production_penalty_max < 100, "economy.tres: unpaid_production_penalty_max must be under 100", found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

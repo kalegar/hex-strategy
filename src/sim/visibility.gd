@@ -158,6 +158,7 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		# Other players' treasuries stay private.
 		if id == player_id:
 			player.gold = state.players[id].gold
+			player.unpaid_turns = state.players[id].unpaid_turns
 		view.players[id] = player
 	view.turns = state.turns.known_to(player_id, view.players)
 	view.diplomacy = state.diplomacy.known_to(player_id, view.players)

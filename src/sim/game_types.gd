@@ -11,6 +11,7 @@ static func commands() -> TypeRegistry:
 	types.register(FoundCityCommand)
 	types.register(ToggleWorkedTileCommand)
 	types.register(SetProductionCommand)
+	types.register(BuyBuildingCommand)
 	types.register(AttackCommand)
 	types.register(CityAttackCommand)
 	types.register(SetOrderCommand)
