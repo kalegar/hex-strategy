@@ -33,6 +33,9 @@ func validate(state: GameState, rules: Ruleset) -> String:
 			if city.buildings.has(item) or planned.has(item):
 				return "A city can have only one " + rules.item_name(item)
 			planned[item] = true
+			var missing: String = CityRules.requirement_problem(rules, city, item)
+			if not missing.is_empty():
+				return missing
 	return ""
 
 

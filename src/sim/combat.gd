@@ -78,6 +78,22 @@ static func is_ranged(type: UnitType) -> bool:
 	return type.ranged_strength > 0
 
 
+## A city's most health: the base, plus the percent its buildings add.
+static func max_health(rules: Ruleset, city: City) -> int:
+	var percent: int = 100
+	for id: String in city.buildings:
+		percent += rules.buildings[id].city_health_percent
+	return rules.combat.city_health * percent / 100
+
+
+## The percent its buildings add to the damage of a city's shot.
+static func city_attack_percent(rules: Ruleset, city: City) -> int:
+	var percent: int = 0
+	for id: String in city.buildings:
+		percent += rules.buildings[id].city_attack_percent
+	return percent
+
+
 ## A city's strength grows with its population and with a unit stationed there.
 static func city_strength(state: GameState, rules: Ruleset, city: City) -> float:
 	var strength: float = rules.combat.city_strength + rules.combat.city_strength_per_citizen * city.population
@@ -183,7 +199,7 @@ static func heal(state: GameState, rules: Ruleset) -> void:
 		var city: City = entity as City
 		var unit: Unit = entity as Unit
 		if city != null:
-			city.health = mini(rules.combat.city_health, city.health + rules.combat.city_healing)
+			city.health = mini(max_health(rules, city), city.health + rules.combat.city_healing)
 		elif unit != null and unit.moves_left == rules.units[unit.type_id].movement:
 			var amount: int = _healing(state, rules, unit)
 			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
@@ -232,8 +248,8 @@ static func city_forecast(
 	var unit: Unit = target_at(state, rules, hex) as Unit
 	var attack: float = _city_attack(rules, city)
 	var defence: float = _defence(state, rules, unit, hex)
-	result.dealt_min = damage(rules, attack, defence, rules.combat.min_factor)
-	result.dealt_max = damage(rules, attack, defence, rules.combat.max_factor)
+	result.dealt_min = _city_damage(rules, city, damage(rules, attack, defence, rules.combat.min_factor))
+	result.dealt_max = _city_damage(rules, city, damage(rules, attack, defence, rules.combat.max_factor))
 	return result
 
 
@@ -247,9 +263,9 @@ static func city_resolve(
 		"dealt": 0, "taken": 0, "destroyed": false, "lost": false, "captured": false
 	}
 	city.has_fired = true
-	var dealt: int = damage(
+	var dealt: int = _city_damage(rules, city, damage(
 		rules, _city_attack(rules, city), _defence(state, rules, unit, hex), _roll(state, rules)
-	)
+	))
 	outcome["dealt"] = mini(dealt, unit.health)
 	unit.health -= dealt
 	if unit.health <= 0:
@@ -298,8 +314,13 @@ static func _defence(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i
 	return defender.strength * bonus * _condition(unit.health, defender.health)
 
 
+## Damage from a city's shot, with what its buildings add.
+static func _city_damage(rules: Ruleset, city: City, amount: int) -> int:
+	return roundi(amount * (100 + city_attack_percent(rules, city)) / 100.0)
+
+
 static func _city_attack(rules: Ruleset, city: City) -> float:
-	return rules.combat.city_ranged_strength * _condition(city.health, rules.combat.city_health)
+	return rules.combat.city_ranged_strength * _condition(city.health, max_health(rules, city))
 
 
 ## Damage dealt by a military unit, less what its owner's unpaid upkeep takes off.
@@ -339,7 +360,7 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 			state.remove_entity(unit.id)
 	var loser: int = city.owner_id
 	city.owner_id = captor
-	city.health = rules.combat.city_health / 2
+	city.health = max_health(rules, city) / 2
 	city.population = maxi(1, city.population - 1)
 	city.queue.clear()
 	city.locked.clear()

@@ -385,7 +385,11 @@ func test_the_city_screen_shows_each_price_and_offers_to_buy() -> void:
 		var button: Button = node as Button
 		if button.text.begins_with("Buy"):
 			buttons.append(button)
-	assert_eq(buttons.size(), _rules.buildings.size(), "one for each building, none for units")
+	var buildable: int = _rules.buildings.keys().filter(
+		func(id: String) -> bool: return CityRules.requirement_problem(_rules, city, id).is_empty()
+	).size()
+	assert_lt(buildable, _rules.buildings.size(), "the castle waits for walls")
+	assert_eq(buttons.size(), buildable, "one for each building that can be built, none for units")
 	var granary: Button = null
 	for button: Button in buttons:
 		var choice: Button = button.get_parent().get_child(0) as Button

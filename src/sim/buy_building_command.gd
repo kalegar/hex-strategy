@@ -26,6 +26,9 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		return "Only buildings can be bought"
 	if city.buildings.has(building_id):
 		return "The city already has a " + rules.item_name(building_id)
+	var missing: String = CityRules.requirement_problem(rules, city, building_id)
+	if not missing.is_empty():
+		return missing
 	if state.players[player_id].gold < Economy.price(rules, building_id):
 		return "Not enough gold"
 	return ""

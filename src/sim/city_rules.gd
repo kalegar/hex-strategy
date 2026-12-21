@@ -206,3 +206,14 @@ static func is_waiting_for_room(state: GameState, rules: Ruleset, city: City) ->
 		return false
 	var unit_type: UnitType = rules.units[city.queue[0]]
 	return Placement.free_hex(state, rules, unit_type, city.owner_id, city.position) == null
+
+
+## Why the city cannot build or buy this item yet, or an empty string. A building
+## needs the one it requires to be finished, not just queued.
+static func requirement_problem(rules: Ruleset, city: City, item: String) -> String:
+	if not rules.buildings.has(item):
+		return ""
+	var needed: String = rules.buildings[item].requires
+	if needed.is_empty() or city.buildings.has(needed):
+		return ""
+	return "%s needs %s first" % [rules.item_name(item), rules.item_name(needed)]

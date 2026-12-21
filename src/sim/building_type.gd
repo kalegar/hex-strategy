@@ -12,3 +12,10 @@ extends Resource
 @export var gold: int
 ## Extra progress toward the next border tile.
 @export var border_growth: int
+## The ID of a building the city must already have before this one can be built or
+## bought. Empty for none.
+@export var requires: String
+## Percent added to the city's maximum health. The bonuses of a city's buildings add.
+@export var city_health_percent: int
+## Percent added to the damage of the city's ranged attack. They add too.
+@export var city_attack_percent: int
