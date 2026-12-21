@@ -4,7 +4,9 @@ class_name Movement
 ## A unit with any movement left can enter an adjacent tile, even one that costs
 ## more than it has left, which then uses up the rest. It can pass through any
 ## unit not at war with its owner, but cannot end on another player's unit, nor on
-## one of its own of the same class. A step from one road to another costs what
+## one of its own of the same class. Entering a tile next to a military unit of a
+## player at war with its owner uses up the rest of its movement. A step from one
+## road to another costs what
 ## the road says instead of what the ground does.
 ##
 ## A search uses only what the unit's owner knows: units they cannot see are
@@ -93,6 +95,8 @@ static func route(
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
 			var left: float = _spend(moves, cost)
+			if _in_enemy_zone(state, rules, unit, next, visible):
+				left = 0.0
 			if turn.has(next) and not _sooner(at, left, turn[next], remaining[next]):
 				continue
 			turn[next] = at
@@ -157,6 +161,8 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
 			var left: float = _spend(moves, cost)
+			if _in_enemy_zone(state, rules, unit, next, visible):
+				left = 0.0
 			if result.remaining.has(next) and result.remaining[next] >= left:
 				continue
 			result.remaining[next] = left
@@ -184,6 +190,9 @@ static func follow(
 		if moves <= 0 or not rules.terrain.is_passable(tile) or _is_hostile(state, unit, path[i]):
 			break
 		moves = _spend(moves, _step_cost(rules, state.map.get_tile(previous), tile))
+		# Judged on what is really there, so an enemy not yet seen still stops it.
+		if _in_enemy_zone(state, rules, unit, path[i]):
+			moves = 0.0
 		previous = path[i]
 		if _can_stop(state, rules, unit, path[i]):
 			steps = i + 1
@@ -231,6 +240,24 @@ static func _is_hostile(state: GameState, unit: Unit, hex: Vector2i) -> bool:
 	for other: Unit in state.units_at(hex):
 		if state.diplomacy.at_war(unit.owner_id, other.owner_id):
 			return true
+	return false
+
+
+## Whether a hex is next to a military unit of a player at war with this unit's
+## owner. Only the units the owner can see count, if `seen` is given.
+static func _in_enemy_zone(
+	state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i,
+	seen: Variant = null
+) -> bool:
+	for next: Vector2i in Hex.neighbors(hex):
+		if seen != null:
+			var visible: Dictionary[Vector2i, bool] = seen
+			if not visible.has(next):
+				continue
+		for other: Unit in state.units_at(next):
+			if rules.units[other.type_id].unit_class == UnitType.UnitClass.MILITARY \
+					and state.diplomacy.at_war(unit.owner_id, other.owner_id):
+				return true
 	return false
 
 
