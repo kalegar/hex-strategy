@@ -171,9 +171,19 @@ static func heal(state: GameState, rules: Ruleset) -> void:
 		if city != null:
 			city.health = mini(rules.combat.city_health, city.health + rules.combat.city_healing)
 		elif unit != null and unit.moves_left == rules.units[unit.type_id].movement:
-			var at_home: bool = state.owner_of(unit.position) == unit.owner_id
-			var amount: int = rules.combat.healing_at_home if at_home else rules.combat.healing
+			var amount: int = _healing(state, rules, unit)
 			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
+
+
+## Health a resting unit regains: more in its own land, less in the land of a
+## player it is at war with, and the middle amount everywhere else.
+static func _healing(state: GameState, rules: Ruleset, unit: Unit) -> int:
+	var owner: int = state.owner_of(unit.position)
+	if owner == unit.owner_id:
+		return rules.combat.healing_friendly
+	if owner != 0 and state.diplomacy.at_war(unit.owner_id, owner):
+		return rules.combat.healing_hostile
+	return rules.combat.healing_neutral
 
 
 ## The attacker's and defender's strength, as (x, y). The defender's is 0 for a

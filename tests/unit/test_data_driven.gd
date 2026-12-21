@@ -25,7 +25,7 @@ func test_combat_numbers_come_from_data() -> void:
 	assert_eq(Combat.damage(_rules, 20.0, 20.0, 1.0), 60)
 	_rules.combat.city_health = 40
 	_rules.combat.fortify_bonus = 100
-	_rules.combat.healing = 7
+	_rules.combat.healing_neutral = 7
 	var state: GameState = _state()
 	var city: City = CityRules.found(state, _rules, 1, Hex.from_offset(Vector2i(2, 2)))
 	assert_eq(city.health, 40)

@@ -16,9 +16,11 @@ extends Resource
 @export var city_strength_per_citizen: int = 2
 @export var city_healing: int = 20
 @export_group("Units")
-## Health regained each turn by a unit that does nothing.
-@export var healing: int = 10
-## The same, in the unit's own territory.
-@export var healing_at_home: int = 20
+## Health regained each turn by a unit that does nothing, by whose territory it
+## stands in. Hostile is a player at war with the unit's owner; neutral is
+## everything else, including other players at peace.
+@export var healing_friendly: int = 15
+@export var healing_neutral: int = 10
+@export var healing_hostile: int = 5
 ## Percent added to a fortified unit's defence.
 @export var fortify_bonus: int = 20

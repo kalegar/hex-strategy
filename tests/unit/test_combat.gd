@@ -184,9 +184,63 @@ func test_resting_units_and_cities_heal() -> void:
 		unit.health = 50
 	active.moves_left = 0
 	_next_turn()
-	assert_eq([at_home.health, away.health, active.health], [70, 60, 50])
+	assert_eq([at_home.health, away.health, active.health], [65, 60, 50])
 	assert_eq(city.health, 70)
 	assert_eq(active.moves_left, 2)
+
+
+func test_healing_depends_on_whose_territory_the_unit_is_in() -> void:
+	var home: City = _city(_a, _at(2, 4))
+	var enemy: City = _city(_b, _at(8, 4))
+	var friendly: Unit = _add("warrior", _a, home.position + Vector2i(1, 0))
+	var hostile: Unit = _add("warrior", _a, enemy.position + Vector2i(1, 0))
+	var neutral: Unit = _add("warrior", _a, _at(5, 7))
+	assert_eq(_state.owner_of(hostile.position), _b)
+	assert_eq(_state.owner_of(neutral.position), 0)
+	for unit: Unit in [friendly, hostile, neutral]:
+		unit.health = 50
+	_next_turn()
+	assert_eq([friendly.health, hostile.health, neutral.health], [65, 55, 60])
+
+
+func test_another_players_territory_at_peace_counts_as_neutral() -> void:
+	var enemy: City = _city(_b, _at(8, 4))
+	var visitor: Unit = _add("warrior", _a, enemy.position + Vector2i(1, 0))
+	visitor.health = 50
+	_state.diplomacy.make_peace(_a, _b)
+	_next_turn()
+	assert_eq(visitor.health, 60)
+
+
+func test_a_unit_that_acted_does_not_heal_anywhere() -> void:
+	var home: City = _city(_a, _at(2, 4))
+	var enemy: City = _city(_b, _at(8, 4))
+	var units: Array[Unit] = [
+		_add("warrior", _a, home.position + Vector2i(1, 0)),
+		_add("warrior", _a, enemy.position + Vector2i(1, 0)),
+		_add("warrior", _a, _at(5, 7)),
+	]
+	for unit: Unit in units:
+		unit.health = 50
+		unit.moves_left = 1
+	Combat.heal(_state, _rules)
+	for unit: Unit in units:
+		assert_eq(unit.health, 50)
+
+
+func test_healing_amounts_come_from_data() -> void:
+	_rules.combat.healing_friendly = 3
+	_rules.combat.healing_neutral = 2
+	_rules.combat.healing_hostile = 1
+	var home: City = _city(_a, _at(2, 4))
+	var enemy: City = _city(_b, _at(8, 4))
+	var friendly: Unit = _add("warrior", _a, home.position + Vector2i(1, 0))
+	var hostile: Unit = _add("warrior", _a, enemy.position + Vector2i(1, 0))
+	var neutral: Unit = _add("warrior", _a, _at(5, 7))
+	for unit: Unit in [friendly, hostile, neutral]:
+		unit.health = 50
+	Combat.heal(_state, _rules)
+	assert_eq([friendly.health, neutral.health, hostile.health], [53, 52, 51])
 
 
 func test_who_hears_about_an_attack() -> void:
