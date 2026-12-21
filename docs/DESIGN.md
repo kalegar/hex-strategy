@@ -67,6 +67,7 @@ A **turn** ends when every living player has finished it.
 
 - Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
 - A unit can move through another player's units unless the two players are at war.
+- Zone of control: entering a tile next to a military unit of a player at war with you uses up the rest of the unit's movement. Any unit is stopped, but only military units exert control. A unit that starts its turn there can leave freely. Previews and move orders use only the enemies you can see, so an unseen enemy is not revealed; the unit just stops when it gets there. A city does not exert control by itself, but a military unit stationed in it does.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
 - Scouts move farther than they can see.

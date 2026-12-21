@@ -116,7 +116,7 @@ func test_hidden_units_do_not_affect_which_moves_are_accepted() -> void:
 	assert_has(search.destinations, _at(5, 2), "nothing is known to be there")
 
 
-func test_a_unit_stops_before_an_unseen_enemy_and_keeps_its_movement() -> void:
+func test_a_unit_stops_before_an_unseen_enemy_and_loses_its_movement() -> void:
 	_shorten_sight("warrior")
 	var mover: Unit = _add("warrior", _a, _at(3, 2))
 	var hidden: Unit = _add("warrior", _b, _at(5, 2))
@@ -127,7 +127,7 @@ func test_a_unit_stops_before_an_unseen_enemy_and_keeps_its_movement() -> void:
 
 	assert_eq(result.error, "")
 	assert_eq(mover.position, _at(4, 2))
-	assert_eq(mover.moves_left, 1)
+	assert_eq(mover.moves_left, 0, "it stopped next to the enemy")
 	assert_true(result.events[0].data["blocked"])
 	assert_not_null(_view(_a).get_entity(hidden.id), "the blocker is now in sight")
 
@@ -217,7 +217,7 @@ func test_a_scout_can_be_stopped_by_what_it_could_not_see() -> void:
 
 	assert_eq(result.error, "")
 	assert_eq(scout.position, _at(4, 2))
-	assert_eq(scout.moves_left, 2)
+	assert_eq(scout.moves_left, 0, "it stopped next to the enemy")
 	assert_true(result.events[0].data["blocked"])
 	assert_not_null(_view(_a).get_entity(hidden.id))
 
