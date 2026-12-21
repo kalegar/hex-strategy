@@ -92,7 +92,7 @@ A **turn** ends when every living player has finished it.
 - A city can have one of each building.
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates growth toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
-- Cities are at least 4 tiles apart. A city the founder cannot see still counts, and trying costs the settler its turn.
+- Cities are at least 4 tiles apart. A city the player has seen, even if it is now out of sight, counts: "Found city" is disabled and the rules refuse the order without costing the turn. A city the player has never seen still counts, but only trying reveals it, and that costs the settler its turn.
 - A player sees their own territory and the tiles next to it.
 
 ### 4.6 Visibility
