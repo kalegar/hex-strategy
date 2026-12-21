@@ -39,6 +39,9 @@ static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
 		total.food += building.food
 		total.production += building.production
 		total.gold += building.gold
+	var lost: int = Economy.production_penalty(state, rules, city.owner_id)
+	if lost > 0 and total.production > 0:
+		total.production = maxi(1, roundi(total.production * (100 - lost) / 100.0))
 	return total
 
 

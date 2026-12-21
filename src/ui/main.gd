@@ -167,6 +167,7 @@ func _connect_game_ui() -> void:
 	_outcome.new_game_pressed.connect(get_tree().reload_current_scene)
 	_city_screen.closed.connect(_selection.close_city)
 	_city_screen.queue_changed.connect(_selection.set_queue)
+	_city_screen.buy_requested.connect(_selection.buy)
 
 
 func _open_save() -> void:
@@ -303,6 +304,8 @@ static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 				text = "Too close to another city"
 			"queue_blocked":
 				text = "A queued move was blocked"
+			"upkeep_unpaid":
+				text = "Out of gold: military upkeep is unpaid"
 			"unit_woken":
 				text = "A unit on alert has seen an enemy"
 			"combat":

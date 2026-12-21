@@ -95,11 +95,19 @@ static func forecast(
 	# A civilian on its own is captured without a fight.
 	if strengths.y <= 0.0:
 		return result
-	result.dealt_min = damage(rules, strengths.x, strengths.y, rules.combat.min_factor)
-	result.dealt_max = damage(rules, strengths.x, strengths.y, rules.combat.max_factor)
+	result.dealt_min = _dealt_by(state, rules, attacker, damage(
+		rules, strengths.x, strengths.y, rules.combat.min_factor
+	))
+	result.dealt_max = _dealt_by(state, rules, attacker, damage(
+		rules, strengths.x, strengths.y, rules.combat.max_factor
+	))
 	if not is_ranged(rules.units[attacker.type_id]) and target != null:
-		result.taken_min = damage(rules, strengths.y, strengths.x, rules.combat.min_factor)
-		result.taken_max = damage(rules, strengths.y, strengths.x, rules.combat.max_factor)
+		result.taken_min = _returned_by(state, rules, target, damage(
+			rules, strengths.y, strengths.x, rules.combat.min_factor
+		))
+		result.taken_max = _returned_by(state, rules, target, damage(
+			rules, strengths.y, strengths.x, rules.combat.max_factor
+		))
 	return result
 
 
@@ -129,8 +137,14 @@ static func resolve(
 		outcome["captured"] = true
 		return outcome
 
-	var dealt: int = damage(rules, strengths.x, strengths.y, _roll(state, rules))
-	var taken: int = 0 if ranged else damage(rules, strengths.y, strengths.x, _roll(state, rules))
+	var dealt: int = _dealt_by(
+		state, rules, attacker, damage(rules, strengths.x, strengths.y, _roll(state, rules))
+	)
+	var taken: int = 0
+	if not ranged:
+		taken = _returned_by(
+			state, rules, target, damage(rules, strengths.y, strengths.x, _roll(state, rules))
+		)
 	if city != null:
 		# Only a melee unit can finish a city off.
 		dealt = mini(dealt, city.health - (1 if ranged else 0))
@@ -286,6 +300,17 @@ static func _defence(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i
 
 static func _city_attack(rules: Ruleset, city: City) -> float:
 	return rules.combat.city_ranged_strength * _condition(city.health, rules.combat.city_health)
+
+
+## Damage dealt by a military unit, less what its owner's unpaid upkeep takes off.
+static func _dealt_by(state: GameState, rules: Ruleset, attacker: Unit, amount: int) -> int:
+	return Economy.weakened(state, rules, attacker.owner_id, amount)
+
+
+## Damage struck back by whatever was attacked. A unit's is weakened by its
+## owner's unpaid upkeep, a city's is not.
+static func _returned_by(state: GameState, rules: Ruleset, target: SimEntity, amount: int) -> int:
+	return Economy.weakened(state, rules, target.owner_id, amount) if target is Unit else amount
 
 
 static func _condition(health: int, full: int) -> float:

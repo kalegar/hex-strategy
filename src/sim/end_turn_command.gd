@@ -51,5 +51,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
 			events.append_array(CityRules.process_turn(state, rules, city))
+		# After the cities, so that this turn's income can pay for it.
+		for player_id: int in state.living_player_ids():
+			events.append_array(Economy.pay_upkeep(state, rules, player_id))
 		events.append(GameEvent.new("turn_started", {"turn": state.turn}))
 	return events

@@ -6,6 +6,8 @@ extends PanelContainer
 signal closed
 ## The player wants this production queue instead.
 signal queue_changed(city_id: int, queue: Array[String])
+## The player wants to buy this building outright.
+signal buy_requested(city_id: int, building_id: String)
 
 var _title: Label = Label.new()
 var _body: VBoxContainer = VBoxContainer.new()
@@ -113,6 +115,8 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		label.text = text
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
+		if rules.buildings.has(item):
+			row.add_child(_buy_button(state, city, item, rules))
 		var up: Button = _button("Up", _move.bind(city, i, i - 1))
 		up.disabled = i == 0
 		row.add_child(up)
@@ -138,7 +142,23 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		var button: Button = _button(text, _append.bind(city, item))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.disabled = city.queue.size() >= rules.city.max_queue
-		_body.add_child(button)
+		if not rules.buildings.has(item):
+			_body.add_child(button)
+			continue
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_child(button)
+		row.add_child(_buy_button(state, city, item, rules))
+		_body.add_child(row)
+
+
+## A button to buy a building outright, showing the price. Disabled if the player
+## cannot afford it or the city has it.
+func _buy_button(state: GameState, city: City, item: String, rules: Ruleset) -> Button:
+	var price: int = Economy.price(rules, item)
+	var button: Button = _button("Buy (%d gold)" % price, buy_requested.emit.bind(city.id, item))
+	button.disabled = city.buildings.has(item) or state.players[city.owner_id].gold < price
+	return button
 
 
 func _append(city: City, item: String) -> void:
