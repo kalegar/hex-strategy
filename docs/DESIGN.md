@@ -81,7 +81,7 @@ A **turn** ends when every living player has finished it.
 - A melee winner advances and survives the fight. A civilian on its own is captured; ranged units cannot attack one.
 - Ranged units can fire on anything in range that their owner can see. They can weaken a city but not take it.
 - A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.
-- Cities do not attack on their own.
+- A city can fire once a turn on an enemy military unit within its range (2) that its owner can see, without return fire. Its strength falls as it is wounded. It cannot fire on civilians or cities. Select the city and right-click the target; the damage is previewed. Range and strength are in `data/rules/combat.tres`. Cities do not fire on their own.
 - An attack uses up the unit's turn.
 
 ### 4.5 Cities

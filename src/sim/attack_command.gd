@@ -43,22 +43,32 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	state.diplomacy.withdraw_offers(player_id, defender)
 	var outcome: Dictionary = Combat.resolve(state, rules, unit, target)
 
+	var events: Array[GameEvent] = report(state, sight, player_id, defender, origin, target, outcome)
+	if decisive and outcome["captured"]:
+		events.append_array(Victory.update(state, rules, defender))
+	return events
+
+
+## The combat events for each player who should hear of an attack: both sides, and
+## anyone who saw the target hex, given what each could see before it happened.
+static func report(
+	state: GameState, sight: Dictionary[int, Dictionary], attacker: int, defender: int,
+	origin: Vector2i, target: Vector2i, outcome: Dictionary
+) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for player: int in sight:
-		var involved: bool = player == player_id or player == defender
+		var involved: bool = player == attacker or player == defender
 		if not involved and not sight[player].has(target):
 			continue
 		var data: Dictionary = outcome.duplicate()
 		# An attacker the player has not met stays unnamed.
-		var knows: bool = involved or state.diplomacy.has_met(player, player_id)
-		data["attacker"] = player_id if knows else 0
+		var knows: bool = involved or state.diplomacy.has_met(player, attacker)
+		data["attacker"] = attacker if knows else 0
 		data["to"] = PlainData.hex_to_data(target)
 		# A ranged attacker out of sight stays unknown.
 		if sight[player].has(origin):
 			data["from"] = PlainData.hex_to_data(origin)
 		events.append(GameEvent.new("combat", data, player))
-	if decisive and outcome["captured"]:
-		events.append_array(Victory.update(state, rules, defender))
 	return events
 
 

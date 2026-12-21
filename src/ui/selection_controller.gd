@@ -135,10 +135,15 @@ func build(improvement_id: String) -> void:
 		_session.submit(BuildCommand.create(player_id, selected_id, improvement_id))
 
 
-## Orders the selected unit to attack the hex, or else to move there, queuing the
+## Orders the selected city to fire on the hex, or the selected unit to attack it
+## or else to move there, queuing the
 ## move if it is too far for this turn.
 func order(hex: Vector2i) -> void:
-	if _targets.has(hex):
+	var city: City = selected_city()
+	if city != null:
+		if _targets.has(hex):
+			_session.submit(CityAttackCommand.create(player_id, city.id, hex))
+	elif _targets.has(hex):
 		_session.submit(AttackCommand.create(player_id, selected_id, hex))
 	elif _search != null and _search.destinations.has(hex):
 		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
@@ -192,6 +197,8 @@ func _select(id: int) -> void:
 	_targets.clear()
 	if unit != null:
 		_targets = Combat.targets(_state, _rules, unit)
+	elif city != null and city.owner_id == player_id:
+		_targets = Combat.city_targets(_state, _rules, city)
 	_map_view.units.select(selected_id)
 	_map_view.cities.select(selected_id)
 	_map_view.markings_changed.emit()
@@ -243,7 +250,10 @@ func _preview_attack() -> void:
 	var text: String = ""
 	if _map_view.hovered != null:
 		var hovered: Vector2i = _map_view.hovered
-		if _targets.has(hovered):
+		var city: City = selected_city()
+		if city != null and _targets.has(hovered):
+			text = describe_forecast(Combat.city_forecast(_state, _rules, city, hovered))
+		elif city == null and _targets.has(hovered):
 			var unit: Unit = _state.get_entity(selected_id) as Unit
 			text = describe_forecast(Combat.forecast(_state, _rules, unit, hovered))
 	forecast_changed.emit(text)
