@@ -24,8 +24,8 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	return check(state, rules, unit, Visibility.visible_hexes(state, rules, player_id))
 
 
-## Why this unit cannot found a city, considering only the cities on the hexes
-## given. Empty if it can.
+## Why this unit cannot found a city, considering the cities on the hexes
+## given and those the player remembers seeing. Empty if it can.
 static func check(
 	state: GameState, rules: Ruleset, unit: Unit, visible: Dictionary[Vector2i, bool]
 ) -> String:
@@ -39,6 +39,10 @@ static func check(
 	for city: City in state.cities():
 		var known: bool = city.owner_id == unit.owner_id or visible.has(city.position)
 		if known and Hex.distance(city.position, unit.position) < rules.city.min_distance:
+			return "Too close to another city"
+	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
+	for remembered: City in memory.cities.values():
+		if Hex.distance(remembered.position, unit.position) < rules.city.min_distance:
 			return "Too close to another city"
 	return ""
 

@@ -79,6 +79,40 @@ func test_an_unseen_city_stops_founding_at_the_cost_of_the_turn() -> void:
 	assert_eq(_state.cities().size(), 1)
 
 
+func test_a_remembered_city_stops_founding_without_costing_the_turn() -> void:
+	var city: City = _city(_b, _at(3, 4))
+	var settler: Unit = _add("settler", _a, city.position + Vector2i(3, 0))
+	# The settler saw the city, then it fell out of sight behind mountains.
+	_state.memory_of(_a).record(_state, {city.position: true})
+	_state.map.tiles[city.position + Vector2i(2, 0)] = Tile.new("mountain")
+	assert_false(Visibility.visible_hexes(_state, _rules, _a).has(city.position))
+	var moves: float = settler.moves_left
+
+	assert_eq(_found(_a, settler), "Too close to another city")
+	var result: CommandResult = _simulation.submit(FoundCityCommand.create(_a, settler.id))
+
+	assert_eq(result.error, "Too close to another city")
+	assert_eq(settler.moves_left, moves)
+	assert_not_null(_state.get_entity(settler.id))
+
+
+func test_the_button_check_counts_a_remembered_city() -> void:
+	var city: City = _city(_b, _at(3, 4))
+	var settler: Unit = _add("settler", _a, city.position + Vector2i(3, 0))
+	_state.memory_of(_a).record(_state, {city.position: true})
+	_state.map.tiles[city.position + Vector2i(2, 0)] = Tile.new("mountain")
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(_state, _rules, _a)
+	assert_eq(FoundCityCommand.check(_state, _rules, settler, visible), "Too close to another city")
+
+
+func test_the_button_check_ignores_a_city_never_seen() -> void:
+	var city: City = _city(_b, _at(3, 4))
+	var settler: Unit = _add("settler", _a, city.position + Vector2i(3, 0))
+	_state.map.tiles[city.position + Vector2i(2, 0)] = Tile.new("mountain")
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(_state, _rules, _a)
+	assert_eq(FoundCityCommand.check(_state, _rules, settler, visible), "")
+
+
 func test_a_claimed_tile_is_not_claimed_again() -> void:
 	var first: City = _city(_a, _at(3, 4))
 	var second: City = _city(_b, _at(7, 4))
