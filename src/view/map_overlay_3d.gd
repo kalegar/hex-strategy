@@ -4,6 +4,7 @@ extends CanvasLayer
 ## health, and the turns to a far tile. Drawn flat so that it stays readable.
 
 const FONT_SIZE: int = 15
+const LINE_HEIGHT: float = FONT_SIZE + 3.0
 
 var _view: MapView3D
 var _map_view: MapView
@@ -26,19 +27,28 @@ func queue_redraw() -> void:
 	_canvas.queue_redraw()
 
 
+## The lines of a city's label, one to a line: its name, then its production if
+## it is the viewer's own.
 func city_text(city_id: int) -> String:
 	var city: City = _map_view.units.state.get_entity(city_id) as City
-	return _map_view.cities.label_text(city) if city != null else ""
+	return "\n".join(_map_view.cities.label_lines(city)) if city != null else ""
 
 
-## The box holding a city's name, on screen.
+## The box holding a city's label, on screen.
 func city_label_rect(city_id: int) -> Rect2:
 	var city: City = _map_view.units.state.get_entity(city_id) as City
-	var width: float = ThemeDB.fallback_font.get_string_size(
-		city_text(city_id), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
-	).x + 12.0
+	var lines: PackedStringArray = city_text(city_id).split("\n")
+	var width: float = 0.0
+	for line: String in lines:
+		width = maxf(width, ThemeDB.fallback_font.get_string_size(
+			line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
+		).x)
+	width += 12.0
+	var extra: float = LINE_HEIGHT * (lines.size() - 1)
 	var at: Vector2 = _view.screen_position(city.position, 1.35)
-	return Rect2(at - Vector2(width / 2.0, FONT_SIZE + 5.0), Vector2(width, FONT_SIZE + 6.0))
+	return Rect2(
+		at - Vector2(width / 2.0, FONT_SIZE + 5.0 + extra), Vector2(width, FONT_SIZE + 6.0 + extra)
+	)
 
 
 ## The city whose name is at a screen position, or 0.
@@ -92,8 +102,13 @@ func _draw() -> void:
 		var fogged: bool = _map_view.is_fogged(city.position)
 		_canvas.draw_rect(box, Color(0.0, 0.0, 0.0, 0.65))
 		var text_color: Color = Color.WHITE.darkened(MapView.FOG_SHADE if fogged else 0.0)
-		_canvas.draw_string(ThemeDB.fallback_font, box.position + Vector2(6.0, FONT_SIZE + 1.0),
-				city_text(city.id), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, text_color)
+		var lines: PackedStringArray = city_text(city.id).split("\n")
+		for i: int in lines.size():
+			_canvas.draw_string(
+				ThemeDB.fallback_font,
+				box.position + Vector2(6.0, FONT_SIZE + 1.0 + LINE_HEIGHT * i),
+				lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, text_color
+			)
 		if city.capital_of != 0:
 			var center: Vector2 = Vector2(box.position.x - 9.0, box.get_center().y)
 			_canvas.draw_colored_polygon(PackedVector2Array([

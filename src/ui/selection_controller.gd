@@ -42,7 +42,8 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	_state = state
 	_map_view.units.show_units(state, _rules, _map_view.layout)
 	_map_view.cities.show_cities(
-		state, _rules, _map_view.layout, Visibility.visible_hexes(state, _rules, viewer_id)
+		state, _rules, _map_view.layout, Visibility.visible_hexes(state, _rules, viewer_id),
+		viewer_id
 	)
 	_select(selected_id)
 	_map_view.announce_world()

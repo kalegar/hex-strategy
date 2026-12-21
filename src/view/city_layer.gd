@@ -3,11 +3,15 @@ extends Node2D
 ## Draws borders, cities and the tiles the selected city is working.
 
 const FONT_SIZE: int = 16
+## The distance from one line of a label to the next.
+const LINE_HEIGHT: float = FONT_SIZE + 3.0
 
 var _layout: HexLayout
 var _state: GameState
 var _rules: Ruleset
 var selected_id: int = 0
+## Whose view this is. Only their cities show what they are building.
+var viewer_id: int = 0
 ## The hexes in sight. What is elsewhere is remembered, and drawn fogged.
 ## Everything is drawn in full while this is empty.
 var _visible: Dictionary[Vector2i, bool] = {}
@@ -17,15 +21,16 @@ var _labels: Dictionary[int, Rect2] = {}
 
 func show_cities(
 	state: GameState, rules: Ruleset, layout: HexLayout,
-	visible_now: Dictionary[Vector2i, bool] = {}
+	visible_now: Dictionary[Vector2i, bool] = {}, viewer: int = 0
 ) -> void:
 	_visible = visible_now
+	viewer_id = viewer
 	_state = state
 	_rules = rules
 	_layout = layout
 	_labels.clear()
 	for city: City in state.cities():
-		_labels[city.id] = _label_rect(city)
+		_labels[city.id] = label_rect(city)
 	queue_redraw()
 
 
@@ -58,14 +63,45 @@ func label_text(city: City) -> String:
 	return text
 
 
-## The box behind a city's name, above the units that may share the hex.
-func _label_rect(city: City) -> Rect2:
-	var width: float = ThemeDB.fallback_font.get_string_size(
-		label_text(city), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
-	).x + 12.0
+## What the viewer's own city is building and when it will be done, or an empty
+## string for any other city, since their production is not known.
+func production_text(city: City) -> String:
+	if city.owner_id != viewer_id:
+		return ""
+	if city.queue.is_empty():
+		return "Nothing queued"
+	var item: String = _rules.item_name(city.queue[0])
+	if CityRules.is_waiting_for_room(_state, _rules, city):
+		return "%s: waiting for room" % item
+	var turns: int = CityRules.turns_to_finish(_state, _rules, city)
+	return "%s: %d %s" % [item, turns, "turn" if turns == 1 else "turns"]
+
+
+## The lines of a city's label: its name, then its production if the viewer owns it.
+func label_lines(city: City) -> Array[String]:
+	var lines: Array[String] = [label_text(city)]
+	var production: String = production_text(city)
+	if not production.is_empty():
+		lines.append(production)
+	return lines
+
+
+## The box behind a city's label, above the units that may share the hex.
+func label_rect(city: City) -> Rect2:
+	var lines: Array[String] = label_lines(city)
+	var width: float = 0.0
+	for line: String in lines:
+		width = maxf(width, ThemeDB.fallback_font.get_string_size(
+			line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE
+		).x)
+	width += 12.0
 	var baseline: Vector2 = _layout.hex_to_pixel(city.position) \
 			+ Vector2(0.0, -_layout.size * 0.6 - 4.0)
-	return Rect2(baseline + Vector2(-width / 2.0, -FONT_SIZE), Vector2(width, FONT_SIZE + 5.0))
+	var extra: float = LINE_HEIGHT * (lines.size() - 1)
+	return Rect2(
+		baseline + Vector2(-width / 2.0, -FONT_SIZE - extra),
+		Vector2(width, FONT_SIZE + 5.0 + extra)
+	)
 
 
 func _draw() -> void:
@@ -82,13 +118,14 @@ func _draw() -> void:
 		var frame: Color = MapView.SELECTION_COLOR if city.id == selected_id else Color.WHITE
 		draw_rect(box, shade(frame, city.position), false, 3.0)
 		# Above the units that may share the hex.
-		var label: String = label_text(city)
 		var box_of_label: Rect2 = _labels[city.id]
-		var at: Vector2 = Vector2(box_of_label.position.x, center.y - half - 4.0)
 		var width: float = box_of_label.size.x
 		draw_rect(box_of_label, Color(0.0, 0.0, 0.0, 0.65))
-		draw_string(ThemeDB.fallback_font, at, label, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE,
-				shade(Color.WHITE, city.position))
+		var lines: Array[String] = label_lines(city)
+		for i: int in lines.size():
+			var at: Vector2 = box_of_label.position + Vector2(0.0, FONT_SIZE + LINE_HEIGHT * i)
+			draw_string(ThemeDB.fallback_font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, width,
+					FONT_SIZE, shade(Color.WHITE, city.position))
 		if city.capital_of != 0:
 			_draw_diamond(
 				Vector2(box_of_label.position.x - 9.0, box_of_label.get_center().y),
