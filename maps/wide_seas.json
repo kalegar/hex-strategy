@@ -1,0 +1,33 @@
+{
+	"name": "Wide Seas",
+	"wraps": true,
+	"terrain": {"G": "grassland", "P": "plains", "D": "desert", "W": "water", "M": "mountain"},
+	"features": {"f": "forest", "h": "hills"},
+	"starts": [[7, 8], [56, 15]],
+	"rows": [
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W W W W W W W W W W P W G W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W W W W W W Pf W W P W W Pf P M G W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W W W W W W M P G G Gh G G G Dh G W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W W W Pf Gh G Pf M Gf Gf P G Pf P P M G P W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W W Gf G G M G G G G P Gf G Gh D D Gf D D Gf Dh W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
+		"W W W W W W W G Gh D G Gh Ph G Pf G G G G P G G D G Gf Ph M Gh W W W W W W W W W W W W W W D D W G W W P G W W W W W W W W W W W W W W",
+		"W W W W W W W Gf Gf D Dh M Gh P Dh D G Gf D G G Gh G P P G M W W W W W W W W W W W W W G G M Gf P Gf G Gf P G P Dh P W W W W W W W W W W W",
+		"W W W W W W W G G P G Gf M Pf P M M D Dh Pf Pf Dh G Pf G D G W Gf W W W W W W W W W W W D G D Pf P D P Dh M G G G M Gf Ph W W W W W W W W W",
+		"W W W W W W W G G P Ph Gf P P G D Pf Pf G Gf G Gf G G D P G W M W W W W W W W W G P P G M G P Pf P Gh G G G G G D Ph M W W W W W W W W W",
+		"W W W W W W P Pf G G G Gf Pf P D D Gf P Gf D G Gf D D Gf G Gh G W W W W W W W W W P D Gf G G Dh G G P Ph M M D Gf G Gf M G W G M W W W W W W",
+		"G G P D P G G G Gf G Gf P M M P Gh P P D Gh G M G P M P D Gh W W W W W W W M P G M D P G G M D Pf D G Gh G Gh P D P Ph P P Pf Gf G D P D G",
+		"G D P D G Gf Pf P P Ph P D P Gh G Gh G D Pf D M G G P D M G P M W W W W W W W Gh D P M P G M G Gh D P P Gh P M M P Gf G Gf G G G P D P G G",
+		"W W W W W W M G W G M Gf G Gf D M M Ph P G G Dh G G Gf D P W W W W W W W W W G Gh G Gf D D Gf G D Gf P Gf D D P Pf Gf G G G Pf P W W W W W W",
+		"W W W W W W W W W M Ph D G G G G G Gh P Pf P G M G P P G W W W W W W W W M W G P D G G Gf G Gf G Pf Pf D G P P Gf Ph P G G W W W W W W W",
+		"W W W W W W W W W Ph Gf M G G G M Dh P D P Pf D G D W W W W W W W W W W W Gf W G D G Pf G Dh Pf Pf Dh D M M P Pf M Gf G P G G W W W W W W W",
+		"W W W W W W W W W W W P Dh P G P Gf G Gf P Gf M G G W W W W W W W W W W W W W M G P P G Gh G G D Gf G D Dh P Gh M Dh D Gf Gf W W W W W W W",
+		"W W W W W W W W W W W W W W G P W W G W D D W W W W W W W W W W W W W W Gh M Ph Gf G D G G P G G G G Pf G Ph Gh G D Gh G W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W Dh Gf D D Gf D D Gh G Gf P G G G G M G G Gf W W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W P G M P P Pf G P Gf Gf M Pf G Gh Pf W W W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W G Dh G G G Gh G G P M W W W W W W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W G M P Pf W W P W W Pf W W W W W W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W G W P W W W W W W W W W W W W W W W W",
+		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W"
+	]
+}

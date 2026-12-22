@@ -27,9 +27,10 @@ func remember_camera(player_id: int) -> void:
 
 
 ## Returns the camera to where this player left it, or shows the whole area.
-func restore_camera(player_id: int, area: Rect2) -> void:
+func restore_camera(player_id: int, area: Rect2, period: float = 0.0) -> void:
+	_camera.period = period
 	if _camera_views.has(player_id):
 		_camera.position = _camera_views[player_id][0]
 		_camera.zoom = _camera_views[player_id][1]
 	else:
-		_camera.frame(area)
+		_camera.frame(area, period)

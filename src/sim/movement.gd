@@ -22,6 +22,16 @@ class_name Movement
 ## refused without giving anything away, and the unit may be stopped on the way.
 
 
+## The enemies that bar a unit's way or control the hexes around them, gathered
+## once, so that a search does not look through every unit at every step.
+class Threats:
+	## Hexes holding a unit or city of a player at war with the unit's owner.
+	var held: Dictionary[Vector2i, bool] = {}
+	## Where their military units control the land, and the water.
+	var on_land: Dictionary[Vector2i, bool] = {}
+	var at_sea: Dictionary[Vector2i, bool] = {}
+
+
 class Search:
 	## Movement left on arrival, for every hex the unit can pass through.
 	var remaining: Dictionary[Vector2i, float] = {}
@@ -70,18 +80,23 @@ static func route(
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
 	var type: UnitType = rules.units[unit.type_id]
+	# No need to search the whole map for a way onto ground it cannot enter.
+	var goal: Tile = _known_tile(state, memory, visible, explored, destination)
+	if goal != null and not can_enter(state, rules, type, unit.owner_id, destination, goal):
+		return null
+	var threats: Threats = _threats(state, rules, unit, visible)
 	# Per hex, the turn it is reached on and the movement left then.
 	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
 	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
 	var previous: Dictionary[Vector2i, Vector2i] = {}
-	var frontier: Array[Vector2i] = [unit.position]
+	var frontier: HexQueue = HexQueue.new()
+	frontier.push(unit.position, 1, unit.moves_left)
 	while not frontier.is_empty():
-		var best: int = 0
-		for i: int in range(1, frontier.size()):
-			var other: Vector2i = frontier[i]
-			if _sooner(turn[other], remaining[other], turn[frontier[best]], remaining[frontier[best]]):
-				best = i
-		var hex: Vector2i = frontier.pop_at(best)
+		var entry: Array = frontier.pop()
+		var hex: Vector2i = entry[3]
+		# Passed over if a better way here has been found since.
+		if entry[0] != turn[hex] or entry[1] != remaining[hex]:
+			continue
 		if hex == destination:
 			break
 		var moves: float = remaining[hex]
@@ -100,18 +115,17 @@ static func route(
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
 				cost = _step_cost(rules, type, from, tile)
-			if visible.has(next) and _is_hostile(state, unit, next):
+			if threats.held.has(next):
 				continue
 			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
-			if _in_enemy_zone(state, rules, unit, next, tile, visible):
+			if _in_enemy_zone(state, rules, unit, threats, next, tile):
 				left = 0.0
 			if turn.has(next) and not _sooner(at, left, turn[next], remaining[next]):
 				continue
 			turn[next] = at
 			remaining[next] = left
 			previous[next] = hex
-			if not frontier.has(next):
-				frontier.append(next)
+			frontier.push(next, at, left)
 	if not previous.has(destination):
 		return null
 	var result: Route = Route.new()
@@ -143,17 +157,18 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
 	var type: UnitType = rules.units[unit.type_id]
+	var threats: Threats = _threats(state, rules, unit, visible)
 	var result: Search = Search.new()
 	result._start = unit.position
 	result.remaining[unit.position] = unit.moves_left
-	var frontier: Array[Vector2i] = [unit.position]
+	# Expanding the hex with the most movement left first finds the cheapest paths.
+	var frontier: HexQueue = HexQueue.new()
+	frontier.push(unit.position, 1, unit.moves_left)
 	while not frontier.is_empty():
-		# Expanding the hex with the most movement left first finds the cheapest paths.
-		var best: int = 0
-		for i: int in range(1, frontier.size()):
-			if result.remaining[frontier[i]] > result.remaining[frontier[best]]:
-				best = i
-		var hex: Vector2i = frontier.pop_at(best)
+		var entry: Array = frontier.pop()
+		var hex: Vector2i = entry[3]
+		if entry[1] != result.remaining[hex]:
+			continue
 		var moves: float = result.remaining[hex]
 		var from: Tile = _known_tile(state, memory, visible, explored, hex)
 		if moves <= 0:
@@ -167,16 +182,16 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
 				cost = _step_cost(rules, type, from, tile)
-			if visible.has(next) and _is_hostile(state, unit, next):
+			if threats.held.has(next):
 				continue
 			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
-			if _in_enemy_zone(state, rules, unit, next, tile, visible):
+			if _in_enemy_zone(state, rules, unit, threats, next, tile):
 				left = 0.0
 			if result.remaining.has(next) and result.remaining[next] >= left:
 				continue
 			result.remaining[next] = left
 			result._previous[next] = hex
-			frontier.append(next)
+			frontier.push(next, 1, left)
 
 	for hex: Vector2i in result.remaining:
 		if hex != unit.position and (not visible.has(hex) or _can_stop(state, rules, unit, hex)):
@@ -196,10 +211,11 @@ static func follow(
 	var previous: Vector2i = unit.position
 	var type: UnitType = rules.units[unit.type_id]
 	var known: Dictionary = state.explored.get(unit.owner_id, {}).duplicate()
+	var threats: Threats = _threats(state, rules, unit)
 	for i: int in path.size():
 		var tile: Tile = state.map.get_tile(path[i])
 		if moves <= 0 or not can_enter(state, rules, type, unit.owner_id, path[i], tile) \
-				or _is_hostile(state, unit, path[i]):
+				or threats.held.has(path[i]):
 			break
 		var from: Tile = state.map.get_tile(previous)
 		var crossing: bool = _crosses_shore(rules, type, from, tile)
@@ -208,7 +224,7 @@ static func follow(
 			break
 		moves = 0.0 if crossing else _spend(moves, _step_cost(rules, type, from, tile))
 		# Judged on what is really there, so an enemy not yet seen still stops it.
-		if _in_enemy_zone(state, rules, unit, path[i], tile):
+		if _in_enemy_zone(state, rules, unit, threats, path[i], tile):
 			moves = 0.0
 		previous = path[i]
 		if _can_stop(state, rules, unit, path[i]):
@@ -271,41 +287,49 @@ static func _spend(moves: float, cost: float) -> float:
 	return left if left > 0.001 else 0.0
 
 
-## Whether the hex holds a unit or city of a player at war with this one's owner.
-static func _is_hostile(state: GameState, unit: Unit, hex: Vector2i) -> bool:
-	var city: City = state.city_at(hex)
-	if city != null and state.diplomacy.at_war(unit.owner_id, city.owner_id):
-		return true
-	for other: Unit in state.units_at(hex):
-		if state.diplomacy.at_war(unit.owner_id, other.owner_id):
-			return true
-	return false
+## Where the enemies of the unit's owner are. Only those on hexes in `seen`
+## count, if it is given.
+static func _threats(
+	state: GameState, rules: Ruleset, unit: Unit, seen: Variant = null
+) -> Threats:
+	var result: Threats = Threats.new()
+	for entity: SimEntity in state.entities.values():
+		if not state.diplomacy.at_war(unit.owner_id, entity.owner_id):
+			continue
+		var city: City = entity as City
+		var other: Unit = entity as Unit
+		var hex: Vector2i = city.position if city != null else other.position
+		if seen != null:
+			var visible: Dictionary[Vector2i, bool] = seen
+			if not visible.has(hex):
+				continue
+		result.held[hex] = true
+		if other == null:
+			continue
+		var type: UnitType = rules.units[other.type_id]
+		if type.unit_class != UnitType.UnitClass.MILITARY:
+			continue
+		if type.naval:
+			result.at_sea[hex] = true
+		elif not Embarking.is_embarked(state, rules, other):
+			result.on_land[hex] = true
+	return result
 
 
 ## Whether a hex is next to a military unit of a player at war with this unit's
 ## owner, on the same side of the shore. `tile` is the hex's, or null if unknown.
-## Only the units the owner can see count, if `seen` is given.
 static func _in_enemy_zone(
-	state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i, tile: Tile,
-	seen: Variant = null
+	state: GameState, rules: Ruleset, unit: Unit, threats: Threats, hex: Vector2i, tile: Tile
 ) -> bool:
 	var naval: bool = rules.units[unit.type_id].naval
 	var on_water: bool = rules.terrain.is_water(tile) if tile != null else naval
 	# A ship putting into port is out of reach of anything on land.
 	if naval and not on_water:
 		return false
-	for next: Vector2i in state.map.neighbors(hex):
-		if seen != null:
-			var visible: Dictionary[Vector2i, bool] = seen
-			if not visible.has(next):
-				continue
-		for other: Unit in state.units_at(next):
-			var type: UnitType = rules.units[other.type_id]
-			if type.unit_class == UnitType.UnitClass.MILITARY and type.naval == on_water \
-					and not Embarking.is_embarked(state, rules, other) \
-					and state.diplomacy.at_war(unit.owner_id, other.owner_id):
-				return true
-	return false
+	var controllers: Dictionary[Vector2i, bool] = threats.at_sea if on_water else threats.on_land
+	if controllers.is_empty():
+		return false
+	return state.map.neighbors(hex).any(func(next: Vector2i) -> bool: return controllers.has(next))
 
 
 static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> bool:

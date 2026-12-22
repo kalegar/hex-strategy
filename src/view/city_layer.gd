@@ -41,9 +41,12 @@ func select(city_id: int) -> void:
 
 ## The ID of the city whose name is at this position, or 0.
 func city_label_at(point: Vector2) -> int:
-	for city_id: int in _labels:
-		if _labels[city_id].has_point(point):
-			return city_id
+	if _state == null:
+		return 0
+	for offset: float in _layout.copies(_state.map):
+		for city_id: int in _labels:
+			if _labels[city_id].has_point(point - Vector2(offset, 0.0)):
+				return city_id
 	return 0
 
 
@@ -107,6 +110,12 @@ func label_rect(city: City) -> Rect2:
 func _draw() -> void:
 	if _state == null:
 		return
+	for offset: float in _layout.copies(_state.map):
+		draw_set_transform(Vector2(offset, 0.0))
+		_draw_all()
+
+
+func _draw_all() -> void:
 	for hex: Vector2i in _state.territory:
 		_draw_border(hex, shade(_color(_state.owner_of(hex)), hex))
 	for city: City in _state.cities():
@@ -152,7 +161,7 @@ func _draw_border(hex: Vector2i, color: Color) -> void:
 	var corners: PackedVector2Array = _layout.corners(hex)
 	var center: Vector2 = _layout.hex_to_pixel(hex)
 	for next: Vector2i in Hex.neighbors(hex):
-		if _state.owner_of(next) == _state.owner_of(hex):
+		if _state.owner_of(_state.map.wrapped(next)) == _state.owner_of(hex):
 			continue
 		# The shared edge is the one whose two corners are nearest the neighbor.
 		var toward: Vector2 = (_layout.hex_to_pixel(next) - center).normalized()

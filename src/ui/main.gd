@@ -147,7 +147,7 @@ func _begin(session: GameSession) -> void:
 	_start.hide()
 	_map_view.show_map(_view.map)
 	_show_view()
-	_hotseat.restore_camera(_viewer_id, _map_view.bounds())
+	_hotseat.restore_camera(_viewer_id, _map_view.bounds(), _map_view.period())
 	if _view.winner != 0:
 		_handover.hide()
 		_outcome.show_victory(_view)
@@ -283,7 +283,7 @@ func _hand_over(previous: int) -> void:
 
 ## The player has taken the screen.
 func _begin_turn() -> void:
-	_hotseat.restore_camera(_viewer_id, _map_view.bounds())
+	_hotseat.restore_camera(_viewer_id, _map_view.bounds(), _map_view.period())
 	_error.text = _notices.get(_viewer_id, "")
 	_notices.erase(_viewer_id)
 	_auto_focus()

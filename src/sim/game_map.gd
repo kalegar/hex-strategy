@@ -50,6 +50,16 @@ func _wrap_all(hexes: Array[Vector2i]) -> Array[Vector2i]:
 	return hexes
 
 
+## A walk as hexes on the endless grid, each beside the one before.
+func unrolled(hexes: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in hexes:
+		if not result.is_empty():
+			hex = Hex.nearest(result.back(), hex, _wrap_width())
+		result.append(hex)
+	return result
+
+
 ## The tile at a hex, or null if the hex is off the map.
 func get_tile(hex: Vector2i) -> Tile:
 	return tiles.get(hex)
