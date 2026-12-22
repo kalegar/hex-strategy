@@ -14,6 +14,8 @@ static func free_hex(
 		if tile == null or not Movement.can_enter(state, rules, unit_type, owner, hex, tile) \
 				or (not unit_type.naval and rules.terrain.is_water(tile)):
 			continue
+		if Borders.is_closed(state, owner, state.owner_of(hex)):
+			continue
 		var city: City = state.city_at(hex)
 		if city != null and city.owner_id != owner:
 			continue

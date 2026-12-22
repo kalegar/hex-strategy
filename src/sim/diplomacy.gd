@@ -1,13 +1,15 @@
 class_name Diplomacy
 extends RefCounted
-## Who has met whom, who is at war, and who has offered peace. Players who are not
-## at war are at peace.
+## Who has met whom and who is at war, the offers standing between players and the
+## agreements in force. Players who are not at war are at peace.
 
 ## Each pair as (lower player ID, higher player ID).
 var _met: Dictionary[Vector2i, bool] = {}
 var _wars: Dictionary[Vector2i, bool] = {}
-## Standing peace offers, each as (offering player, player offered to).
-var _offers: Dictionary[Vector2i, bool] = {}
+## The standing offer between a pair, at most one.
+var _offers: Dictionary[Vector2i, Deal] = {}
+var _agreements: Array[Agreement] = []
+var _next_offer: int = 1
 
 
 func has_met(a: int, b: int) -> bool:
@@ -24,12 +26,14 @@ func at_war(a: int, b: int) -> bool:
 	return _wars.has(_pair(a, b))
 
 
-## Players at war have met. Any earlier offers between them lapse.
+## Players at war have met. War ends every offer and agreement between them.
 func declare_war(a: int, b: int) -> void:
 	assert(a != b, "A player cannot fight themselves")
 	meet(a, b)
 	_wars[_pair(a, b)] = true
 	withdraw_offers(a, b)
+	for agreement: Agreement in agreements_between(a, b):
+		_agreements.erase(agreement)
 
 
 func make_peace(a: int, b: int) -> void:
@@ -37,18 +41,69 @@ func make_peace(a: int, b: int) -> void:
 	withdraw_offers(a, b)
 
 
+## The offer standing between two players, whichever made it, or null.
+func offer_between(a: int, b: int) -> Deal:
+	return _offers.get(_pair(a, b))
+
+
 func has_offered(from: int, to: int) -> bool:
-	return _offers.has(Vector2i(from, to))
+	var offer: Deal = offer_between(from, to)
+	return offer != null and offer.from == from
 
 
-func offer_peace(from: int, to: int) -> void:
-	_offers[Vector2i(from, to)] = true
+## Takes the place of any offer between the two.
+func set_offer(offer: Deal) -> void:
+	offer.id = _next_offer
+	_next_offer += 1
+	_offers[_pair(offer.from, offer.to)] = offer
 
 
-## Removes the offers between two players, in both directions.
+## Removes the offer between two players.
 func withdraw_offers(a: int, b: int) -> void:
-	_offers.erase(Vector2i(a, b))
-	_offers.erase(Vector2i(b, a))
+	_offers.erase(_pair(a, b))
+
+
+func agreements_between(a: int, b: int) -> Array[Agreement]:
+	var result: Array[Agreement] = []
+	for agreement: Agreement in _agreements:
+		if _pair(agreement.from, agreement.to) == _pair(a, b):
+			result.append(agreement)
+	return result
+
+
+## Every agreement, oldest first.
+func agreements() -> Array[Agreement]:
+	return _agreements.duplicate()
+
+
+## Open borders granted again start over. Payments add up.
+func add_agreement(agreement: Agreement) -> void:
+	if agreement.kind == Agreement.OPEN_BORDERS:
+		end_agreements(agreement.kind, agreement.from, agreement.to)
+	_agreements.append(agreement)
+
+
+func end_agreements(kind: String, from: int, to: int) -> void:
+	_agreements.assign(_agreements.filter(func(agreement: Agreement) -> bool:
+		return agreement.kind != kind or agreement.from != from or agreement.to != to
+	))
+
+
+## Takes a turn off every agreement and drops those that have run out.
+func count_down() -> void:
+	for agreement: Agreement in _agreements:
+		agreement.turns_left -= 1
+	_agreements.assign(_agreements.filter(
+		func(agreement: Agreement) -> bool: return agreement.turns_left > 0
+	))
+
+
+## Whether `owner` lets `visitor` into their territory.
+func has_open_borders(owner: int, visitor: int) -> bool:
+	return _agreements.any(func(agreement: Agreement) -> bool:
+		return agreement.kind == Agreement.OPEN_BORDERS and agreement.from == owner \
+				and agreement.to == visitor
+	)
 
 
 ## Splits players into groups linked by wars, directly or through others. A
@@ -86,9 +141,12 @@ func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> Diplomacy:
 	for pair: Vector2i in _wars:
 		if known.has(pair.x) and known.has(pair.y):
 			result._wars[pair] = true
-	for offer: Vector2i in _offers:
-		if offer.x == player_id or offer.y == player_id:
-			result._offers[offer] = true
+	for pair: Vector2i in _offers:
+		if pair.x == player_id or pair.y == player_id:
+			result._offers[pair] = _offers[pair]
+	result._agreements.assign(_agreements.filter(
+		func(agreement: Agreement) -> bool: return agreement.from == player_id or agreement.to == player_id
+	))
 	return result
 
 
@@ -96,15 +154,23 @@ func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> Diplomacy:
 func write_data(data: Dictionary) -> void:
 	data["met"] = _pairs_data(_met)
 	data["wars"] = _pairs_data(_wars)
-	data["offers"] = _pairs_data(_offers)
+	var pairs: Array[Vector2i] = _offers.keys()
+	pairs.sort()
+	data["offers"] = pairs.map(func(pair: Vector2i) -> Dictionary: return _offers[pair].to_dict())
+	data["agreements"] = _agreements.map(
+		func(agreement: Agreement) -> Dictionary: return agreement.to_dict()
+	)
+	data["next_offer"] = _next_offer
 
 
 ## The decoded diplomacy, or null if the input is malformed or names unknown players.
 static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -> Diplomacy:
 	var met: Variant = _read_pairs(data.get("met"), players)
 	var wars: Variant = _read_pairs(data.get("wars"), players)
-	var offers: Variant = _read_pairs(data.get("offers"), players)
-	if met == null or wars == null or offers == null:
+	var offers: Variant = PlainData.read_array(data, "offers")
+	var held: Variant = PlainData.read_array(data, "agreements")
+	var next_offer: Variant = PlainData.read_int(data, "next_offer")
+	if met == null or wars == null or offers == null or held == null or next_offer == null:
 		return null
 	var result: Diplomacy = Diplomacy.new()
 	var met_pairs: Array = met
@@ -113,13 +179,24 @@ static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -
 	var war_pairs: Array = wars
 	for pair: Vector2i in war_pairs:
 		result.declare_war(pair.x, pair.y)
-	var offer_pairs: Array = offers
-	for offer: Vector2i in offer_pairs:
-		# Only a war can have an offer to end it.
-		if not result.at_war(offer.x, offer.y):
+	var offer_inputs: Array = offers
+	for offer_input: Variant in offer_inputs:
+		var offer: Deal = Deal.from_dict(offer_input)
+		if offer == null or not _between_two(offer.from, offer.to, players):
 			return null
-		result.offer_peace(offer.x, offer.y)
+		result._offers[_pair(offer.from, offer.to)] = offer
+	var agreement_inputs: Array = held
+	for agreement_input: Variant in agreement_inputs:
+		var agreement: Agreement = Agreement.from_dict(agreement_input)
+		if agreement == null or not _between_two(agreement.from, agreement.to, players):
+			return null
+		result._agreements.append(agreement)
+	result._next_offer = next_offer
 	return result
+
+
+static func _between_two(a: int, b: int, players: Dictionary[int, PlayerState]) -> bool:
+	return a != b and players.has(a) and players.has(b)
 
 
 static func _pairs_data(set_of_pairs: Dictionary[Vector2i, bool]) -> Array[Array]:

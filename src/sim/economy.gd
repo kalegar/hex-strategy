@@ -36,6 +36,32 @@ static func military_units(state: GameState, rules: Ruleset, player_id: int) -> 
 	return result
 
 
+## Pays the gold per turn that players owe each other, as far as each can, and
+## takes a turn off every agreement.
+static func pay_agreements(state: GameState) -> void:
+	for agreement: Agreement in state.diplomacy.agreements():
+		if agreement.kind != Agreement.GOLD_PER_TURN \
+				or state.players[agreement.from].eliminated or state.players[agreement.to].eliminated:
+			continue
+		var paid: int = mini(agreement.amount, state.players[agreement.from].gold)
+		state.players[agreement.from].gold -= paid
+		state.players[agreement.to].gold += paid
+	state.diplomacy.count_down()
+
+
+## Gold a turn the player gets from agreements, less what they pay.
+static func trade_balance(state: GameState, player_id: int) -> int:
+	var total: int = 0
+	for agreement: Agreement in state.diplomacy.agreements():
+		if agreement.kind != Agreement.GOLD_PER_TURN:
+			continue
+		if agreement.to == player_id:
+			total += agreement.amount
+		elif agreement.from == player_id:
+			total -= agreement.amount
+	return total
+
+
 ## Takes the turn's upkeep. If the treasury cannot cover it, it is emptied and the
 ## turn counts against the player, which weakens their units and then their
 ## cities. Paying in full ends the penalties at once.

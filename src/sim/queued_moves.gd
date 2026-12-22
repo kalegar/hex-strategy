@@ -87,6 +87,7 @@ static func _advance(state: GameState, rules: Ruleset, unit: Unit) -> Array[Game
 				var type: UnitType = rules.units[unit.type_id]
 				# Water, too: a land unit does not put to sea unawares.
 				return not Movement.can_enter(state, rules, type, unit.owner_id, hex, tile) \
+						or Borders.is_closed(state, unit.owner_id, state.owner_of(hex)) \
 						or (not type.naval and rules.terrain.is_water(tile))
 		)
 		if not rough or steps.is_empty():

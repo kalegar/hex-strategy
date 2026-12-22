@@ -42,6 +42,8 @@ func submit(command: Command) -> CommandResult:
 	command_log.append(command.to_dict())
 	var strangers: Array[Vector2i] = _strangers()
 	var events: Array[GameEvent] = command.apply(state, rules)
+	# Peace, an agreement ending or borders growing can leave a unit inside.
+	events.append_array(Borders.expel(state, rules))
 	events.append_array(Orders.wake_alerted(state, rules))
 	_reveal_all()
 	for pair: Vector2i in strangers:

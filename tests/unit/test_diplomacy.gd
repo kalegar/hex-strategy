@@ -94,7 +94,6 @@ func test_peace_is_offered_by_one_side_and_accepted_by_the_other() -> void:
 	assert_eq(_peace(_a, _b), "")
 	assert_true(_state.diplomacy.at_war(_a, _b), "an offer alone changes nothing")
 	assert_true(_state.diplomacy.has_offered(_a, _b))
-	assert_eq(_peace(_a, _b), "You have already offered peace")
 
 	assert_eq(_peace(_b, _a), "")
 	assert_false(_state.diplomacy.at_war(_a, _b))
@@ -222,6 +221,7 @@ func test_damaged_diplomacy_is_refused() -> void:
 		{"met": [[1, 99]]},
 		{"met": "none"},
 		{"offers": [[1, 2]]},
+		{"agreements": [{"kind": "open_borders"}]},
 	]:
 		var data: Dictionary = _state.to_dict().merged(change, true)
 		assert_null(GameState.from_dict(data, GameTypes.entities()), str(change))
@@ -246,9 +246,11 @@ func test_the_screen_declares_war_and_makes_peace() -> void:
 	assert_true(state.diplomacy.at_war(1, 2))
 	assert_string_contains(_text(screen), "At war")
 
-	_find_button(screen, "Offer peace").pressed.emit()
+	_find_button(screen, "Trade").pressed.emit()
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	_find_button(trade, "Peace Treaty").pressed.emit()
+	_find_button(trade, "Offer").pressed.emit()
 	assert_true(state.diplomacy.has_offered(1, 2))
-	assert_true(_find_button(screen, "Peace offered").disabled)
 
 
 func test_clicking_the_city_of_a_met_player_opens_the_screen() -> void:
@@ -309,8 +311,14 @@ func _start() -> void:
 	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
 
 
+## Offers a peace treaty, or accepts the one the other player has offered.
 func _peace(player: int, target: int) -> String:
-	return _simulation.submit(MakePeaceCommand.create(player, target)).error
+	if _state.diplomacy.has_offered(target, player):
+		var offer: int = _state.diplomacy.offer_between(player, target).id
+		return _simulation.submit(AnswerDealCommand.create(player, target, offer, true)).error
+	var treaty: Array[DealItem] = [PeaceItem.new()]
+	var same: Array[DealItem] = [PeaceItem.new()]
+	return _simulation.submit(OfferDealCommand.create(player, target, treaty, same)).error
 
 
 func _end(player: int) -> void:

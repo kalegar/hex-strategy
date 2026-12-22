@@ -150,7 +150,7 @@ func test_a_player_who_cannot_see_the_target_hears_nothing() -> void:
 
 func test_firing_takes_back_an_offer_of_peace() -> void:
 	var enemy: Unit = _add("warrior", _b, _city.position + Vector2i(1, 0))
-	_state.diplomacy.offer_peace(_b, _a)
+	_state.diplomacy.set_offer(Deal.new(_b, _a))
 	_fire(enemy.position)
 	assert_false(_state.diplomacy.has_offered(_b, _a))
 

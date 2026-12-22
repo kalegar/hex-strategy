@@ -48,7 +48,7 @@ A **turn** ends when every living player has finished it.
 - **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
 - **War chains:** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
 - **Declaring war:** takes effect at once, and attacks are allowed immediately. Only a player you have met can be declared on.
-- **Making peace:** one side offers and the other accepts. An offer stands until it is accepted, or either of the two attacks the other. The turn order changes from the next turn.
+- **Making peace:** through a deal holding a peace treaty (section 4.9). The turn order changes from the next turn.
 - **Rest of the declaring turn:** actions stay live, first come first served. Alternating order starts with the next turn.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
@@ -67,6 +67,7 @@ A **turn** ends when every living player has finished it.
 
 - Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
 - A unit can move through another player's units unless the two players are at war.
+- **Borders are closed.** A unit cannot enter another player's territory unless the two are at war, or the owner has opened their borders to it. Movement goes by the borders the player knows of, so one not yet seen stops the unit when it gets there. A unit caught inside, after peace is made, an agreement ends or borders grow over it, is moved to the nearest free tile it may be on, on land or water as it was if it can. A new unit never appears in closed territory, and a civilian cannot be captured inside a third player's borders.
 - Zone of control: entering a tile next to a military unit of a player at war with you uses up the rest of the unit's movement. Any unit is stopped, but only military units exert control. A unit that starts its turn there can leave freely. Previews and move orders use only the enemies you can see, so an unseen enemy is not revealed; the unit just stops when it gets there. A city does not exert control by itself, but a military unit stationed in it does.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
@@ -131,7 +132,7 @@ A move order is judged only on what the player knows. If something unseen is in 
 
 **Meeting.** Players start as strangers. Two meet when either has a unit or city of the other in sight, whether seen by a unit, a city or its land. Meeting is mutual and permanent, and both are told. A player's view holds nothing about those they have not met: no names, wars or news of them. The exception is a border in sight, which shows in its owner's color without naming them. Once the game is over, everyone is named.
 
-**Diplomacy.** A screen for one met player shows whether you are at war or peace, and offers to declare war or to offer or accept peace. It opens from the Diplomacy list in the HUD or by clicking one of their cities. Trade, alliances, defensive pacts and border agreements come later.
+**Diplomacy.** A screen for one met player shows whether you are at war or peace, and offers to declare war or to trade, and lists the agreements between the two, each of which either side can end early. It opens from the Diplomacy list in the HUD or by clicking one of their cities.
 
 ### 4.7 Workers and improvements
 
@@ -175,6 +176,31 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Masonry | 60 | Mining | Walls, Fort |
 | Currency | 60 | Roads, Writing | Market |
 | Engineering | 120 | Masonry, Currency | Castle |
+
+### 4.9 Trade
+
+A **deal** is what each of two players who have met gives the other, put together in a dialog with theirs on the left and yours on the right. It happens all at once, and only when both have agreed.
+
+| Item | What it does |
+| --- | --- |
+| Gold | A sum, paid once |
+| Gold per turn | Paid each turn for 30 turns |
+| Open borders | The giver lets the receiver's units in, for 30 turns. One-sided |
+| City | The city and its land change hands. It keeps its population, buildings and saved production, loses its queue, and the old owner's units are moved out |
+| Peace Treaty | Ends a war. Listed only at war, and always on both sides |
+
+- At most one offer stands between two players. The other player sees it on their turn and can accept it, reject it, or change it and send it back. The sender can withdraw it.
+- An offer lapses if it can no longer be honoured when accepted, or if either player attacks or declares war on the other.
+- At war, a deal must hold a peace treaty. It may also carry anything else, given or asked for.
+- No original capital can be traded, whoever holds it, and nor can a last city.
+- A side cannot give what it does not have. Asking for more than the other has is allowed, so as to reveal nothing, and the offer lapses if accepted.
+- Gold per turn is paid before military upkeep. A payer who cannot cover it pays what they have.
+- War ends gold per turn and open borders both ways.
+- Only the two players in a deal or agreement know of it.
+- The duration is in `data/rules/trade.tres`. Each kind of item is its own script, so more can be added without changing the dialog or the deal rules.
+
+Alliances, defensive pacts and tradeable resources come later.
+
 
 ## 5. Victory
 

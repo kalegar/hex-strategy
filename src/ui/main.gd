@@ -39,6 +39,7 @@ var mods_dir: String = Ruleset.MODS_DIR
 @onready var _save_button: Button = $Hud/SaveButton
 @onready var _load_button: Button = $Hud/LoadButton
 @onready var _diplomacy: DiplomacyScreen = $Hud/Diplomacy
+@onready var _trade: TradeScreen = $Hud/Trade
 @onready var _research: ResearchScreen = $Hud/Research
 
 
@@ -60,6 +61,9 @@ func _ready() -> void:
 	# The camera polls the keys, so covering the screen is not enough to stop it.
 	_settings_menu.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _settings_menu.visible)
+	)
+	_trade.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _trade.visible)
 	)
 	_diplomacy.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _diplomacy.visible)
@@ -140,6 +144,7 @@ func _begin(session: GameSession) -> void:
 	_hotseat.forget_cameras()
 	_notices.clear()
 	_diplomacy.hide()
+	_trade.hide()
 	_research.hide()
 	_error.text = ""
 	_forecast.text = ""
@@ -164,7 +169,10 @@ func _connect_game_ui() -> void:
 	_turn_bar.end_turn_pressed.connect(_end_turn)
 	_turn_bar.diplomacy_pressed.connect(_open_diplomacy)
 	_diplomacy.declare_war_pressed.connect(_declare_war)
-	_diplomacy.make_peace_pressed.connect(_make_peace)
+	_diplomacy.trade_pressed.connect(_open_trade)
+	_diplomacy.cancel_agreement_pressed.connect(_cancel_agreement)
+	_trade.offer_pressed.connect(_offer_deal)
+	_trade.answer_pressed.connect(_answer_deal)
 	_turn_bar.research_pressed.connect(_open_research)
 	_research.research_chosen.connect(_choose_research)
 	_selection.city_contacted.connect(_open_diplomacy)
@@ -213,8 +221,29 @@ func _declare_war(target_id: int) -> void:
 	_session.submit(DeclareWarCommand.create(_viewer_id, target_id))
 
 
-func _make_peace(target_id: int) -> void:
-	_session.submit(MakePeaceCommand.create(_viewer_id, target_id))
+func _open_trade(target_id: int) -> void:
+	_diplomacy.hide()
+	_trade.open_for(_view, _rules, _viewer_id, target_id)
+
+
+func _offer_deal(target_id: int, gives: Array[DealItem], asks: Array[DealItem]) -> void:
+	_close_trade(target_id)
+	_session.submit(OfferDealCommand.create(_viewer_id, target_id, gives, asks))
+
+
+func _answer_deal(target_id: int, offer_id: int, accept: bool) -> void:
+	_close_trade(target_id)
+	_session.submit(AnswerDealCommand.create(_viewer_id, target_id, offer_id, accept))
+
+
+## Back to the diplomacy screen, which shows what comes of it.
+func _close_trade(target_id: int) -> void:
+	_trade.hide()
+	_open_diplomacy(target_id)
+
+
+func _cancel_agreement(target_id: int, kind: String, giver_id: int) -> void:
+	_session.submit(CancelAgreementCommand.create(_viewer_id, target_id, kind, giver_id))
 
 
 func _open_diplomacy(other_id: int) -> void:
@@ -277,6 +306,7 @@ func _hand_over(previous: int) -> void:
 	_error.text = ""
 	_forecast.text = ""
 	_diplomacy.hide()
+	_trade.hide()
 	_research.hide()
 	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
 
@@ -319,6 +349,11 @@ func _announce(events: Array[GameEvent]) -> void:
 			_outcome.show_defeat(_view.players[event.data["player_id"]].name)
 
 
+const NEWS_OF_OTHERS: Array[String] = [
+	"players_met", "war_declared", "peace_made", "deal_offered", "deal_accepted", "deal_rejected",
+	"deal_withdrawn", "deal_lapsed", "agreement_cancelled",
+]
+
 ## What to tell the player about these events, or an empty string.
 static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 	var text: String = ""
@@ -350,7 +385,10 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		if event.type == "technology_researched":
 			lines.append("Researched %s" % _rules.technologies[event.data["technology_id"]].name)
 			continue
-		if event.type not in ["players_met", "war_declared", "peace_offered", "peace_made"]:
+		if event.type == "unit_expelled":
+			lines.append("A unit was moved out of closed territory")
+			continue
+		if event.type not in NEWS_OF_OTHERS:
 			continue
 		if view == null:
 			view = _session.get_view(player_id)
@@ -360,14 +398,27 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		var actor: int = event.data["player_id"]
 		var target: int = event.data["target_id"]
 		if actor == player_id:
+			# Accepting an offer that has lapsed needs saying to whoever tried.
+			if event.type == "deal_lapsed":
+				lines.append("The deal could not be honoured and has lapsed")
 			continue
 		var who: String = view.players[actor].name
 		var whom: String = "you" if target == player_id else view.players[target].name
 		match event.type:
 			"war_declared":
 				lines.append("%s declared war on %s" % [who, whom])
-			"peace_offered":
-				lines.append("%s offers %s peace" % [who, whom])
+			"deal_offered":
+				lines.append("%s makes you an offer" % who)
+			"deal_accepted":
+				lines.append("%s accepted your offer" % who)
+			"deal_rejected":
+				lines.append("%s turned down your offer" % who)
+			"deal_withdrawn":
+				lines.append("%s withdrew their offer" % who)
+			"deal_lapsed":
+				lines.append("The deal with %s could not be honoured and has lapsed" % who)
+			"agreement_cancelled":
+				lines.append("%s ended an agreement with you" % who)
 			"peace_made":
 				lines.append("%s made peace with %s" % [who, whom])
 	return ". ".join(lines)
@@ -408,6 +459,7 @@ func _show_view() -> void:
 	_selection.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _rules, _viewer_id)
 	_diplomacy.show_state(_view, _viewer_id)
+	_trade.show_state(_view)
 	_turn_bar.show_waiting(
 		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id),
 		Research.needs_choice(_view, _rules, _viewer_id)

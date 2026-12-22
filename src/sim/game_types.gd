@@ -7,7 +7,9 @@ static func commands() -> TypeRegistry:
 	types.register(MoveUnitCommand)
 	types.register(EndTurnCommand)
 	types.register(DeclareWarCommand)
-	types.register(MakePeaceCommand)
+	types.register(OfferDealCommand)
+	types.register(AnswerDealCommand)
+	types.register(CancelAgreementCommand)
 	types.register(FoundCityCommand)
 	types.register(ToggleWorkedTileCommand)
 	types.register(SetProductionCommand)
@@ -19,6 +21,18 @@ static func commands() -> TypeRegistry:
 	types.register(QueueMoveCommand)
 	types.register(CancelMoveCommand)
 	types.register(ResearchCommand)
+	return types
+
+
+## What can change hands in a deal, in the order the trade dialog lists them.
+static func deal_item_types() -> Array[GDScript]:
+	return [PeaceItem, GoldItem, GoldPerTurnItem, OpenBordersItem, CityItem]
+
+
+static func deal_items() -> TypeRegistry:
+	var types: TypeRegistry = TypeRegistry.new()
+	for script: GDScript in deal_item_types():
+		types.register(script)
 	return types
 
 

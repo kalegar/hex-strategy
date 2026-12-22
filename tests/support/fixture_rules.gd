@@ -14,6 +14,7 @@ static func load() -> Ruleset:
 	rules.economy = rules.economy.duplicate(true)
 	rules.embark = rules.embark.duplicate(true)
 	rules.setup = rules.setup.duplicate(true)
+	rules.trade = rules.trade.duplicate(true)
 	for definitions: Dictionary in [
 		rules.units, rules.buildings, rules.technologies, rules.terrain.terrains,
 		rules.terrain.features, rules.terrain.improvements,

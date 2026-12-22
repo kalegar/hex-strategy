@@ -208,6 +208,7 @@ func test_another_players_territory_at_peace_counts_as_neutral() -> void:
 	var visitor: Unit = _add("warrior", _a, enemy.position + Vector2i(1, 0))
 	visitor.health = 50
 	_state.diplomacy.make_peace(_a, _b)
+	_state.diplomacy.add_agreement(Agreement.new(Agreement.OPEN_BORDERS, _b, _a, 0, 30))
 	_next_turn()
 	assert_eq(visitor.health, 60)
 
