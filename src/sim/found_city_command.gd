@@ -33,6 +33,8 @@ static func check(
 		return "This unit cannot found cities"
 	if unit.moves_left <= 0:
 		return "The unit has no movement left"
+	if Embarking.is_embarked(state, rules, unit):
+		return "Embarked units cannot found cities"
 	var owner: int = state.owner_of(unit.position)
 	if owner != 0 and owner != unit.owner_id:
 		return "This land belongs to another player"

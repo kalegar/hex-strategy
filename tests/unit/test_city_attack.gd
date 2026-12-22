@@ -128,7 +128,9 @@ func test_the_target_owner_hears_of_it_and_bystanders_learn_no_more_than_they_se
 	var events: Array[GameEvent] = _fire(enemy.position).events
 	var by_player: Dictionary[int, GameEvent] = {}
 	for event: GameEvent in events:
-		by_player[event.audience] = event
+		# Seeing each other can also make players meet, which is news of its own.
+		if event.type == "combat":
+			by_player[event.audience] = event
 	assert_eq(by_player[_a].data["attacker"], _a)
 	assert_eq(by_player[_b].data["attacker"], _a)
 	assert_true(by_player.has(c), "seen from afar")

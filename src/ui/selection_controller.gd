@@ -66,9 +66,9 @@ func click(hex: Variant) -> void:
 	if here.is_empty():
 		_select(0)
 		return
-	# Military first, then whichever follows the one already selected.
+	# Ships, then military, then civilians; then whichever follows the one selected.
 	here.sort_custom(func(a: Unit, b: Unit) -> bool:
-		return _rules.units[a.type_id].unit_class < _rules.units[b.type_id].unit_class
+		return UnitLayer.rank(_rules, a) < UnitLayer.rank(_rules, b)
 	)
 	var current: int = -1
 	for i: int in here.size():
@@ -174,7 +174,7 @@ func _turns_to(hex: Vector2i) -> int:
 
 func give_order(unit_order: Unit.Order) -> void:
 	var unit: Unit = selected_unit()
-	if unit != null and SetOrderCommand.check(_rules, unit, unit_order).is_empty():
+	if unit != null and SetOrderCommand.check(_state, _rules, unit, unit_order).is_empty():
 		_session.submit(SetOrderCommand.create(player_id, selected_id, unit_order))
 
 
@@ -274,8 +274,11 @@ static func describe_forecast(forecast: Combat.Forecast) -> String:
 	var taken: String = "no return fire"
 	if forecast.taken_max > 0:
 		taken = "take %d-%d" % [forecast.taken_min, forecast.taken_max]
-	return "Right-click to attack: deal %d-%d, %s" % [
-		forecast.dealt_min, forecast.dealt_max, taken
+	var landing: String = ""
+	if forecast.landing_penalty > 0:
+		landing = " (%d%% less, landing)" % forecast.landing_penalty
+	return "Right-click to attack: deal %d-%d%s, %s" % [
+		forecast.dealt_min, forecast.dealt_max, landing, taken
 	]
 
 

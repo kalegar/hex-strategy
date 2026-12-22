@@ -76,11 +76,20 @@ A **turn** ends when every living player has finished it.
 **Naval units** (`naval` in the unit's file) are military units that move on water (`water` in the terrain's file). Today they are the Galley (ranged, like the Archer) and the Trireme (melee, like the Warrior), both with 4 movement and costing half as much again. Both require Sailing.
 
 - Only a coastal city, one with water directly beside it, can build them. A lake of one tile counts. A new ship appears in the city or on the water beside it, and waits if there is no room.
-- Ships cannot enter land, apart from their owner's cities beside the water, which act as ports. Land units cannot enter water.
+- Ships cannot enter land, apart from their owner's cities beside the water, which act as ports. Land units enter water only by embarking.
 - Zone of control does not cross the shore. A ship, in port or not, exerts it on the water; land units exert it on land.
 - Across the shore only ranged attacks work: galleys fire on land units and cities, and land ranged units and cities fire on ships. A trireme and a melee unit on land cannot attack each other. The exception is a city: a trireme can attack and capture a coastal city from the water.
 - A ship in a city adds to its defence and is lost if the city falls.
 - Ships count toward upkeep. They heal only in their owner's territory (the amounts outside it are `naval_healing_neutral` and `naval_healing_hostile` in `data/rules/combat.tres`, both 0).
+
+**Embarked units.** With Sailing, military and civilian land units can move onto water, where they are embarked, and from there back onto land. A unit whose file sets `can_embark` to false cannot, which is meant for trade units. The numbers are in `data/rules/embark.tres`.
+
+- Embarked units have 2 movement, whatever they have on land. Getting on or off the water uses up the rest of a unit's movement. Nobody puts to sea on finding that unexplored ground is water.
+- A water tile holds one ship and one embarked unit of each kind, military and civilian, of the same player. The ship shields the others: it has to be sunk first.
+- Embarked units cannot build, found cities, fortify or attack at sea, and they exert no zone of control. They can sleep and go on alert.
+- An embarked military unit defends with strength 5, without bonuses, and does not hit back. Galleys, triremes, land ranged units and cities can attack it. Land melee units cannot. A ship captures an embarked civilian.
+- **Landing attack:** an embarked melee unit can attack an adjacent unit or city on land, doing 30% less damage. If it wins it goes ashore; otherwise it stays embarked. Either way its turn is over.
+- Embarked units heal only in their owner's territory.
 
 ### 4.4 Combat
 
@@ -153,14 +162,14 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - Research is private: other players see none of it.
 - A unit, building or improvement can require a technology (`requires_technology` in its file). Until its owner has researched it, it is not offered in the production list or to workers, and the rules refuse to queue, buy or build it. A captured city keeps buildings its new owner has not researched, with their bonuses. What is already on the map stays usable, including the road a city is founded with.
 - Without any research a player can build the Settler, Warrior, Scout, Worker and Monument. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
-- Embarking will join Sailing when it is added.
+- Sailing also allows embarking (section 4.3).
 
 | Technology | Cost | Requires | Unlocks |
 | --- | --- | --- | --- |
 | Agriculture | 30 | | Farm, Granary |
 | Mining | 30 | | Mine, Workshop |
 | Archery | 30 | | Archer |
-| Sailing | 30 | | Galley, Trireme |
+| Sailing | 30 | | Galley, Trireme, Embarking |
 | Roads | 30 | | Road |
 | Writing | 30 | | Library |
 | Masonry | 60 | Mining | Walls, Fort |

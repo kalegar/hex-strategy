@@ -27,3 +27,5 @@ enum UnitClass { MILITARY, CIVILIAN }
 @export var requires_technology: String
 ## A ship: it moves on water, and into its owner's cities beside it.
 @export var naval: bool = false
+## Whether it can cross water embarked. Meaningless for a ship.
+@export var can_embark: bool = true

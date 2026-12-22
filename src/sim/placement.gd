@@ -11,14 +11,15 @@ static func free_hex(
 	candidates.append_array(Hex.neighbors(center))
 	for hex: Vector2i in candidates:
 		var tile: Tile = state.map.get_tile(hex)
-		if tile == null or not Movement.can_enter(state, rules, unit_type, owner, hex, tile):
+		if tile == null or not Movement.can_enter(state, rules, unit_type, owner, hex, tile) \
+				or (not unit_type.naval and rules.terrain.is_water(tile)):
 			continue
 		var city: City = state.city_at(hex)
 		if city != null and city.owner_id != owner:
 			continue
 		var free: bool = state.units_at(hex).all(func(other: Unit) -> bool:
 			return other.owner_id == owner \
-					and rules.units[other.type_id].unit_class != unit_type.unit_class
+					and not Embarking.crowds(state, rules, unit_type, rules.units[other.type_id], hex)
 		)
 		if free:
 			return hex

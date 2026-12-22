@@ -15,6 +15,7 @@ var technologies: Dictionary[String, TechnologyType] = {}
 var combat: CombatSettings = CombatSettings.new()
 var city: CitySettings = CitySettings.new()
 var economy: EconomySettings = EconomySettings.new()
+var embark: EmbarkSettings = EmbarkSettings.new()
 var setup: SetupSettings = SetupSettings.new()
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
@@ -61,6 +62,9 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	rules.economy = _load_settings(
 		dir + "rules/economy.tres", rules.economy, found
 	) as EconomySettings
+	rules.embark = _load_settings(
+		dir + "rules/embark.tres", rules.embark, found
+	) as EmbarkSettings
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
 	found.append_array(rules.check())
 	return rules
@@ -119,6 +123,14 @@ func check() -> Array[String]:
 				needed.is_empty() or technologies.has(needed),
 				"%s: requires_technology '%s' is not a technology" % [id, needed], found
 			)
+	_require(
+		embark.requires_technology.is_empty() or technologies.has(embark.requires_technology),
+		"embark.tres: requires_technology '%s' is not a technology" % embark.requires_technology, found
+	)
+	_require(
+		embark.movement > 0 and embark.strength > 0,
+		"embark.tres: movement and strength must be more than 0", found
+	)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

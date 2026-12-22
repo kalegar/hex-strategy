@@ -59,11 +59,11 @@ static func _is_behind(
 	if route == null or route.leg().is_empty():
 		return false
 	var end: Vector2i = route.leg().back()
-	var unit_class: UnitType.UnitClass = rules.units[unit.type_id].unit_class
+	var type: UnitType = rules.units[unit.type_id]
 	return pending.any(
 		func(other: Unit) -> bool:
 			return other != unit and other.position == end \
-					and rules.units[other.type_id].unit_class == unit_class
+					and Embarking.crowds(state, rules, type, rules.units[other.type_id], end)
 	)
 
 
@@ -83,9 +83,11 @@ static func _advance(state: GameState, rules: Ruleset, unit: Unit) -> Array[Game
 		# Stopped short. Ground that was not known can be walked around.
 		var rough: bool = leg.any(
 			func(hex: Vector2i) -> bool:
-				return not Movement.can_enter(
-					state, rules, rules.units[unit.type_id], unit.owner_id, hex, state.map.get_tile(hex)
-				)
+				var tile: Tile = state.map.get_tile(hex)
+				var type: UnitType = rules.units[unit.type_id]
+				# Water, too: a land unit does not put to sea unawares.
+				return not Movement.can_enter(state, rules, type, unit.owner_id, hex, tile) \
+						or (not type.naval and rules.terrain.is_water(tile))
 		)
 		if not rough or steps.is_empty():
 			blocked = true

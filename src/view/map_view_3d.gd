@@ -340,17 +340,22 @@ func _add_city(state: GameState, rules: Ruleset, city: City) -> void:
 
 func _add_unit(state: GameState, rules: Ruleset, unit: Unit) -> void:
 	var color: Color = UnitLayer.owner_color(state, rules, unit.owner_id)
-	# A military and a civilian unit sharing a hex, or a unit in a city, stand to
-	# the sides. In a city they also stand in front, clear of its buildings.
+	# Units sharing a hex stand apart, and a unit in a city stands to the side and
+	# in front, clear of its buildings.
 	var offset: Vector3 = Vector3.ZERO
 	var in_city: bool = state.city_at(unit.position) != null
-	if in_city or state.units_at(unit.position).size() > 1:
+	if state.units_at(unit.position).size() > 1:
+		var place: Vector2 = UnitLayer.place(state, rules, unit) * (SHARED_OFFSET / 0.9)
+		offset = Vector3(place.x, 0.0, place.y)
+	elif in_city:
 		var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
 		offset.x = -SHARED_OFFSET if military else SHARED_OFFSET
 	if in_city:
 		offset.z = CITY_OFFSET
 	var piece: Node3D = _add_piece(unit.position, "unit/" + unit.type_id, color, 0.3, offset)
 	_units[unit.id] = piece
+	if UnitLayer.looks_embarked(state, rules, unit):
+		_add_model(piece, "embarked", "Embarked")
 	if unit.moves_left <= 0:
 		_overlay_material(piece, _fog)
 

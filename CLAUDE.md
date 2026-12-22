@@ -15,4 +15,5 @@ A turn-based fantasy 4X game on a hex grid, in Godot 4.7. The design is in [docs
 1. Branch from an up-to-date `main` as `<issue number>-short-name`.
 2. Write the failing tests for the acceptance criteria, and run them to see them fail.
 3. Implement, then run the whole suite. Check visual changes in the running game.
-4. Report, and ask before committing, pushing or opening a pull request. The developer merges.
+4. Before any commit or push, the whole suite must pass, including failures that were there before your work: fix them as part of it. Leave no warnings either, where they can be fixed. A test that fails only sometimes is failing.
+5. Report, and ask before committing, pushing or opening a pull request. The developer merges.

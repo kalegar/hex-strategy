@@ -113,11 +113,11 @@ func test_war_commands_that_make_no_sense_are_rejected() -> void:
 func test_movement_refreshes_each_turn() -> void:
 	var unit: Unit = _add("warrior", _a, Vector2i(2, 2))
 	_simulation.submit(MoveUnitCommand.create(_a, unit.id, Vector2i(4, 2)))
-	assert_eq(unit.moves_left, 0)
+	assert_eq(unit.moves_left, 0.0)
 	_end(_a)
-	assert_eq(unit.moves_left, 0, "not until the turn advances")
+	assert_eq(unit.moves_left, 0.0, "not until the turn advances")
 	_next_turn()
-	assert_eq(unit.moves_left, 2)
+	assert_eq(unit.moves_left, 2.0)
 
 
 func test_units_pass_through_others_at_peace_but_not_at_war() -> void:

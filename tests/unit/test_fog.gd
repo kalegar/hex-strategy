@@ -127,7 +127,7 @@ func test_a_unit_stops_before_an_unseen_enemy_and_loses_its_movement() -> void:
 
 	assert_eq(result.error, "")
 	assert_eq(mover.position, _at(4, 2))
-	assert_eq(mover.moves_left, 0, "it stopped next to the enemy")
+	assert_eq(mover.moves_left, 0.0, "it stopped next to the enemy")
 	assert_true(result.events[0].data["blocked"])
 	assert_not_null(_view(_a).get_entity(hidden.id), "the blocker is now in sight")
 
@@ -138,7 +138,7 @@ func test_a_unit_does_not_end_on_an_unseen_peaceful_unit() -> void:
 	_add("warrior", _b, _at(5, 2))
 	var result: CommandResult = _move(_simulation(), mover, _at(5, 2))
 	assert_eq(mover.position, _at(4, 2))
-	assert_eq(mover.moves_left, 1)
+	assert_eq(mover.moves_left, 1.0)
 	assert_true(result.events[0].data["blocked"])
 
 
@@ -148,7 +148,7 @@ func test_unexplored_terrain_can_stop_a_unit() -> void:
 	_state.map.get_tile(_at(5, 2)).terrain_id = "water"
 	_move(_simulation(), mover, _at(5, 2))
 	assert_eq(mover.position, _at(4, 2))
-	assert_eq(mover.moves_left, 1)
+	assert_eq(mover.moves_left, 1.0)
 
 
 func test_another_players_unit_looks_like_no_unit() -> void:
@@ -217,7 +217,7 @@ func test_a_scout_can_be_stopped_by_what_it_could_not_see() -> void:
 
 	assert_eq(result.error, "")
 	assert_eq(scout.position, _at(4, 2))
-	assert_eq(scout.moves_left, 0, "it stopped next to the enemy")
+	assert_eq(scout.moves_left, 0.0, "it stopped next to the enemy")
 	assert_true(result.events[0].data["blocked"])
 	assert_not_null(_view(_a).get_entity(hidden.id))
 

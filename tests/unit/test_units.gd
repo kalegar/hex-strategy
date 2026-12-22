@@ -43,7 +43,7 @@ func test_rough_ground_uses_the_rest_of_the_movement() -> void:
 	var forest: Vector2i = Hex.neighbor(unit.position, 0)
 	_state.map.get_tile(forest).features = ["forest"]
 	var search: Movement.Search = Movement.search(_state, _rules, unit)
-	assert_eq(search.remaining[forest], 0)
+	assert_eq(search.remaining[forest], 0.0)
 	assert_does_not_have(search.destinations, Hex.neighbor(forest, 0))
 
 
@@ -98,7 +98,7 @@ func test_move_command() -> void:
 	)
 	assert_eq(result.error, "")
 	assert_eq(unit.position, target)
-	assert_eq(unit.moves_left, 0)
+	assert_eq(unit.moves_left, 0.0)
 	assert_eq(result.events[0].type, "unit_moved")
 	assert_eq(result.events[0].data["path"].size(), 2)
 

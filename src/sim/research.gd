@@ -138,6 +138,8 @@ static func unlocks(rules: Ruleset, technology: String) -> PackedStringArray:
 		for id: String in definitions:
 			if definitions[id].get("requires_technology") == technology:
 				names.append(definitions[id].get("name"))
+	if rules.embark.enabled and rules.embark.requires_technology == technology:
+		names.append(Embarking.TITLE)
 	return names
 
 
