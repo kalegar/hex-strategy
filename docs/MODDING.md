@@ -32,6 +32,8 @@ An improvement is something workers build. It goes on any passable land with `an
  "terrains": ["grassland"], "bonuses": {"grassland": {"gold": 1}}}
 ```
 
+A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
+
 A technology lists the ids of the technologies it needs first in `requires`:
 
 ```json

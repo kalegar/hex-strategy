@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-starting_units = Array[String](["settler", "warrior", "archer", "scout"])
+starting_units = Array[String](["settler", "warrior", "worker"])
 map_path = "res://maps/twin_shores.json"
 player_colors = Array[Color]([Color(0.753, 0.224, 0.169, 1), Color(0.424, 0.231, 0.71, 1), Color(0.851, 0.51, 0.169, 1), Color(0.122, 0.541, 0.541, 1)])

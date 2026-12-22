@@ -11,3 +11,4 @@ food = 0
 production = 0
 gold = 3
 border_growth = 0
+requires_technology = "currency"

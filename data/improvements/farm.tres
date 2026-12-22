@@ -11,3 +11,4 @@ color = Color(0.93, 0.82, 0.36, 1)
 turns = 3
 food = 1
 terrains = Array[String](["grassland", "plains", "desert"])
+requires_technology = "agriculture"

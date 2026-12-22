@@ -14,3 +14,4 @@ border_growth = 0
 requires = ""
 city_health_percent = 50
 city_attack_percent = 0
+requires_technology = "masonry"

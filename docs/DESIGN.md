@@ -141,7 +141,21 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - Science beyond the cost, or earned with nothing chosen, is stored and goes into the current technology at the next turn.
 - A player cannot end their turn with a city and nothing queued, unless everything is researched.
 - Research is private: other players see none of it.
-- Technologies do not unlock anything yet.
+- A unit, building or improvement can require a technology (`requires_technology` in its file). Until its owner has researched it, it is not offered in the production list or to workers, and the rules refuse to queue, buy or build it. A captured city keeps buildings its new owner has not researched, with their bonuses. What is already on the map stays usable, including the road a city is founded with.
+- Without any research a player can build the Settler, Warrior, Scout, Worker and Monument. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
+- Sailing unlocks nothing until ships and embarking are added.
+
+| Technology | Cost | Requires | Unlocks |
+| --- | --- | --- | --- |
+| Agriculture | 30 | | Farm, Granary |
+| Mining | 30 | | Mine, Workshop |
+| Archery | 30 | | Archer |
+| Sailing | 30 | | |
+| Roads | 30 | | Road |
+| Writing | 30 | | Library |
+| Masonry | 60 | Mining | Walls, Fort |
+| Currency | 60 | Roads, Writing | Market |
+| Engineering | 120 | Masonry, Currency | Castle |
 
 ## 5. Victory
 

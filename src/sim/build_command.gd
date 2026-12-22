@@ -31,6 +31,11 @@ static func site_problem(
 	var type: ImprovementType = rules.terrain.improvements.get(improvement)
 	if type == null:
 		return "There is no such improvement"
+	var locked: String = Research.lock_problem(
+		state, rules, player_id, type.name, type.requires_technology
+	)
+	if not locked.is_empty():
+		return locked
 	var tile: Tile = state.map.get_tile(hex)
 	if not rules.terrain.is_passable(tile) or not _suits(type, tile):
 		return "A %s cannot be built on this ground" % type.name.to_lower()

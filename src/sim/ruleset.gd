@@ -112,6 +112,13 @@ func check() -> Array[String]:
 			needed = buildings[needed].requires
 	_require(city.science >= 0, "city.tres: science cannot be negative", found)
 	_check_technologies(found)
+	for definitions: Dictionary in [units, buildings, terrain.improvements]:
+		for id: String in definitions:
+			var needed: String = definitions[id].get("requires_technology")
+			_require(
+				needed.is_empty() or technologies.has(needed),
+				"%s: requires_technology '%s' is not a technology" % [id, needed], found
+			)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

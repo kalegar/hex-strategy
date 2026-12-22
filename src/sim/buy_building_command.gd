@@ -26,6 +26,9 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		return "Only buildings can be bought"
 	if city.buildings.has(building_id):
 		return "The city already has a " + rules.item_name(building_id)
+	var locked: String = Research.item_lock_problem(state, rules, player_id, building_id)
+	if not locked.is_empty():
+		return locked
 	var missing: String = CityRules.requirement_problem(rules, city, building_id)
 	if not missing.is_empty():
 		return missing

@@ -17,3 +17,4 @@ bonuses = {
 }
 terrains = Array[String](["plains", "desert"])
 features = Array[String](["hills"])
+requires_technology = "mining"

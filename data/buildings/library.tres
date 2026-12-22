@@ -8,3 +8,4 @@ id = "library"
 name = "Library"
 cost = 30
 science = 2
+requires_technology = "writing"

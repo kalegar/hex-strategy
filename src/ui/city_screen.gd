@@ -137,6 +137,8 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 	var production: int = CityRules.yields(state, rules, city).production
 	var items: Array = rules.units.keys() + rules.buildings.keys()
 	for item: String in items:
+		if not Research.item_lock_problem(state, rules, city.owner_id, item).is_empty():
+			continue
 		if rules.buildings.has(item) and (city.buildings.has(item) or city.queue.has(item)
 				or not CityRules.requirement_problem(rules, city, item).is_empty()):
 			continue
