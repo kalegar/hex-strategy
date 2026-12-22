@@ -9,6 +9,7 @@ A map is a JSON file.
 | `features` | Character to feature ID (`data/features/`) |
 | `rows` | One string per row, north first. Tiles are separated by spaces |
 | `starts` | One `[column, row]` per player, counted from 0 |
+| `wraps` | Optional. `true` joins the east edge to the west edge. Needs at least 60 columns. Not yet drawn by the views |
 
 A tile is a terrain character, optionally followed by a feature character: `G` or `Gf`.
 

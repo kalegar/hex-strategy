@@ -8,7 +8,7 @@ static func free_hex(
 	state: GameState, rules: Ruleset, unit_type: UnitType, owner: int, center: Vector2i
 ) -> Variant:
 	var candidates: Array[Vector2i] = [center]
-	candidates.append_array(Hex.neighbors(center))
+	candidates.append_array(state.map.neighbors(center))
 	for hex: Vector2i in candidates:
 		var tile: Tile = state.map.get_tile(hex)
 		if tile == null or not Movement.can_enter(state, rules, unit_type, owner, hex, tile) \

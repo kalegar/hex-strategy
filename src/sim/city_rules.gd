@@ -67,7 +67,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	ground.work.clear()
 	ground.road_id = rules.city.road
 	state.claim(hex, owner, city.id)
-	for next: Vector2i in Hex.neighbors(hex):
+	for next: Vector2i in state.map.neighbors(hex):
 		if state.map.get_tile(next) != null and state.owner_of(next) == 0:
 			state.claim(next, owner, city.id)
 	assign_workers(state, rules, city)
@@ -78,7 +78,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 static func can_work(state: GameState, rules: Ruleset, city: City, hex: Vector2i) -> bool:
 	if hex == city.position or state.city_of(hex) != city.id:
 		return false
-	if Hex.distance(city.position, hex) > rules.city.max_radius:
+	if state.map.distance(city.position, hex) > rules.city.max_radius:
 		return false
 	var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
 	return tile.food + tile.production + tile.gold > 0
@@ -167,15 +167,15 @@ static func _produce(
 static func next_claim(state: GameState, rules: Ruleset, city: City) -> Variant:
 	var best: Variant = null
 	var best_score: int = 0
-	for hex: Vector2i in Hex.hexes_in_range(city.position, rules.city.max_radius):
+	for hex: Vector2i in state.map.hexes_in_range(city.position, rules.city.max_radius):
 		if state.map.get_tile(hex) == null or state.owner_of(hex) != 0:
 			continue
-		var touches: bool = Hex.neighbors(hex).any(
+		var touches: bool = state.map.neighbors(hex).any(
 			func(next: Vector2i) -> bool: return state.city_of(next) == city.id
 		)
 		if not touches:
 			continue
-		var score: int = _work_score(state, rules, hex) - 100 * Hex.distance(city.position, hex)
+		var score: int = _work_score(state, rules, hex) - 100 * state.map.distance(city.position, hex)
 		if best == null or score > best_score:
 			best = hex
 			best_score = score
@@ -221,7 +221,7 @@ static func requirement_problem(rules: Ruleset, city: City, item: String) -> Str
 
 ## Whether a water tile is next to this one.
 static func is_coastal(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
-	return Hex.neighbors(hex).any(func(next: Vector2i) -> bool:
+	return state.map.neighbors(hex).any(func(next: Vector2i) -> bool:
 		var tile: Tile = state.map.get_tile(next)
 		return tile != null and rules.terrain.is_water(tile)
 	)

@@ -91,7 +91,7 @@ static func route(
 			var afloat: bool = not type.naval and from != null and rules.terrain.is_water(from)
 			moves = rules.embark.movement if afloat else type.movement
 			at += 1
-		for next: Vector2i in Hex.neighbors(hex):
+		for next: Vector2i in state.map.neighbors(hex):
 			if state.map.get_tile(next) == null:
 				continue
 			var cost: float = 1.0
@@ -158,7 +158,7 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 		var from: Tile = _known_tile(state, memory, visible, explored, hex)
 		if moves <= 0:
 			continue
-		for next: Vector2i in Hex.neighbors(hex):
+		for next: Vector2i in state.map.neighbors(hex):
 			if state.map.get_tile(next) == null:
 				continue
 			var cost: float = 1.0
@@ -294,7 +294,7 @@ static func _in_enemy_zone(
 	# A ship putting into port is out of reach of anything on land.
 	if naval and not on_water:
 		return false
-	for next: Vector2i in Hex.neighbors(hex):
+	for next: Vector2i in state.map.neighbors(hex):
 		if seen != null:
 			var visible: Dictionary[Vector2i, bool] = seen
 			if not visible.has(next):

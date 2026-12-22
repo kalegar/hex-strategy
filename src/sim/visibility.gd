@@ -23,7 +23,7 @@ static func visible_hexes(
 		if state.owner_of(hex) != player_id:
 			continue
 		result[hex] = true
-		for next: Vector2i in Hex.neighbors(hex):
+		for next: Vector2i in state.map.neighbors(hex):
 			if state.map.get_tile(next) != null:
 				result[next] = true
 	return result
@@ -34,7 +34,7 @@ static func unit_sight(
 	state: GameState, rules: Ruleset, unit: Unit
 ) -> Dictionary[Vector2i, bool]:
 	var result: Dictionary[Vector2i, bool] = {}
-	for hex: Vector2i in Hex.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
+	for hex: Vector2i in state.map.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
 		if state.map.get_tile(hex) != null:
 			_look(state, rules, unit.position, hex, result)
 	return result
@@ -47,7 +47,7 @@ static func _look(
 ) -> void:
 	var level: int = rules.terrain.elevation(state.map.get_tile(from))
 	for side: float in [1.0, -1.0]:
-		var line: Array[Vector2i] = Hex.line(from, target, side)
+		var line: Array[Vector2i] = state.map.line(from, target, side)
 		var clear: bool = true
 		for i: int in range(1, line.size() - 1):
 			var tile: Tile = state.map.get_tile(line[i])
@@ -96,6 +96,7 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	var memory: PlayerMemory = state.memory.get(player_id, PlayerMemory.new())
 	view.map.width = state.map.width
 	view.map.height = state.map.height
+	view.map.wraps = state.map.wraps
 	# Start positions are left out, because they show where opponents began.
 	for hex: Vector2i in state.map.tiles:
 		if visible.has(hex):

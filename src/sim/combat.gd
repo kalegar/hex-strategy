@@ -42,7 +42,7 @@ static func check(
 	if not state.diplomacy.at_war(attacker.owner_id, target.owner_id):
 		return "You are not at war with them"
 	var reach: int = type.attack_range if is_ranged(type) else 1
-	if Hex.distance(attacker.position, hex) > reach:
+	if state.map.distance(attacker.position, hex) > reach:
 		return "Out of range"
 	if Embarking.is_embarked(state, rules, attacker):
 		if is_ranged(type) or rules.terrain.is_water(state.map.get_tile(hex)):
@@ -64,7 +64,7 @@ static func targets(state: GameState, rules: Ruleset, attacker: Unit) -> Array[V
 	)
 	var type: UnitType = rules.units[attacker.type_id]
 	var result: Array[Vector2i] = []
-	for hex: Vector2i in Hex.hexes_in_range(attacker.position, maxi(1, type.attack_range)):
+	for hex: Vector2i in state.map.hexes_in_range(attacker.position, maxi(1, type.attack_range)):
 		if check(state, rules, attacker, hex, visible).is_empty():
 			result.append(hex)
 	return result
@@ -240,7 +240,7 @@ static func city_check(
 		return _NOTHING
 	if not state.diplomacy.at_war(city.owner_id, unit.owner_id):
 		return "You are not at war with them"
-	if Hex.distance(city.position, hex) > rules.combat.city_range:
+	if state.map.distance(city.position, hex) > rules.combat.city_range:
 		return "Out of range"
 	if rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
 		return "Ranged units cannot attack civilians"
@@ -253,7 +253,7 @@ static func city_targets(state: GameState, rules: Ruleset, city: City) -> Array[
 		state, rules, city.owner_id
 	)
 	var result: Array[Vector2i] = []
-	for hex: Vector2i in Hex.hexes_in_range(city.position, rules.combat.city_range):
+	for hex: Vector2i in state.map.hexes_in_range(city.position, rules.combat.city_range):
 		if city_check(state, rules, city, hex, visible).is_empty():
 			result.append(hex)
 	return result
