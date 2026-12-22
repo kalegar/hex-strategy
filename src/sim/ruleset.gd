@@ -141,6 +141,10 @@ func check() -> Array[String]:
 		trade.route_base_gold >= 0 and trade.route_yield_percent >= 0,
 		"trade.tres: route gold cannot be negative", found
 	)
+	_require(
+		city.stale_after_turns >= 0 and city.stale_loss >= 0,
+		"city.tres: stale_after_turns and stale_loss cannot be negative", found
+	)
 	_require(trade.base_route_limit >= 0, "trade.tres: base_route_limit cannot be negative", found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:

@@ -20,3 +20,5 @@ center_gold = 1
 science = 3
 max_queue = 8
 road = "road"
+stale_after_turns = 5
+stale_loss = 1

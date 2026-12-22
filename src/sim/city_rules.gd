@@ -129,17 +129,19 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 
 
 ## Saves production toward the first item in the queue and finishes it once there
-## is enough; the excess carries over. Nothing is saved while the queue is empty.
-## A unit with no room waits, paid for, until a tile is free.
+## is enough; the excess carries over to the next. Nothing is saved while the queue
+## is empty. A unit with no room waits, paid for, until a tile is free.
 static func _produce(
 	state: GameState, rules: Ruleset, city: City, production: int
 ) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
+	_age_production(rules, city)
 	if city.queue.is_empty():
 		return events
 	var item: String = city.queue[0]
 	var cost: int = rules.item_cost(item)
-	city.production_stored += production
+	city.production_stored += production + city.overflow
+	city.overflow = 0
 	if city.production_stored < cost:
 		return events
 	if rules.units.has(item):
@@ -154,12 +156,44 @@ static func _produce(
 		state.add_entity(Unit.create(unit_type, city.owner_id, coordinates))
 	else:
 		city.buildings.append(item)
+	var excess: int = city.production_stored - cost
+	city.forget_production(item)
 	city.queue.pop_front()
-	city.production_stored -= cost
+	if city.queue.is_empty():
+		city.overflow = excess
+	else:
+		city.production_stored += excess
 	events.append(GameEvent.new(
 		"production_finished", {"city_id": city.id, "item": item}, city.owner_id
 	))
 	return events
+
+
+## Items that are not first in the queue go stale, and in time lose what was
+## saved toward them.
+static func _age_production(rules: Ruleset, city: City) -> void:
+	var first: String = "" if city.queue.is_empty() else city.queue[0]
+	city.idle_turns.erase(first)
+	for item: String in city.saved_production.keys():
+		if item == first:
+			continue
+		var idle: int = city.idle_turns.get(item, 0) + 1
+		city.idle_turns[item] = idle
+		if idle <= rules.city.stale_after_turns:
+			continue
+		var left: int = city.saved_production[item] - rules.city.stale_loss
+		if left > 0:
+			city.saved_production[item] = left
+		else:
+			city.forget_production(item)
+
+
+## Whether the item loses production as the next turn is processed, if it is not
+## first in the queue then.
+static func is_stale(rules: Ruleset, city: City, item: String) -> bool:
+	return rules.city.stale_loss > 0 and city.saved_production.has(item) \
+			and city.idle_turns.get(item, 0) >= rules.city.stale_after_turns \
+			and (city.queue.is_empty() or city.queue[0] != item)
 
 
 ## The unowned tile the city would claim next: the nearest, then the richest.
@@ -193,7 +227,7 @@ static func _work_score(state: GameState, rules: Ruleset, hex: Vector2i) -> int:
 static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int:
 	if city.queue.is_empty():
 		return 0
-	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored
+	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored - city.overflow
 	var per_turn: int = maxi(1, yields(state, rules, city).production)
 	return maxi(1, ceili(float(needed) / per_turn))
 

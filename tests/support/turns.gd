@@ -9,12 +9,13 @@ class_name TestTurns
 static func end(simulation: Simulation, player_id: int) -> CommandResult:
 	var state: GameState = simulation.state
 	var idle: Array[City] = []
-	var saved: Array[int] = []
+	var saved: Array[Dictionary] = []
 	while Orders.waiting_city(state, player_id) != null:
 		var city: City = Orders.waiting_city(state, player_id)
 		idle.append(city)
-		saved.append(city.production_stored)
-		city.queue.append(simulation.rules.units.keys()[0])
+		var filler: String = simulation.rules.units.keys()[0]
+		saved.append({"item": filler, "had": city.saved_production.get(filler), "over": city.overflow})
+		city.queue.append(filler)
 	var skipped: Array[Unit] = []
 	while Orders.waiting_unit(state, player_id) != null:
 		var unit: Unit = Orders.waiting_unit(state, player_id)
@@ -23,7 +24,12 @@ static func end(simulation: Simulation, player_id: int) -> CommandResult:
 	var result: CommandResult = simulation.submit(EndTurnCommand.create(player_id))
 	for i: int in idle.size():
 		idle[i].queue.clear()
-		idle[i].production_stored = saved[i]
+		var item: String = saved[i]["item"]
+		if saved[i]["had"] == null:
+			idle[i].forget_production(item)
+		else:
+			idle[i].saved_production[item] = saved[i]["had"]
+		idle[i].overflow = saved[i]["over"]
 	for unit: Unit in skipped:
 		unit.order = Unit.Order.NONE
 	return result

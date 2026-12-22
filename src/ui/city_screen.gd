@@ -110,12 +110,19 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 	for i: int in city.queue.size():
 		var item: String = city.queue[i]
 		var text: String = "%d. %s" % [i + 1, rules.item_name(item)]
+		var cost: int = rules.item_cost(item)
 		if i == 0:
 			text += " %d/%d, %s" % [
-				city.production_stored, rules.item_cost(item),
+				city.production_stored, cost,
 				"waiting for room" if CityRules.is_waiting_for_room(state, rules, city)
 				else _turns(CityRules.turns_to_finish(state, rules, city))
 			]
+		else:
+			# What was saved goes to the first of its kind in the queue.
+			var saved: int = 0 if city.queue.find(item) < i else city.saved_production.get(item, 0)
+			text += " %d/%d, %s" % [saved, cost, _turns(_turns_for(cost - saved, production))]
+			if saved > 0 and CityRules.is_stale(rules, city, item):
+				text += ", losing %d a turn" % rules.city.stale_loss
 		var row: HBoxContainer = HBoxContainer.new()
 		var label: Label = Label.new()
 		label.text = text
@@ -143,10 +150,14 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		if rules.buildings.has(item) and (city.buildings.has(item) or city.queue.has(item)
 				or not CityRules.requirement_problem(rules, city, item).is_empty()):
 			continue
+		# Another of something queued starts from nothing.
+		var saved: int = 0 if city.queue.has(item) else city.saved_production.get(item, 0)
 		var text: String = "%s (%d, %s)" % [
 			rules.item_name(item), rules.item_cost(item),
-			_turns(_turns_for(rules.item_cost(item), production))
+			_turns(_turns_for(rules.item_cost(item) - saved, production))
 		]
+		if saved > 0 and CityRules.is_stale(rules, city, item):
+			text += " losing %d a turn" % rules.city.stale_loss
 		if rules.buildings.has(item):
 			text += "  " + describe_effects(rules.buildings[item])
 		var button: Button = _button(text, _append.bind(city, item))

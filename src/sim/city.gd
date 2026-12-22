@@ -19,8 +19,19 @@ var worked: Array[Vector2i] = []
 var buildings: Array[String] = []
 ## IDs of the units and buildings to build, the current one first.
 var queue: Array[String] = []
-## Production saved toward the current item.
-var production_stored: int = 0
+## Production saved toward each item, by ID, whether or not it is queued.
+var saved_production: Dictionary[String, int] = {}
+## Turns each of those has gone without being first in the queue.
+var idle_turns: Dictionary[String, int] = {}
+## Production left over from a finished item with nothing queued after it.
+var overflow: int = 0
+## Production saved toward the first item in the queue. Nothing while it is empty.
+var production_stored: int:
+	get:
+		return 0 if queue.is_empty() else saved_production.get(queue[0], 0)
+	set(value):
+		if not queue.is_empty():
+			saved_production[queue[0]] = value
 ## Whether it has fired this turn. Only its owner knows.
 var has_fired: bool = false
 ## In a player's view, the gold another player's city would give a trade route.
@@ -57,7 +68,9 @@ func write_data(data: Dictionary) -> void:
 	data["worked"] = worked.map(PlainData.hex_to_data)
 	data["buildings"] = buildings.duplicate()
 	data["queue"] = queue.duplicate()
-	data["production_stored"] = production_stored
+	data["saved_production"] = saved_production.duplicate()
+	data["idle_turns"] = idle_turns.duplicate()
+	data["overflow"] = overflow
 	data["has_fired"] = has_fired
 	data["trade_gold"] = trade_gold
 
@@ -69,11 +82,10 @@ func read_data(data: Dictionary) -> bool:
 	var size: Variant = PlainData.read_int(data, "population")
 	var food: Variant = PlainData.read_int(data, "food_stored")
 	var progress: Variant = PlainData.read_int(data, "border_progress")
-	var saved: Variant = PlainData.read_int(data, "production_stored")
 	var hit_points: Variant = PlainData.read_int(data, "health")
 	var fired: Variant = data.get("has_fired")
 	if city_name == null or hex == null or size == null or food == null or progress == null \
-			or saved == null or hit_points == null or capital == null or typeof(fired) != TYPE_BOOL:
+			or hit_points == null or capital == null or typeof(fired) != TYPE_BOOL:
 		return false
 	name = city_name
 	capital_of = capital
@@ -81,7 +93,6 @@ func read_data(data: Dictionary) -> bool:
 	population = size
 	food_stored = food
 	border_progress = progress
-	production_stored = saved
 	health = hit_points
 	has_fired = fired
 	var traded: Variant = PlainData.read_int(data, "trade_gold")
@@ -90,7 +101,47 @@ func read_data(data: Dictionary) -> bool:
 	trade_gold = traded
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
 		return false
+	if not _read_production(data):
+		return false
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
+
+
+## Forgets what was saved toward an item.
+func forget_production(item: String) -> void:
+	saved_production.erase(item)
+	idle_turns.erase(item)
+
+
+## Needs the queue read first: older saves had one amount, for whatever was first.
+func _read_production(data: Dictionary) -> bool:
+	if not data.has("saved_production"):
+		var old: Variant = PlainData.read_int(data, "production_stored")
+		if old == null or old < 0:
+			return false
+		if queue.is_empty():
+			overflow = old
+		elif old > 0:
+			production_stored = old
+		return true
+	var spare: Variant = PlainData.read_int(data, "overflow")
+	if spare == null or spare < 0:
+		return false
+	overflow = spare
+	return _read_amounts(data, "saved_production", saved_production) \
+			and _read_amounts(data, "idle_turns", idle_turns)
+
+
+static func _read_amounts(data: Dictionary, key: String, into: Dictionary[String, int]) -> bool:
+	var input: Variant = data.get(key)
+	if typeof(input) != TYPE_DICTIONARY:
+		return false
+	var amounts: Dictionary = input
+	for item: Variant in amounts:
+		var amount: Variant = PlainData.to_int_or_null(amounts[item])
+		if typeof(item) != TYPE_STRING or amount == null or amount < 0:
+			return false
+		into[item] = amount
+	return true
 
 
 static func _read_hexes(data: Dictionary, key: String, into: Array[Vector2i]) -> bool:

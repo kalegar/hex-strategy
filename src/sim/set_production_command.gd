@@ -45,7 +45,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	return ""
 
 
-## Saved production stays with the city, whatever is now first in the queue.
+## Each item keeps what was saved toward it, queued or not.
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	var city: City = state.get_entity(city_id) as City
 	city.queue.assign(queue)

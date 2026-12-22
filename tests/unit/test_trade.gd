@@ -196,7 +196,7 @@ func test_a_traded_city_keeps_what_it_has_but_loses_its_queue() -> void:
 	assert_eq(_state.owner_of(town.position), _b)
 	assert_eq(town.population, 3)
 	assert_eq(town.buildings, ["granary"] as Array[String])
-	assert_eq(town.production_stored, 7)
+	assert_eq(town.saved_production.get("warrior"), 7, "kept, for when it is queued again")
 	assert_eq(town.queue, [] as Array[String])
 	assert_ne(guard.position, town.position)
 	assert_ne(_state.owner_of(guard.position), _b)

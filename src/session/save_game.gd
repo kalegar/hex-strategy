@@ -6,8 +6,11 @@ class_name SaveGame
 ## is used, and nothing in it can choose what code runs.
 
 const FORMAT: String = "hex-strategy-save"
-## Raise this when the state's data changes. Only this version loads.
-const VERSION: int = 4
+## Raise this when the state's data changes. Only this version loads, and any
+## older one that is still read.
+const VERSION: int = 5
+## Older versions that the state can still be read from.
+const ALSO_LOADS: Array[int] = [4]
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -92,7 +95,7 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 		result.error = "Not a saved game"
 		return result
 	var version: Variant = PlainData.read_int(data, "version")
-	if version == null or version != VERSION:
+	if version == null or (version != VERSION and not ALSO_LOADS.has(version)):
 		result.error = "This save is from a different version of the game"
 		return result
 	var state: GameState = GameState.from_dict(data.get("state"), entity_types)
@@ -129,7 +132,7 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 		elif city != null:
 			if not state.map.tiles.has(city.position):
 				return false
-			for item: String in city.queue:
+			for item: String in city.queue + city.saved_production.keys():
 				if not rules.is_item(item):
 					return false
 			for building: String in city.buildings:
