@@ -4,12 +4,50 @@ extends RefCounted
 ## in offset columns and rows (see Hex.from_offset).
 
 const MAX_SIDE: int = 256
+## A wrapping map must be wide enough that no part of it shows twice on screen.
+const MIN_WRAP_WIDTH: int = 60
 
 var width: int = 0
 var height: int = 0
+## Whether the east edge joins the west edge.
+var wraps: bool = false
 var tiles: Dictionary[Vector2i, Tile] = {}
 ## One starting hex per player the map supports, in player order.
 var starts: Array[Vector2i] = []
+
+
+## The hex on the map that a position on the endless grid stands for. It can still
+## be off the north or south edge.
+func wrapped(hex: Vector2i) -> Vector2i:
+	return Hex.wrapped(hex, _wrap_width())
+
+
+func neighbors(hex: Vector2i) -> Array[Vector2i]:
+	return _wrap_all(Hex.neighbors(hex))
+
+
+## Steps between two hexes, the shorter way round.
+func distance(a: Vector2i, b: Vector2i) -> int:
+	return Hex.distance(a, Hex.nearest(a, b, _wrap_width()))
+
+
+func hexes_in_range(center: Vector2i, radius: int) -> Array[Vector2i]:
+	return _wrap_all(Hex.hexes_in_range(center, radius))
+
+
+## The hexes on the straight line from `a` to `b`, the shorter way round.
+func line(a: Vector2i, b: Vector2i, side: float = 1.0) -> Array[Vector2i]:
+	return _wrap_all(Hex.line(a, Hex.nearest(a, b, _wrap_width()), side))
+
+
+func _wrap_width() -> int:
+	return width if wraps else 0
+
+
+func _wrap_all(hexes: Array[Vector2i]) -> Array[Vector2i]:
+	for i: int in hexes.size():
+		hexes[i] = wrapped(hexes[i])
+	return hexes
 
 
 ## The tile at a hex, or null if the hex is off the map.
@@ -23,6 +61,8 @@ func validate(catalog: TerrainCatalog) -> String:
 		var error: String = catalog.check_tile(tiles[hex])
 		if not error.is_empty():
 			return "%s at column/row %s" % [error, Hex.to_offset(hex)]
+	if wraps and width < MIN_WRAP_WIDTH:
+		return "A map that wraps needs at least %d columns" % MIN_WRAP_WIDTH
 	var seen: Dictionary[Vector2i, bool] = {}
 	for start: Vector2i in starts:
 		if not tiles.has(start):
@@ -44,7 +84,10 @@ func to_dict() -> Dictionary:
 	var start_list: Array[Array] = []
 	for start: Vector2i in starts:
 		start_list.append(PlainData.hex_to_data(start))
-	return {"width": width, "height": height, "tiles": tile_list, "starts": start_list}
+	return {
+		"width": width, "height": height, "wraps": wraps,
+		"tiles": tile_list, "starts": start_list,
+	}
 
 
 ## The decoded map, or null if the input is malformed. Does not check the IDs;
@@ -63,6 +106,11 @@ static func from_dict(input: Variant) -> GameMap:
 	var map: GameMap = GameMap.new()
 	map.width = map_width
 	map.height = map_height
+	# Maps saved before this setting do not wrap.
+	var wrapping: Variant = dictionary.get("wraps", false)
+	if typeof(wrapping) != TYPE_BOOL:
+		return null
+	map.wraps = wrapping
 	var tile_inputs: Array = tile_list
 	if map.width < 0 or map.width > MAX_SIDE or map.height < 0 or map.height > MAX_SIDE \
 			or tile_inputs.size() != map.width * map.height:

@@ -4,8 +4,10 @@ class_name Hex
 ## A hex is a Vector2i holding (q, r): q increases to the east, r to the south-east.
 ## The third cube coordinate is implied: s = -q - r.
 ##
-## All neighbour and distance logic belongs here, so that east-west map wrapping
-## can be added in one place. Do not do hex arithmetic elsewhere.
+## All neighbour and distance logic belongs here. Do not do hex arithmetic
+## elsewhere. These functions work on an endless grid; a map that wraps east to
+## west passes its width to `wrapped` and `nearest`, so ask the GameMap for
+## neighbours, distances, ranges and lines of hexes on a map.
 
 ## Offsets to the six neighbours, counter-clockwise on screen starting from east.
 const DIRECTIONS: Array[Vector2i] = [
@@ -78,6 +80,30 @@ static func line(a: Vector2i, b: Vector2i, side: float = 1.0) -> Array[Vector2i]
 			lerpf(a.y, b.y, t) + _NUDGE_R * side
 		))
 	return result
+
+
+## The same hex within columns 0 to width - 1 of a map that wraps. A width of 0
+## means that it does not.
+static func wrapped(hex: Vector2i, width: int) -> Vector2i:
+	if width <= 0:
+		return hex
+	var offset: Vector2i = to_offset(hex)
+	return from_offset(Vector2i(posmod(offset.x, width), offset.y))
+
+
+## Of the copies of `to`, one every `width` columns, the one closest to `from`. It
+## may be off the map.
+static func nearest(from: Vector2i, to: Vector2i, width: int) -> Vector2i:
+	if width <= 0:
+		return to
+	var turns: int = roundi(float(to_offset(from).x - to_offset(to).x) / width)
+	var best: Vector2i = to + Vector2i(turns * width, 0)
+	# Rows are staggered, so the columns alone can be one turn out.
+	for shift: int in [-width, width]:
+		var other: Vector2i = to + Vector2i(turns * width + shift, 0)
+		if distance(from, other) < distance(from, best):
+			best = other
+	return best
 
 
 ## The hex containing the fractional axial position (q, r).

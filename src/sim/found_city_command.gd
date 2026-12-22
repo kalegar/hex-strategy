@@ -40,11 +40,11 @@ static func check(
 		return "This land belongs to another player"
 	for city: City in state.cities():
 		var known: bool = city.owner_id == unit.owner_id or visible.has(city.position)
-		if known and Hex.distance(city.position, unit.position) < rules.city.min_distance:
+		if known and state.map.distance(city.position, unit.position) < rules.city.min_distance:
 			return "Too close to another city"
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
 	for remembered: City in memory.cities.values():
-		if Hex.distance(remembered.position, unit.position) < rules.city.min_distance:
+		if state.map.distance(remembered.position, unit.position) < rules.city.min_distance:
 			return "Too close to another city"
 	return ""
 
@@ -53,7 +53,7 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	# A city the player could not see still counts. Trying costs the turn.
 	for city: City in state.cities():
-		if Hex.distance(city.position, unit.position) < rules.city.min_distance:
+		if state.map.distance(city.position, unit.position) < rules.city.min_distance:
 			unit.moves_left = 0
 			unit.goal = null
 			return [GameEvent.new("city_blocked", {"unit_id": unit_id}, player_id)]

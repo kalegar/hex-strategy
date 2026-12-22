@@ -38,7 +38,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 - Each tile has a terrain type, any number of features (forest, hills), optional resource and an owner.
 - Terrain sets yields, movement cost and defence.
 - The MVP loads a hand-made map from a data file. Procedural generation comes later.
-- East-west wrapping: not in the MVP, but all neighbour and distance logic goes through one module so it can be added.
+- A map can wrap east to west, like the side of a cylinder, but never north to south (`wraps` in the map file). Neighbours, distance, sight, movement, combat and borders all take the shorter way round. A wrapping map needs at least 60 columns, so that no part of it shows twice on screen. The views do not wrap yet, so no shipped map turns it on.
 
 ### 4.2 Turns
 

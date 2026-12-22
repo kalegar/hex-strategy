@@ -57,6 +57,11 @@ static func parse(text: String, catalog: TerrainCatalog) -> Result:
 			var terrain_id: String = terrain
 			map.tiles[Hex.from_offset(Vector2i(column, row))] = Tile.new(terrain_id, "+".join(features))
 
+	var wraps: Variant = data.get("wraps", false)
+	if typeof(wraps) != TYPE_BOOL:
+		return _failure("'wraps' must be true or false")
+	map.wraps = wraps
+
 	var start_list: Array = starts
 	for start_input: Variant in start_list:
 		var offset: Variant = PlainData.read_hex({"offset": start_input}, "offset")
