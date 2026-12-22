@@ -11,7 +11,7 @@ static func free_hex(
 	candidates.append_array(Hex.neighbors(center))
 	for hex: Vector2i in candidates:
 		var tile: Tile = state.map.get_tile(hex)
-		if tile == null or not rules.terrain.is_passable(tile):
+		if tile == null or not Movement.can_enter(state, rules, unit_type, owner, hex, tile):
 			continue
 		var city: City = state.city_at(hex)
 		if city != null and city.owner_id != owner:

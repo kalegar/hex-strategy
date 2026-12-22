@@ -24,3 +24,5 @@ enum Decoration { NONE, PEAK, HILLS, TREES }
 @export var color: Color = Color.MAGENTA
 @export var decoration: Decoration = Decoration.NONE
 @export var decoration_color: Color = Color.BLACK
+## Ships move on it.
+@export var water: bool = false

@@ -19,8 +19,10 @@ meshes = Dictionary[String, String]({
 "terrain/water": "res://art/placeholder/terrain_water.tscn",
 "unexplored": "res://art/placeholder/unexplored.tscn",
 "unit/archer": "res://art/placeholder/unit_archer.tscn",
+"unit/galley": "res://art/placeholder/unit_galley.tscn",
 "unit/scout": "res://art/placeholder/unit_scout.tscn",
 "unit/settler": "res://art/placeholder/unit_settler.tscn",
+"unit/trireme": "res://art/placeholder/unit_trireme.tscn",
 "unit/warrior": "res://art/placeholder/unit_warrior.tscn",
 "unit/worker": "res://art/placeholder/unit_worker.tscn"
 })

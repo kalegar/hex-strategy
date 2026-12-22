@@ -9,6 +9,10 @@ class_name Movement
 ## road to another costs what
 ## the road says instead of what the ground does.
 ##
+## Ships move on water and into their owner's cities beside it. Zone of control
+## does not cross the shore: ships, in port or not, control water, and land units
+## control land.
+##
 ## A search uses only what the unit's owner knows: units they cannot see are
 ## ignored, tiles out of sight are as last seen, and unexplored tiles count as open
 ## ground. So a move order can be
@@ -62,7 +66,8 @@ static func route(
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
-	var full: float = rules.units[unit.type_id].movement
+	var type: UnitType = rules.units[unit.type_id]
+	var full: float = type.movement
 	# Per hex, the turn it is reached on and the movement left then.
 	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
 	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
@@ -89,13 +94,13 @@ static func route(
 			var cost: float = 1.0
 			var tile: Tile = _known_tile(state, memory, visible, explored, next)
 			if tile != null:
-				if not rules.terrain.is_passable(tile):
+				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
-				cost = _step_cost(rules, from, tile)
+				cost = _step_cost(rules, type, from, tile)
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
 			var left: float = _spend(moves, cost)
-			if _in_enemy_zone(state, rules, unit, next, visible):
+			if _in_enemy_zone(state, rules, unit, next, tile, visible):
 				left = 0.0
 			if turn.has(next) and not _sooner(at, left, turn[next], remaining[next]):
 				continue
@@ -134,6 +139,7 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
+	var type: UnitType = rules.units[unit.type_id]
 	var result: Search = Search.new()
 	result._start = unit.position
 	result.remaining[unit.position] = unit.moves_left
@@ -155,13 +161,13 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 			var cost: float = 1.0
 			var tile: Tile = _known_tile(state, memory, visible, explored, next)
 			if tile != null:
-				if not rules.terrain.is_passable(tile):
+				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
-				cost = _step_cost(rules, from, tile)
+				cost = _step_cost(rules, type, from, tile)
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
 			var left: float = _spend(moves, cost)
-			if _in_enemy_zone(state, rules, unit, next, visible):
+			if _in_enemy_zone(state, rules, unit, next, tile, visible):
 				left = 0.0
 			if result.remaining.has(next) and result.remaining[next] >= left:
 				continue
@@ -185,13 +191,15 @@ static func follow(
 	var steps: int = 0
 	var moves_after: float = moves
 	var previous: Vector2i = unit.position
+	var type: UnitType = rules.units[unit.type_id]
 	for i: int in path.size():
 		var tile: Tile = state.map.get_tile(path[i])
-		if moves <= 0 or not rules.terrain.is_passable(tile) or _is_hostile(state, unit, path[i]):
+		if moves <= 0 or not can_enter(state, rules, type, unit.owner_id, path[i], tile) \
+				or _is_hostile(state, unit, path[i]):
 			break
-		moves = _spend(moves, _step_cost(rules, state.map.get_tile(previous), tile))
+		moves = _spend(moves, _step_cost(rules, type, state.map.get_tile(previous), tile))
 		# Judged on what is really there, so an enemy not yet seen still stops it.
-		if _in_enemy_zone(state, rules, unit, path[i]):
+		if _in_enemy_zone(state, rules, unit, path[i], tile):
 			moves = 0.0
 		previous = path[i]
 		if _can_stop(state, rules, unit, path[i]):
@@ -219,8 +227,24 @@ static func _known_tile(
 	return null
 
 
+## Whether a unit of this type and owner can be on the hex, whose tile is given.
+## Other units are not considered.
+static func can_enter(
+	state: GameState, rules: Ruleset, type: UnitType, owner: int, hex: Vector2i, tile: Tile
+) -> bool:
+	if not type.naval:
+		return rules.terrain.is_passable(tile)
+	if rules.terrain.is_water(tile):
+		return true
+	var city: City = state.city_at(hex)
+	return city != null and city.owner_id == owner
+
+
 ## The movement a step costs. `from` is null if nothing is known of it.
-static func _step_cost(rules: Ruleset, from: Tile, to: Tile) -> float:
+static func _step_cost(rules: Ruleset, type: UnitType, from: Tile, to: Tile) -> float:
+	# Putting into port is a step like any other on the water.
+	if type.naval and not rules.terrain.is_water(to):
+		return 1.0
 	if from != null and not from.road_id.is_empty() and not to.road_id.is_empty():
 		return rules.terrain.improvements[to.road_id].movement_cost
 	return rules.terrain.movement_cost(to)
@@ -244,18 +268,25 @@ static func _is_hostile(state: GameState, unit: Unit, hex: Vector2i) -> bool:
 
 
 ## Whether a hex is next to a military unit of a player at war with this unit's
-## owner. Only the units the owner can see count, if `seen` is given.
+## owner, on the same side of the shore. `tile` is the hex's, or null if unknown.
+## Only the units the owner can see count, if `seen` is given.
 static func _in_enemy_zone(
-	state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i,
+	state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i, tile: Tile,
 	seen: Variant = null
 ) -> bool:
+	var naval: bool = rules.units[unit.type_id].naval
+	var on_water: bool = rules.terrain.is_water(tile) if tile != null else naval
+	# A ship putting into port is out of reach of anything on land.
+	if naval and not on_water:
+		return false
 	for next: Vector2i in Hex.neighbors(hex):
 		if seen != null:
 			var visible: Dictionary[Vector2i, bool] = seen
 			if not visible.has(next):
 				continue
 		for other: Unit in state.units_at(next):
-			if rules.units[other.type_id].unit_class == UnitType.UnitClass.MILITARY \
+			var type: UnitType = rules.units[other.type_id]
+			if type.unit_class == UnitType.UnitClass.MILITARY and type.naval == on_water \
 					and state.diplomacy.at_war(unit.owner_id, other.owner_id):
 				return true
 	return false

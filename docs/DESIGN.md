@@ -73,6 +73,15 @@ A **turn** ends when every living player has finished it.
 - Scouts move farther than they can see.
 - Workers build improvements (section 4.7).
 
+**Naval units** (`naval` in the unit's file) are military units that move on water (`water` in the terrain's file). Today they are the Galley (ranged, like the Archer) and the Trireme (melee, like the Warrior), both with 4 movement and costing half as much again. Both require Sailing.
+
+- Only a coastal city, one with water directly beside it, can build them. A lake of one tile counts. A new ship appears in the city or on the water beside it, and waits if there is no room.
+- Ships cannot enter land, apart from their owner's cities beside the water, which act as ports. Land units cannot enter water.
+- Zone of control does not cross the shore. A ship, in port or not, exerts it on the water; land units exert it on land.
+- Across the shore only ranged attacks work: galleys fire on land units and cities, and land ranged units and cities fire on ships. A trireme and a melee unit on land cannot attack each other. The exception is a city: a trireme can attack and capture a coastal city from the water.
+- A ship in a city adds to its defence and is lost if the city falls.
+- Ships count toward upkeep. They heal only in their owner's territory (the amounts outside it are `naval_healing_neutral` and `naval_healing_hostile` in `data/rules/combat.tres`, both 0).
+
 ### 4.4 Combat
 
 - Damage depends on the strength ratio, terrain and health, with a small random factor rolled by the authority.
@@ -144,14 +153,14 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - Research is private: other players see none of it.
 - A unit, building or improvement can require a technology (`requires_technology` in its file). Until its owner has researched it, it is not offered in the production list or to workers, and the rules refuse to queue, buy or build it. A captured city keeps buildings its new owner has not researched, with their bonuses. What is already on the map stays usable, including the road a city is founded with.
 - Without any research a player can build the Settler, Warrior, Scout, Worker and Monument. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
-- Sailing unlocks nothing until ships and embarking are added.
+- Embarking will join Sailing when it is added.
 
 | Technology | Cost | Requires | Unlocks |
 | --- | --- | --- | --- |
 | Agriculture | 30 | | Farm, Granary |
 | Mining | 30 | | Mine, Workshop |
 | Archery | 30 | | Archer |
-| Sailing | 30 | | |
+| Sailing | 30 | | Galley, Trireme |
 | Roads | 30 | | Road |
 | Writing | 30 | | Library |
 | Masonry | 60 | Mining | Walls, Fort |

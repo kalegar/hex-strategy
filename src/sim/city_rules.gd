@@ -217,3 +217,19 @@ static func requirement_problem(rules: Ruleset, city: City, item: String) -> Str
 	if needed.is_empty() or city.buildings.has(needed):
 		return ""
 	return "%s needs %s first" % [rules.item_name(item), rules.item_name(needed)]
+
+
+## Whether a water tile is next to this one.
+static func is_coastal(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
+	return Hex.neighbors(hex).any(func(next: Vector2i) -> bool:
+		var tile: Tile = state.map.get_tile(next)
+		return tile != null and rules.terrain.is_water(tile)
+	)
+
+
+## Why the city cannot build this item where it is, or an empty string.
+static func coast_problem(state: GameState, rules: Ruleset, city: City, item: String) -> String:
+	if not rules.units.has(item) or not rules.units[item].naval \
+			or is_coastal(state, rules, city.position):
+		return ""
+	return "%s needs a city on the coast" % rules.item_name(item)
