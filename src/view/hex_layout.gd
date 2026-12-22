@@ -19,6 +19,20 @@ func hex_to_pixel(hex: Vector2i) -> Vector2:
 	return origin + size * Vector2(sqrt(3.0) * (hex.x + hex.y / 2.0), 1.5 * hex.y)
 
 
+## How far apart a wrapping map's copies are, or 0 if it does not wrap.
+func period(map: GameMap) -> float:
+	return map.width * sqrt(3.0) * size if map.wraps else 0.0
+
+
+## The offsets to draw a map at, so that it runs on past its edges.
+func copies(map: GameMap) -> Array[float]:
+	var apart: float = period(map)
+	var result: Array[float] = [0.0]
+	if apart > 0.0:
+		result.append_array([-apart, apart])
+	return result
+
+
 ## The hex containing a position.
 func pixel_to_hex(pixel: Vector2) -> Vector2i:
 	var point: Vector2 = (pixel - origin) / size

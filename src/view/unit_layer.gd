@@ -34,6 +34,12 @@ func select(unit_id: int) -> void:
 func _draw() -> void:
 	if state == null:
 		return
+	for offset: float in _layout.copies(state.map):
+		draw_set_transform(Vector2(offset, 0.0))
+		_draw_units()
+
+
+func _draw_units() -> void:
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
 		if unit == null:

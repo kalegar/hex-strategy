@@ -1,7 +1,8 @@
 class_name MapCamera
 extends Camera2D
 ## Pans with WASD, the arrow keys or a right or middle drag. Zooms with the wheel,
-## keeping the point under the mouse still.
+## keeping the point under the mouse still. On a map that wraps, it pans east and
+## west without end, and cannot zoom out far enough to show anything twice.
 
 const PAN_SPEED: float = 900.0
 const ZOOM_STEP: float = 1.15
@@ -10,35 +11,61 @@ const MAX_ZOOM: float = 3.0
 
 ## The camera's center stays inside this area. Unlimited while empty.
 var area: Rect2 = Rect2()
+## The width after which a wrapping map repeats, or 0.
+var period: float = 0.0
+## How much wider the far edge of what is shown is than the middle.
+var stretch: float = 1.0
 
 var _dragging: bool = false
 
 
 ## Centers on an area and zooms so that all of it is visible.
-func frame(new_area: Rect2) -> void:
+func frame(new_area: Rect2, new_period: float = 0.0) -> void:
 	area = new_area
+	period = new_period
 	position = area.get_center()
 	if area.has_area():
 		var fit: Vector2 = get_viewport_rect().size / area.size
-		zoom = Vector2.ONE * clampf(minf(fit.x, fit.y) * 0.95, MIN_ZOOM, MAX_ZOOM)
+		zoom = Vector2.ONE * minf(fit.x, fit.y) * 0.95
+		limit_zoom()
 
 
 ## Zooms by a factor around a point given relative to the middle of the screen.
 func zoom_at(factor: float, from_center: Vector2) -> void:
 	var old_zoom: float = zoom.x
-	var new_zoom: float = clampf(old_zoom * factor, MIN_ZOOM, MAX_ZOOM)
-	zoom = Vector2.ONE * new_zoom
+	zoom = Vector2.ONE * old_zoom * factor
+	limit_zoom()
+	var new_zoom: float = zoom.x
 	_move_to(position + from_center / old_zoom - from_center / new_zoom)
 
 
+## The farthest out the camera goes.
+func min_zoom() -> float:
+	if period <= 0.0:
+		return MIN_ZOOM
+	return maxf(MIN_ZOOM, get_viewport_rect().size.x * stretch / period)
+
+
+func limit_zoom() -> void:
+	var lowest: float = min_zoom()
+	zoom = Vector2.ONE * clampf(zoom.x, lowest, maxf(MAX_ZOOM, lowest))
+
+
+## Pans by a distance on the map.
+func drag(by: Vector2) -> void:
+	_move_to(position + by)
+
+
 func _process(delta: float) -> void:
+	# The window or the view may have changed.
+	limit_zoom()
 	var direction: Vector2 = Vector2(
 		_axis(KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT),
 		_axis(KEY_W, KEY_UP, KEY_S, KEY_DOWN)
 	)
 	if direction != Vector2.ZERO:
 		# Divided by zoom so that panning looks equally fast at every zoom level.
-		_move_to(position + direction.normalized() * PAN_SPEED * delta / zoom.x)
+		drag(direction.normalized() * PAN_SPEED * delta / zoom.x)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,11 +86,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		# The release can be missed, for example if it happens over the UI.
 		_dragging = motion.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE) != 0
 		if _dragging:
-			_move_to(position - motion.relative / zoom.x)
+			drag(-motion.relative / zoom.x)
 
 
 ## Centers on a point, unless it is already comfortably on screen.
 func bring_into_view(point: Vector2) -> void:
+	if period > 0.0:
+		# Whichever copy of it is nearest.
+		point.x = position.x + wrapf(point.x - position.x, -period / 2.0, period / 2.0)
 	var size: Vector2 = get_viewport_rect().size / zoom.x
 	# The outer part of the screen is where the panels are.
 	var comfortable: Rect2 = Rect2(position - size * 0.3, size * 0.6)
@@ -72,7 +102,12 @@ func bring_into_view(point: Vector2) -> void:
 
 
 func _move_to(target: Vector2) -> void:
-	position = target.clamp(area.position, area.end) if area.has_area() else target
+	if not area.has_area():
+		position = target
+		return
+	position = target.clamp(area.position, area.end)
+	if period > 0.0:
+		position.x = area.position.x + fposmod(target.x - area.position.x, period)
 
 
 func _axis(low: Key, low_alt: Key, high: Key, high_alt: Key) -> float:

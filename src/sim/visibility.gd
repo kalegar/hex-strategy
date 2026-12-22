@@ -9,6 +9,9 @@ class_name Visibility
 ## reaches above the level the viewer stands at, so from a hill a unit sees over
 ## forest. Where the line runs between two hexes, one clear side is enough.
 
+## Sight lines from (0, 0), by radius. See _sight_lines.
+static var _lines: Dictionary[int, Array] = {}
+
 
 static func visible_hexes(
 	state: GameState, rules: Ruleset, player_id: int
@@ -34,29 +37,44 @@ static func unit_sight(
 	state: GameState, rules: Ruleset, unit: Unit
 ) -> Dictionary[Vector2i, bool]:
 	var result: Dictionary[Vector2i, bool] = {}
-	for hex: Vector2i in state.map.hexes_in_range(unit.position, rules.units[unit.type_id].sight):
-		if state.map.get_tile(hex) != null:
-			_look(state, rules, unit.position, hex, result)
+	var map: GameMap = state.map
+	var from: Vector2i = unit.position
+	var level: int = rules.terrain.elevation(map.get_tile(from))
+	for lines: Array in _sight_lines(rules.units[unit.type_id].sight):
+		var target: Vector2i = map.wrapped(from + lines[0])
+		if map.get_tile(target) == null:
+			continue
+		for i: int in range(1, lines.size()):
+			_look(map, rules, from, lines[i], level, result)
 	return result
 
 
-## Marks the target, and the hexes leading to it, if there is a clear line to it.
+## For each hex within `radius` of (0, 0), its offset followed by the one or two
+## straight lines to it. They are the same from anywhere, so are worked out once.
+static func _sight_lines(radius: int) -> Array:
+	if not _lines.has(radius):
+		var all: Array = []
+		for offset: Vector2i in Hex.hexes_in_range(Vector2i.ZERO, radius):
+			var lines: Array = [offset, Hex.line(Vector2i.ZERO, offset, 1.0)]
+			var other: Array[Vector2i] = Hex.line(Vector2i.ZERO, offset, -1.0)
+			if other != lines[1]:
+				lines.append(other)
+			all.append(lines)
+		_lines[radius] = all
+	return _lines[radius]
+
+
+## Marks the hexes of a line from a viewer, if nothing on the way blocks it.
 static func _look(
-	state: GameState, rules: Ruleset, from: Vector2i, target: Vector2i,
+	map: GameMap, rules: Ruleset, from: Vector2i, line: Array[Vector2i], level: int,
 	visible: Dictionary[Vector2i, bool]
 ) -> void:
-	var level: int = rules.terrain.elevation(state.map.get_tile(from))
-	for side: float in [1.0, -1.0]:
-		var line: Array[Vector2i] = state.map.line(from, target, side)
-		var clear: bool = true
-		for i: int in range(1, line.size() - 1):
-			var tile: Tile = state.map.get_tile(line[i])
-			if tile == null or rules.terrain.cover_height(tile) > level:
-				clear = false
-				break
-		if clear:
-			for hex: Vector2i in line:
-				visible[hex] = true
+	for i: int in range(1, line.size() - 1):
+		var tile: Tile = map.get_tile(map.wrapped(from + line[i]))
+		if tile == null or rules.terrain.cover_height(tile) > level:
+			return
+	for offset: Vector2i in line:
+		visible[map.wrapped(from + offset)] = true
 
 
 ## Records everything the player can see now as explored, and remembers it.

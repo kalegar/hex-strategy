@@ -2,6 +2,10 @@ class_name MapView
 extends Node2D
 ## Draws a map with placeholder art and tracks the hovered and selected hexes.
 ## It only reads the map it is given.
+##
+## The ground is drawn in narrow strips, one for each x that hex centers share, so
+## that a change draws only its own strips again. On a map that wraps, each strip
+## is moved to whichever side of the camera it is nearer.
 
 ## The hex under the mouse changed. Null when it is not over the map.
 signal hover_changed(hex: Variant)
@@ -50,6 +54,16 @@ var cities: CityLayer = CityLayer.new()
 var units: UnitLayer = UnitLayer.new()
 
 var _map: GameMap = GameMap.new()
+## Holds the strips, beneath everything else.
+var _ground: Node2D = Node2D.new()
+## Each strip and its hexes, by the half column they are in.
+var _strips: Dictionary[int, Node2D] = {}
+var _strip_hexes: Dictionary[int, Array] = {}
+## What each strip last drew.
+var _drawn: Dictionary[int, int] = {}
+var _redrawn: int = 0
+## The x the strips were last placed around.
+var _placed_around: float = INF
 ## The hexes in sight now. Everything is shown in full while this is empty.
 var _visible: Dictionary[Vector2i, bool] = {}
 ## Drawn separately so that moving the mouse does not redraw the whole map.
@@ -64,6 +78,7 @@ var _order_press: Variant = null
 func _ready() -> void:
 	if catalog == null:
 		catalog = TerrainCatalog.load_default()
+	add_child(_ground)
 	_highlights.draw.connect(_draw_highlights)
 	add_child(_highlights)
 	add_child(cities)
@@ -71,6 +86,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_place_strips()
 	# Checked every frame because the camera can move under a still mouse.
 	var over_ui: bool = get_viewport().gui_get_hovered_control() != null
 	set_hovered(null if over_ui else hex_at(get_global_mouse_position()))
@@ -141,7 +157,7 @@ func show_map(map: GameMap) -> void:
 	_map = map
 	set_hovered(null)
 	select(null)
-	queue_redraw()
+	_build_strips()
 	world_changed.emit()
 
 
@@ -150,13 +166,22 @@ func show_map(map: GameMap) -> void:
 func update_map(map: GameMap, visible_now: Dictionary[Vector2i, bool]) -> void:
 	_map = map
 	_visible = visible_now
-	queue_redraw()
+	_refresh_strips()
 	world_changed.emit()
+
+
+func period() -> float:
+	return layout.period(_map)
+
+
+## How many tiles the last change to the map had drawn again.
+func tiles_redrawn() -> int:
+	return _redrawn
 
 
 ## The hex on the map at a global position, or null.
 func hex_at(global_point: Vector2) -> Variant:
-	var hex: Vector2i = layout.pixel_to_hex(to_local(global_point))
+	var hex: Vector2i = _map.wrapped(layout.pixel_to_hex(to_local(global_point)))
 	return hex if _map.get_tile(hex) != null else null
 
 
@@ -220,50 +245,126 @@ func _redraw_markings() -> void:
 	markings_changed.emit()
 
 
-func _draw() -> void:
+## Which half column a hex's center is in.
+static func _strip_of(hex: Vector2i) -> int:
+	return 2 * hex.x + hex.y
+
+
+func _build_strips() -> void:
+	for strip: Node2D in _strips.values():
+		_ground.remove_child(strip)
+		strip.queue_free()
+	_strips.clear()
+	_strip_hexes.clear()
+	_drawn.clear()
 	for hex: Vector2i in _map.tiles:
-		var tile: Tile = _map.tiles[hex]
-		var points: PackedVector2Array = layout.corners(hex)
-		var color: Color = UNEXPLORED_COLOR
-		if not tile.terrain_id.is_empty():
-			color = terrain_color(catalog, tile.terrain_id)
-		draw_colored_polygon(points, color)
-		points.append(points[0])
-		draw_polyline(points, OUTLINE_COLOR, 1.5, true)
-		var center: Vector2 = layout.hex_to_pixel(hex)
-		var terrain: TerrainType = catalog.terrains.get(tile.terrain_id)
-		if terrain != null:
-			_draw_decoration(center, terrain.decoration, terrain.decoration_color)
-		for id: String in tile.features:
-			var feature: FeatureType = catalog.features[id]
-			_draw_decoration(center, feature.decoration, feature.decoration_color)
-		_draw_road(hex, tile)
-		_draw_improvement(center, tile)
-		if not _visible.is_empty() and not _visible.has(hex) and not tile.terrain_id.is_empty():
-			draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
+		var key: int = _strip_of(hex)
+		if not _strips.has(key):
+			var strip: Node2D = Node2D.new()
+			strip.draw.connect(_draw_strip.bind(key))
+			_ground.add_child(strip)
+			_strips[key] = strip
+			_strip_hexes[key] = []
+		_strip_hexes[key].append(hex)
+	_placed_around = INF
+	_refresh_strips()
+	_place_strips()
+
+
+## Has the strips that look different drawn again.
+func _refresh_strips() -> void:
+	_redrawn = 0
+	for key: int in _strips:
+		var looks: Array = []
+		for hex: Vector2i in _strip_hexes[key]:
+			looks.append(_look_of(hex))
+		var signature: int = looks.hash()
+		if _drawn.get(key) != signature:
+			_drawn[key] = signature
+			_strips[key].queue_redraw()
+			_redrawn += _strip_hexes[key].size()
+
+
+## Everything the drawing of a tile depends on.
+func _look_of(hex: Vector2i) -> Array:
+	var tile: Tile = _map.tiles[hex]
+	var roads: int = 0
+	if not tile.road_id.is_empty():
+		var around: Array[Vector2i] = Hex.neighbors(hex)
+		for i: int in around.size():
+			var other: Tile = _map.get_tile(_map.wrapped(around[i]))
+			if other != null and not other.road_id.is_empty():
+				roads |= 1 << i
+	return [
+		tile.terrain_id, tile.features.duplicate(), tile.road_id, roads, tile.improvement_id,
+		is_fogged(hex),
+	]
+
+
+## Brings each strip of a wrapping map to the camera's side.
+func _place_strips() -> void:
+	var apart: float = period()
+	var camera: Camera2D = get_viewport().get_camera_2d() if is_inside_tree() else null
+	if apart <= 0.0 or camera == null:
+		return
+	var around: float = to_local(camera.get_screen_center_position()).x
+	if around == _placed_around:
+		return
+	_placed_around = around
+	for key: int in _strips:
+		var home: float = layout.hex_to_pixel(_strip_hexes[key][0]).x
+		_strips[key].position.x = roundf((around - home) / apart) * apart
+
+
+func _draw_strip(key: int) -> void:
+	var canvas: Node2D = _strips[key]
+	for hex: Vector2i in _strip_hexes[key]:
+		_draw_tile(canvas, hex)
+
+
+func _draw_tile(canvas: CanvasItem, hex: Vector2i) -> void:
+	var tile: Tile = _map.tiles[hex]
+	var points: PackedVector2Array = layout.corners(hex)
+	var color: Color = UNEXPLORED_COLOR
+	if not tile.terrain_id.is_empty():
+		color = terrain_color(catalog, tile.terrain_id)
+	canvas.draw_colored_polygon(points, color)
+	points.append(points[0])
+	canvas.draw_polyline(points, OUTLINE_COLOR, 1.5, true)
+	var center: Vector2 = layout.hex_to_pixel(hex)
+	var terrain: TerrainType = catalog.terrains.get(tile.terrain_id)
+	if terrain != null:
+		_draw_decoration(canvas, center, terrain.decoration, terrain.decoration_color)
+	for id: String in tile.features:
+		var feature: FeatureType = catalog.features[id]
+		_draw_decoration(canvas, center, feature.decoration, feature.decoration_color)
+	_draw_road(canvas, hex, tile)
+	_draw_improvement(canvas, center, tile)
+	if is_fogged(hex) and not tile.terrain_id.is_empty():
+		canvas.draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
 
 
 ## A road runs toward each neighbor that has one.
-func _draw_road(hex: Vector2i, tile: Tile) -> void:
+func _draw_road(canvas: CanvasItem, hex: Vector2i, tile: Tile) -> void:
 	var road: ImprovementType = catalog.improvements.get(tile.road_id)
 	if road == null:
 		return
 	var center: Vector2 = layout.hex_to_pixel(hex)
-	draw_circle(center, 5.0, road.color)
+	canvas.draw_circle(center, 5.0, road.color)
 	for next: Vector2i in Hex.neighbors(hex):
-		var other: Tile = _map.get_tile(next)
+		var other: Tile = _map.get_tile(_map.wrapped(next))
 		if other != null and not other.road_id.is_empty():
-			draw_line(center, center.lerp(layout.hex_to_pixel(next), 0.5), road.color, 7.0)
+			canvas.draw_line(center, center.lerp(layout.hex_to_pixel(next), 0.5), road.color, 7.0)
 
 
 ## A small labelled plate, clear of the units in the middle.
-func _draw_improvement(center: Vector2, tile: Tile) -> void:
+func _draw_improvement(canvas: CanvasItem, center: Vector2, tile: Tile) -> void:
 	var built: ImprovementType = catalog.improvements.get(tile.improvement_id)
 	if built == null:
 		return
 	var at: Vector2 = center + Vector2(-HEX_SIZE * 0.42, -HEX_SIZE * 0.42)
-	draw_rect(Rect2(at - Vector2(13.0, 10.0), Vector2(26.0, 20.0)), Color(0.0, 0.0, 0.0, 0.65))
-	draw_string(ThemeDB.fallback_font, at + Vector2(-13.0, 5.0), built.symbol,
+	canvas.draw_rect(Rect2(at - Vector2(13.0, 10.0), Vector2(26.0, 20.0)), Color(0.0, 0.0, 0.0, 0.65))
+	canvas.draw_string(ThemeDB.fallback_font, at + Vector2(-13.0, 5.0), built.symbol,
 			HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, built.color)
 
 
@@ -272,20 +373,22 @@ static func terrain_color(terrain_catalog: TerrainCatalog, terrain_id: String) -
 	return terrain.color if terrain != null else UNKNOWN_COLOR
 
 
-func _draw_decoration(center: Vector2, shape: TerrainType.Decoration, color: Color) -> void:
+func _draw_decoration(
+	canvas: CanvasItem, center: Vector2, shape: TerrainType.Decoration, color: Color
+) -> void:
 	match shape:
 		TerrainType.Decoration.PEAK:
-			_draw_peak(center, HEX_SIZE * 0.6, color)
+			_draw_peak(canvas, center, HEX_SIZE * 0.6, color)
 		TerrainType.Decoration.HILLS:
 			for offset: Vector2 in [Vector2(-0.28, 0.2), Vector2(0.26, -0.08)]:
-				draw_arc(center + offset * HEX_SIZE, HEX_SIZE * 0.27, PI, TAU, 12, color, 3.0, true)
+				canvas.draw_arc(center + offset * HEX_SIZE, HEX_SIZE * 0.27, PI, TAU, 12, color, 3.0, true)
 		TerrainType.Decoration.TREES:
 			for offset: Vector2 in [Vector2(-0.3, 0.1), Vector2(0.3, 0.1), Vector2(0.0, -0.2)]:
-				_draw_peak(center + offset * HEX_SIZE, HEX_SIZE * 0.25, color)
+				_draw_peak(canvas, center + offset * HEX_SIZE, HEX_SIZE * 0.25, color)
 
 
-func _draw_peak(center: Vector2, radius: float, color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array([
+func _draw_peak(canvas: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	canvas.draw_colored_polygon(PackedVector2Array([
 		center + Vector2(0.0, -radius),
 		center + Vector2(radius, radius * 0.7),
 		center + Vector2(-radius, radius * 0.7),
@@ -293,6 +396,12 @@ func _draw_peak(center: Vector2, radius: float, color: Color) -> void:
 
 
 func _draw_highlights() -> void:
+	for offset: float in layout.copies(_map):
+		_highlights.draw_set_transform(Vector2(offset, 0.0))
+		_draw_marks()
+
+
+func _draw_marks() -> void:
 	for hex: Vector2i in _reachable:
 		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
 	for hex: Vector2i in _targets:
@@ -310,7 +419,7 @@ func _draw_highlights() -> void:
 
 func _draw_route(hexes: Array[Vector2i], color: Color) -> void:
 	var line: PackedVector2Array = PackedVector2Array()
-	for hex: Vector2i in hexes:
+	for hex: Vector2i in _map.unrolled(hexes):
 		line.append(layout.hex_to_pixel(hex))
 	_highlights.draw_polyline(line, color, 4.0, true)
 

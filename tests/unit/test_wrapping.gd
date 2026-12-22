@@ -39,11 +39,6 @@ func test_wraps_must_be_true_or_false() -> void:
 	assert_null(_parse(WIDTH, "yes").map)
 
 
-func test_the_shipped_map_does_not_wrap_yet() -> void:
-	var rules: Ruleset = Ruleset.load_default()
-	assert_false(MapLoader.load_file(rules.setup.map_path, rules.terrain).map.wraps)
-
-
 # Neighbours and distance
 
 func test_the_edges_are_neighbours() -> void:
