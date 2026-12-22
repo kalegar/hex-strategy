@@ -8,6 +8,14 @@ var name: String
 var gold: int = 0
 ## Turns in a row that military upkeep could not be paid. 0 once it is paid again.
 var unpaid_turns: int = 0
+## Technologies researched, in the order finished.
+var researched: Array[String] = []
+## Technologies to research, the current one first. Empty while none is chosen.
+var research_queue: Array[String] = []
+## Science put into each technology not yet finished.
+var research_points: Dictionary[String, int] = {}
+## Science not yet put into any technology: left over, or earned with none chosen.
+var science_stored: int = 0
 ## Out of the game.
 var eliminated: bool = false
 
@@ -20,7 +28,9 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gold": gold, "unpaid_turns": unpaid_turns,
-		"eliminated": eliminated,
+		"eliminated": eliminated, "researched": researched.duplicate(),
+		"research_queue": research_queue.duplicate(),
+		"research_points": research_points.duplicate(), "science_stored": science_stored,
 	}
 
 
@@ -43,4 +53,29 @@ static func from_dict(input: Variant) -> PlayerState:
 	player.gold = treasury
 	player.unpaid_turns = unpaid
 	player.eliminated = out
-	return player
+	return player if player._read_research(dictionary) else null
+
+
+func _read_research(dictionary: Dictionary) -> bool:
+	var stored: Variant = PlainData.read_int(dictionary, "science_stored")
+	var done: Variant = PlainData.read_array(dictionary, "researched")
+	var queued: Variant = PlainData.read_array(dictionary, "research_queue")
+	var points: Variant = PlainData.read_dictionary(dictionary, "research_points")
+	if stored == null or done == null or queued == null or points == null:
+		return false
+	science_stored = stored
+	for entry: Array in [[done, researched], [queued, research_queue]]:
+		var inputs: Array = entry[0]
+		var list: Array = entry[1]
+		for input: Variant in inputs:
+			if typeof(input) != TYPE_STRING:
+				return false
+			list.append(input)
+	var saved: Dictionary = points
+	for key: Variant in saved:
+		var amount: Variant = PlainData.to_int_or_null(saved[key])
+		if typeof(key) != TYPE_STRING or amount == null:
+			return false
+		var technology: String = key
+		research_points[technology] = amount
+	return true

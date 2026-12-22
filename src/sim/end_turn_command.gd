@@ -14,10 +14,12 @@ func type_name() -> String:
 
 
 ## Whether the player may act at all is checked for every command by Simulation.
-func validate(state: GameState, _rules: Ruleset) -> String:
+func validate(state: GameState, rules: Ruleset) -> String:
 	var city: City = Orders.waiting_city(state, player_id)
 	if city != null:
 		return "%s has nothing to build" % city.name
+	if Research.needs_choice(state, rules, player_id):
+		return "Choose something to research"
 	if Orders.waiting_unit(state, player_id) != null:
 		return "A unit is waiting for orders"
 	return ""
@@ -54,5 +56,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		# After the cities, so that this turn's income can pay for it.
 		for player_id: int in state.living_player_ids():
 			events.append_array(Economy.pay_upkeep(state, rules, player_id))
+		# Also after the cities, so that a Library finished this turn counts.
+		for player_id: int in state.living_player_ids():
+			events.append_array(Research.advance(state, rules, player_id))
 		events.append(GameEvent.new("turn_started", {"turn": state.turn}))
 	return events

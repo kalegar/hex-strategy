@@ -159,6 +159,11 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		if id == player_id:
 			player.gold = state.players[id].gold
 			player.unpaid_turns = state.players[id].unpaid_turns
+			# Shared with the real state until view_data copies the whole view.
+			player.researched = state.players[id].researched
+			player.research_queue = state.players[id].research_queue
+			player.research_points = state.players[id].research_points
+			player.science_stored = state.players[id].science_stored
 		view.players[id] = player
 	view.turns = state.turns.known_to(player_id, view.players)
 	view.diplomacy = state.diplomacy.known_to(player_id, view.players)

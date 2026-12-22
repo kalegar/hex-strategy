@@ -18,6 +18,7 @@ static func commands() -> TypeRegistry:
 	types.register(BuildCommand)
 	types.register(QueueMoveCommand)
 	types.register(CancelMoveCommand)
+	types.register(ResearchCommand)
 	return types
 
 

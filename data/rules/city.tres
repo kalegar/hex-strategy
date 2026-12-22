@@ -17,5 +17,6 @@ border_rate_per_citizen = 1
 center_food = 2
 center_production = 3
 center_gold = 1
+science = 3
 max_queue = 8
 road = "road"

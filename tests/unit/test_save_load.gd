@@ -64,7 +64,7 @@ func test_bad_files_are_refused() -> void:
 		_read_text(_file(99, state.to_dict())).error,
 		"This save is from a different version of the game"
 	)
-	assert_eq(_read_text(_file(1, {})).error, "The save is damaged")
+	assert_eq(_read_text(_file(SaveGame.VERSION, {})).error, "The save is damaged")
 	assert_eq(
 		SaveGame.read(DIR.path_join("none.json"), _rules, GameTypes.entities()).error,
 		"Could not open the save"
@@ -72,10 +72,10 @@ func test_bad_files_are_refused() -> void:
 
 
 func test_only_the_current_version_loads() -> void:
-	assert_eq(SaveGame.VERSION, 1)
+	assert_eq(SaveGame.VERSION, 2)
 	var data: Dictionary = _busy_game().state.to_dict()
-	assert_eq(_read_text(_file(1, data)).error, "")
-	for version: int in [0, 2, 3, 4]:
+	assert_eq(_read_text(_file(SaveGame.VERSION, data)).error, "")
+	for version: int in [0, 1, 3, 4]:
 		assert_eq(
 			_read_text(_file(version, data)).error,
 			"This save is from a different version of the game",
@@ -88,7 +88,7 @@ func test_a_unit_missing_a_field_is_refused() -> void:
 		var data: Dictionary = _busy_game().state.to_dict()
 		for entity: Dictionary in data["entities"]:
 			(entity["data"] as Dictionary).erase(field)
-		assert_eq(_read_text(_file(1, data)).error, "The save is damaged", field)
+		assert_eq(_read_text(_file(SaveGame.VERSION, data)).error, "The save is damaged", field)
 
 
 func test_things_the_rules_or_map_do_not_have_are_refused() -> void:
@@ -103,7 +103,7 @@ func test_things_the_rules_or_map_do_not_have_are_refused() -> void:
 	for breakage: Callable in breakages:
 		var state: GameState = _busy_game().state
 		breakage.call(state)
-		assert_eq(_read_text(_file(1, state.to_dict())).state, null)
+		assert_eq(_read_text(_file(SaveGame.VERSION, state.to_dict())).state, null)
 
 
 func test_names_that_could_leave_the_folder_are_refused() -> void:

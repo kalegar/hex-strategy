@@ -11,6 +11,7 @@ var terrain: TerrainCatalog = TerrainCatalog.new()
 ## Unit and building IDs are all different, so an ID names one thing to build.
 var units: Dictionary[String, UnitType] = {}
 var buildings: Dictionary[String, BuildingType] = {}
+var technologies: Dictionary[String, TechnologyType] = {}
 var combat: CombatSettings = CombatSettings.new()
 var city: CitySettings = CitySettings.new()
 var economy: EconomySettings = EconomySettings.new()
@@ -49,6 +50,12 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 		_require(not building.name.is_empty(), label + ": the name is missing", found)
 		_require(not rules.units.has(id), label + ": a unit already has this id", found)
 		rules.buildings[id] = building
+	var technologies_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "technologies", TechnologyType, "technology", found
+	)
+	for label: String in technologies_found:
+		var technology: TechnologyType = technologies_found[label] as TechnologyType
+		rules.technologies[label.get_file().get_basename()] = technology
 	rules.combat = _load_settings(dir + "rules/combat.tres", rules.combat, found) as CombatSettings
 	rules.city = _load_settings(dir + "rules/city.tres", rules.city, found) as CitySettings
 	rules.economy = _load_settings(
@@ -103,6 +110,8 @@ func check() -> Array[String]:
 				break
 			chain[needed] = true
 			needed = buildings[needed].requires
+	_require(city.science >= 0, "city.tres: science cannot be negative", found)
+	_check_technologies(found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)
@@ -112,6 +121,31 @@ func check() -> Array[String]:
 	)
 	_require(not setup.player_colors.is_empty(), "setup.tres: there are no player colors", found)
 	return found
+
+
+func _check_technologies(found: Array[String]) -> void:
+	for id: String in technologies:
+		var technology: TechnologyType = technologies[id]
+		_require(technology.cost > 0, id + ": cost must be more than 0", found)
+		_require(not technology.name.is_empty(), id + ": the name is missing", found)
+		# Everything it rests on, however far down, must exist and not be itself.
+		var seen: Dictionary[String, bool] = {}
+		var unchecked: Array[String] = technology.requires.duplicate()
+		while not unchecked.is_empty():
+			var needed: String = unchecked.pop_back()
+			if needed == id:
+				found.append("%s: its requirements lead back to itself" % id)
+				break
+			if seen.has(needed):
+				continue
+			seen[needed] = true
+			if technologies.has(needed):
+				unchecked.append_array(technologies[needed].requires)
+		for needed: String in technology.requires:
+			_require(
+				technologies.has(needed),
+				"%s: requires '%s', which is not a technology" % [id, needed], found
+			)
 
 
 ## Whether cities can build this unit or building ID.

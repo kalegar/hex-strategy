@@ -39,6 +39,7 @@ var mods_dir: String = Ruleset.MODS_DIR
 @onready var _save_button: Button = $Hud/SaveButton
 @onready var _load_button: Button = $Hud/LoadButton
 @onready var _diplomacy: DiplomacyScreen = $Hud/Diplomacy
+@onready var _research: ResearchScreen = $Hud/Research
 
 
 func _ready() -> void:
@@ -62,6 +63,13 @@ func _ready() -> void:
 	)
 	_diplomacy.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _diplomacy.visible)
+	)
+	_research.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _research.visible)
+	)
+	# The turn bar grows with what it has to say, and the City Screen ends above it.
+	_turn_bar.resized.connect(
+		func() -> void: _city_screen.offset_bottom = _turn_bar.offset_bottom - _turn_bar.size.y - 8.0
 	)
 	_start.load_pressed.connect(_open_load)
 	_save_button.pressed.connect(_open_save)
@@ -132,6 +140,7 @@ func _begin(session: GameSession) -> void:
 	_hotseat.forget_cameras()
 	_notices.clear()
 	_diplomacy.hide()
+	_research.hide()
 	_error.text = ""
 	_forecast.text = ""
 	_outcome.hide()
@@ -156,6 +165,8 @@ func _connect_game_ui() -> void:
 	_turn_bar.diplomacy_pressed.connect(_open_diplomacy)
 	_diplomacy.declare_war_pressed.connect(_declare_war)
 	_diplomacy.make_peace_pressed.connect(_make_peace)
+	_turn_bar.research_pressed.connect(_open_research)
+	_research.research_chosen.connect(_choose_research)
 	_selection.city_contacted.connect(_open_diplomacy)
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
@@ -180,8 +191,22 @@ func _open_load() -> void:
 
 ## Ends the turn, or goes to what is still waiting for orders.
 func _end_turn() -> void:
-	if not _focus.go_to_next(_view, _viewer_id):
+	# A city with nothing to build comes first, then research, then units.
+	if Orders.waiting_city(_view, _viewer_id) == null \
+			and Research.needs_choice(_view, _rules, _viewer_id):
+		_open_research()
+	elif not _focus.go_to_next(_view, _viewer_id):
 		_session.submit(EndTurnCommand.create(_viewer_id))
+
+
+func _open_research() -> void:
+	if _view.winner == 0:
+		_research.open_for(_view, _rules, _viewer_id)
+
+
+func _choose_research(technology_id: String) -> void:
+	_research.hide()
+	_session.submit(ResearchCommand.create(_viewer_id, technology_id))
 
 
 func _declare_war(target_id: int) -> void:
@@ -252,6 +277,7 @@ func _hand_over(previous: int) -> void:
 	_error.text = ""
 	_forecast.text = ""
 	_diplomacy.hide()
+	_research.hide()
 	_handover.show_for(_view.players[_viewer_id].name, _view.turn)
 
 
@@ -314,11 +340,16 @@ static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 	return text
 
 
-## What these events say about other players, for the player they were sent to.
+## What these events say about other players, and about research, for the player
+## they were sent to.
 func _news(player_id: int, events: Array[GameEvent]) -> String:
 	var lines: PackedStringArray = []
 	var view: GameState = null
 	for event: GameEvent in events:
+		# Kept with the news, so that it is not lost when the screen is handed over.
+		if event.type == "technology_researched":
+			lines.append("Researched %s" % _rules.technologies[event.data["technology_id"]].name)
+			continue
 		if event.type not in ["players_met", "war_declared", "peace_offered", "peace_made"]:
 			continue
 		if view == null:
@@ -378,7 +409,8 @@ func _show_view() -> void:
 	_turn_bar.show_state(_view, _rules, _viewer_id)
 	_diplomacy.show_state(_view, _viewer_id)
 	_turn_bar.show_waiting(
-		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id)
+		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id),
+		Research.needs_choice(_view, _rules, _viewer_id)
 	)
 	_update_tile_panel()
 

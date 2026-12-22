@@ -7,7 +7,7 @@ class_name SaveGame
 
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes. Only this version loads.
-const VERSION: int = 1
+const VERSION: int = 2
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -139,6 +139,12 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			return false
 	for memory: PlayerMemory in state.memory.values():
 		if not _memory_fits(memory, state, rules):
+			return false
+	for player: PlayerState in state.players.values():
+		var named: Array = player.researched + player.research_queue + player.research_points.keys()
+		if not named.all(func(id: String) -> bool: return rules.technologies.has(id)):
+			return false
+		if player.research_queue.any(func(id: String) -> bool: return player.researched.has(id)):
 			return false
 	return true
 
