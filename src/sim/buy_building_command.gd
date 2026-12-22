@@ -37,12 +37,13 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	return ""
 
 
-## What was saved toward the first item stays saved, whatever it was.
+## What was saved toward the building is lost. Other items keep theirs.
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var city: City = state.get_entity(city_id) as City
 	state.players[player_id].gold -= Economy.price(rules, building_id)
 	city.buildings.append(building_id)
 	city.queue.erase(building_id)
+	city.forget_production(building_id)
 	return [GameEvent.new(
 		"building_bought", {"city_id": city_id, "item": building_id}, player_id
 	)]

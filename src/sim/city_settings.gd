@@ -33,3 +33,7 @@ extends Resource
 @export var max_queue: int = 8
 ## ID of the road a city is founded with.
 @export var road: String = "road"
+## An item that has not been first in the queue for more than this many turns
+## loses some of its saved production each turn.
+@export var stale_after_turns: int = 5
+@export var stale_loss: int = 1

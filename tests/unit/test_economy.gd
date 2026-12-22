@@ -326,13 +326,13 @@ func test_a_bought_building_leaves_the_queue() -> void:
 	assert_eq(city.queue, ["warrior", "scout"] as Array[String])
 
 
-func test_production_already_saved_stays_for_the_next_item() -> void:
+func test_buying_does_not_hand_the_buildings_production_on() -> void:
 	var city: City = _city()
 	city.queue.assign(["granary", "warrior"])
 	city.production_stored = 12
 	_state.players[_a].gold = 500
 	_buy(_a, city, "granary")
-	assert_eq(city.production_stored, 12)
+	assert_eq(city.production_stored, 0)
 	assert_eq(city.queue, ["warrior"] as Array[String])
 
 
