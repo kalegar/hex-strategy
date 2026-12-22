@@ -32,3 +32,5 @@ extends Resource
 @export var terrains: Array[String]
 ## IDs of the features it can be on, whatever the terrain.
 @export var features: Array[String]
+## The ID of the technology needed to build one. Empty for none.
+@export var requires_technology: String

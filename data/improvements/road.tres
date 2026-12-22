@@ -13,3 +13,4 @@ road = true
 movement_cost = 0.5
 own_land_only = false
 anywhere = true
+requires_technology = "roads"

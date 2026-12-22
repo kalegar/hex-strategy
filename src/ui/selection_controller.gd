@@ -122,7 +122,7 @@ func found_city() -> void:
 		_session.submit(FoundCityCommand.create(player_id, selected_id))
 
 
-## For each improvement, why the selected unit cannot build it here, or an empty
+## For each improvement the player has unlocked, why the selected unit cannot build it here, or an empty
 ## string. Nothing for a unit that does not build.
 func build_choices() -> Dictionary[String, String]:
 	var choices: Dictionary[String, String] = {}
@@ -130,6 +130,11 @@ func build_choices() -> Dictionary[String, String]:
 	if unit == null or not _rules.units[unit.type_id].builds_improvements:
 		return choices
 	for id: String in _rules.terrain.improvements:
+		var type: ImprovementType = _rules.terrain.improvements[id]
+		if not Research.lock_problem(
+			_state, _rules, player_id, type.name, type.requires_technology
+		).is_empty():
+			continue
 		choices[id] = BuildCommand.check(_state, _rules, unit, id)
 	return choices
 

@@ -110,3 +110,32 @@ static func advance(state: GameState, rules: Ruleset, player_id: int) -> Array[G
 	player.researched.append(id)
 	events.append(GameEvent.new("technology_researched", {"technology_id": id}, player_id))
 	return events
+
+
+## Why the player cannot have something that needs this technology, or an empty
+## string.
+static func lock_problem(
+	state: GameState, rules: Ruleset, player_id: int, title: String, technology: String
+) -> String:
+	if technology.is_empty() or state.players[player_id].researched.has(technology):
+		return ""
+	return "%s needs %s researched" % [title, rules.technologies[technology].name]
+
+
+## The same for a unit or building ID.
+static func item_lock_problem(
+	state: GameState, rules: Ruleset, player_id: int, item: String
+) -> String:
+	var technology: String = rules.units[item].requires_technology if rules.units.has(item) \
+			else rules.buildings[item].requires_technology
+	return lock_problem(state, rules, player_id, rules.item_name(item), technology)
+
+
+## The names of what a technology unlocks: units, buildings, then improvements.
+static func unlocks(rules: Ruleset, technology: String) -> PackedStringArray:
+	var names: PackedStringArray = []
+	for definitions: Dictionary in [rules.units, rules.buildings, rules.terrain.improvements]:
+		for id: String in definitions:
+			if definitions[id].get("requires_technology") == technology:
+				names.append(definitions[id].get("name"))
+	return names

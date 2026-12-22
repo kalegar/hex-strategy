@@ -42,13 +42,15 @@ func open_for(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 		_list.add_child(button)
 
 
-## One technology's line: its cost, or how far along it is, what it still needs
-## and its place in the queue.
+## One technology's entry: its cost, or how far along it is, what it still needs
+## and its place in the queue, and on a second line what it unlocks.
 static func describe(state: GameState, rules: Ruleset, viewer_id: int, id: String) -> String:
 	var technology: TechnologyType = rules.technologies[id]
 	var player: PlayerState = state.players[viewer_id]
+	var unlocked: PackedStringArray = Research.unlocks(rules, id)
+	var gives: String = "" if unlocked.is_empty() else "\nUnlocks " + ", ".join(unlocked)
 	if player.researched.has(id):
-		return "%s (researched)" % technology.name
+		return "%s (researched)%s" % [technology.name, gives]
 	var amount: String = str(technology.cost)
 	var progress: int = Research.progress(state, viewer_id, id)
 	if progress > 0:
@@ -68,7 +70,7 @@ static func describe(state: GameState, rules: Ruleset, viewer_id: int, id: Strin
 		text += "  [researching]"
 	elif place > 0:
 		text += "  [queued %d]" % (place + 1)
-	return text
+	return text + gives
 
 
 func _input(event: InputEvent) -> void:

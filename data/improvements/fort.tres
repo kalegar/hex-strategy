@@ -11,3 +11,4 @@ color = Color(0.93, 0.93, 0.93, 1)
 turns = 4
 defence = 50
 anywhere = true
+requires_technology = "masonry"

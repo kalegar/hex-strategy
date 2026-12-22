@@ -29,6 +29,9 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	for item: String in queue:
 		if not rules.is_item(item):
 			return "Nothing called '%s' can be built" % item
+		var locked: String = Research.item_lock_problem(state, rules, player_id, item)
+		if not locked.is_empty():
+			return locked
 		if rules.buildings.has(item):
 			if city.buildings.has(item) or planned.has(item):
 				return "A city can have only one " + rules.item_name(item)

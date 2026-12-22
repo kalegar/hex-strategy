@@ -11,3 +11,4 @@ food = 0
 production = 2
 gold = 0
 border_growth = 0
+requires_technology = "mining"
