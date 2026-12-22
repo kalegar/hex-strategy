@@ -78,6 +78,11 @@ static func describe(state: GameState, viewer_id: int, agreement: Agreement) -> 
 	if agreement.kind == Agreement.OPEN_BORDERS:
 		text = "Your borders are open to %s" % other if mine \
 				else "%s's borders are open to you" % other
+	elif agreement.kind.begins_with(Agreement.RESOURCE_PREFIX):
+		var what: String = "%d %s" % [
+			agreement.amount, agreement.kind.trim_prefix(Agreement.RESOURCE_PREFIX).capitalize()
+		]
+		text = "You give %s %s" % [other, what] if mine else "%s gives you %s" % [other, what]
 	else:
 		text = "You pay %s %d gold a turn" % [other, agreement.amount] if mine \
 				else "%s pays you %d gold a turn" % [other, agreement.amount]

@@ -32,6 +32,10 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	var missing: String = CityRules.requirement_problem(rules, city, building_id)
 	if not missing.is_empty():
 		return missing
+	if not Resources.lacking(state, rules, city, building_id).is_empty():
+		return "%s needs %s" % [
+			rules.item_name(building_id), Resources.describe_needs(rules, building_id)
+		]
 	if state.players[player_id].gold < Economy.price(rules, building_id):
 		return "Not enough gold"
 	return ""
@@ -42,7 +46,10 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var city: City = state.get_entity(city_id) as City
 	state.players[player_id].gold -= Economy.price(rules, building_id)
 	city.buildings.append(building_id)
+	if not city.queue.is_empty() and city.queue[0] == building_id:
+		city.holding = ""
 	city.queue.erase(building_id)
+	Resources.claim(state, rules, city)
 	city.forget_production(building_id)
 	return [GameEvent.new(
 		"building_bought", {"city_id": city_id, "item": building_id}, player_id

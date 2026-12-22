@@ -390,6 +390,11 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		if event.type == "unit_expelled":
 			lines.append("A unit was moved out of closed territory")
 			continue
+		if event.type == "resource_missing":
+			lines.append("%s is waiting for %s to build a %s" % [
+				event.data["city"], event.data["resource"], event.data["item"]
+			])
+			continue
 		if event.type == "route_plundered":
 			lines.append(describe_plunder(event.data, player_id))
 			continue

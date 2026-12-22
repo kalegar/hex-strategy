@@ -38,7 +38,7 @@ func apply(state: GameState, _rules: Ruleset, giver: int, receiver: int) -> void
 	state.players[receiver].gold += amount
 
 
-func options(_state: GameState, _giver: int) -> Array[DealItem]:
+func options(_state: GameState, _rules: Ruleset, _giver: int) -> Array[DealItem]:
 	return [GoldItem.new()]
 
 

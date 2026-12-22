@@ -23,6 +23,9 @@ var queue: Array[String] = []
 var saved_production: Dictionary[String, int] = {}
 ## Turns each of those has gone without being first in the queue.
 var idle_turns: Dictionary[String, int] = {}
+## The item the city has taken strategic resources for. It counts only while that
+## item is first in the queue.
+var holding: String = ""
 ## Production left over from a finished item with nothing queued after it.
 var overflow: int = 0
 ## Production saved toward the first item in the queue. Nothing while it is empty.
@@ -71,6 +74,7 @@ func write_data(data: Dictionary) -> void:
 	data["saved_production"] = saved_production.duplicate()
 	data["idle_turns"] = idle_turns.duplicate()
 	data["overflow"] = overflow
+	data["holding"] = holding
 	data["has_fired"] = has_fired
 	data["trade_gold"] = trade_gold
 
@@ -103,6 +107,11 @@ func read_data(data: Dictionary) -> bool:
 		return false
 	if not _read_production(data):
 		return false
+	# Saves from before nothing needed resources have none.
+	var held: Variant = data.get("holding", "")
+	if typeof(held) != TYPE_STRING:
+		return false
+	holding = held
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
 
 

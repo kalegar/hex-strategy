@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yejrj"]
+resource_name = "owner"
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xu0hf"]
+material = SubResource("StandardMaterial3D_yejrj")
+top_radius = 0.17
+bottom_radius = 0.22
+height = 0.5
+radial_segments = 12
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4eu0c"]
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_7afxq"]
+material = SubResource("StandardMaterial3D_4eu0c")
+radius = 0.14
+height = 0.28
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l3ka2"]
+albedo_color = Color(0.75, 0.75, 0.8, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_u0fjl"]
+material = SubResource("StandardMaterial3D_l3ka2")
+size = Vector3(0.07, 0.6, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="horse_coat"]
+albedo_color = Color(0.55, 0.33, 0.16, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="horse"]
+material = SubResource("horse_coat")
+size = Vector3(0.62, 0.24, 0.24)
+
+[node name="UnitHorseman" type="Node3D"]
+
+[node name="Part0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("CylinderMesh_xu0hf")
+
+[node name="Part1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("SphereMesh_7afxq")
+
+[node name="Part2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0.66, 0)
+mesh = SubResource("BoxMesh_u0fjl")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("horse")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.3, 0, 0, 0, 1, 0, 0, 0, 0.7, -0.34, 0.4, 0)
+mesh = SubResource("horse")

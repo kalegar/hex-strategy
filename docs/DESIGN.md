@@ -164,6 +164,18 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - A player's total of a strategic resource is the sum of the amounts on their connected tiles, so it follows the land. The turn bar shows it.
 - A tile's amount is rolled when the game starts, unless the map fixes it.
 
+**Using.** A unit or building can use up an amount of a strategic resource (`requires_resources`).
+
+| Unit | Strength | Movement | Cost | Needs |
+| --- | --- | --- | --- | --- |
+| Horseman | 24 | 4 | 25 | 1 Horses, Animal Husbandry |
+| Swordsman | 28 | 2 | 30 | 1 Iron, Iron Working |
+
+- A city takes the amount as the item becomes its current one, and releases it if the item is moved down or removed. A finished unit or building keeps it, and a unit that dies gives it back.
+- An item cannot be made current without enough. One that reaches the front anyway (the item before it finished or was removed) waits there, gaining no production, and its owner is told.
+- If supply is lost, what exists is unaffected and the amount remaining goes negative. Nothing that needs it is built until it is no longer negative.
+- The turn bar shows what remains, and on hover the total, used and remaining.
+
 ### 4.8 Research
 
 - Each city makes 3 science a turn, plus what its buildings add. The base is in `data/rules/city.tres`, and a building's amount is `science` in its file.
@@ -183,7 +195,8 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Agriculture | 30 | | Farm, Granary |
 | Mining | 30 | | Mine, Workshop, reveals Iron |
 | Archery | 30 | | Archer |
-| Animal Husbandry | 30 | | Pasture, reveals Horses |
+| Animal Husbandry | 30 | | Pasture, Horseman, reveals Horses |
+| Iron Working | 60 | Mining | Swordsman |
 | Sailing | 30 | | Galley, Trireme, Embarking, 1 trade route |
 | Roads | 30 | | Road, Trade Caravan, 1 trade route |
 | Writing | 30 | | Library |
@@ -218,6 +231,8 @@ A **deal** is what each of two players who have met gives the other, put togethe
 - The duration is in `data/rules/trade.tres`. Each kind of item is its own script, so more can be added without changing the dialog or the deal rules.
 
 Alliances, defensive pacts and tradeable resources come later.
+
+A strategic resource can be given as an amount, for 30 turns like gold per turn. A player can give only what they have connected themselves and are not using.
 
 ### 4.10 Trade routes
 

@@ -19,6 +19,8 @@ var _end_turn: Button = Button.new()
 func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Labels ignore the mouse, and this one has details to show on hover.
+	_gold.mouse_filter = Control.MOUSE_FILTER_PASS
 	_end_turn.text = "End turn (Enter)"
 	# Without focus, the arrow keys keep panning the map.
 	_end_turn.focus_mode = Control.FOCUS_NONE
@@ -62,6 +64,7 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = describe_gold(state, rules, viewer_id)
+	_gold.tooltip_text = describe_resources(state, rules, viewer_id)
 	# Nothing to say until there is a city to make science.
 	var researching: bool = not rules.technologies.is_empty() and Research.has_city(state, viewer_id)
 	_science.visible = researching
@@ -114,6 +117,28 @@ static func describe_research(state: GameState, rules: Ruleset, player_id: int) 
 	]
 
 
+## Each strategic resource the player has or uses, in full.
+static func describe_resources(state: GameState, rules: Ruleset, player_id: int) -> String:
+	var lines: PackedStringArray = []
+	for id: String in _strategic_in_play(state, rules, player_id):
+		lines.append("%s: %d total, %d used, %d remaining" % [
+			rules.terrain.resources[id].name, Resources.supply(state, rules, player_id, id),
+			Resources.used(state, rules, player_id, id),
+			Resources.remaining(state, rules, player_id, id),
+		])
+	return "\n".join(lines)
+
+
+static func _strategic_in_play(state: GameState, rules: Ruleset, player_id: int) -> Array[String]:
+	var result: Array[String] = []
+	for id: String in rules.terrain.resources:
+		if rules.terrain.resources[id].kind == ResourceType.Kind.STRATEGIC \
+				and (Resources.supply(state, rules, player_id, id) != 0
+				or Resources.used(state, rules, player_id, id) != 0):
+			result.append(id)
+	return result
+
+
 ## The treasury, and what it gains and loses each turn.
 static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> String:
 	var income: int = Economy.income(state, rules, player_id)
@@ -132,12 +157,10 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 	if TradeRoutes.limit(state, rules, player_id) > 0 or routes > 0:
 		text += "\n" + TradeRoutes.describe_limit(state, rules, player_id)
 	var held: PackedStringArray = []
-	for id: String in rules.terrain.resources:
-		if rules.terrain.resources[id].kind != ResourceType.Kind.STRATEGIC:
-			continue
-		var amount: int = Resources.total(state, rules, player_id, id)
-		if amount > 0:
-			held.append("%s %d" % [rules.terrain.resources[id].name, amount])
+	for id: String in _strategic_in_play(state, rules, player_id):
+		held.append("%s %d" % [
+			rules.terrain.resources[id].name, Resources.remaining(state, rules, player_id, id)
+		])
 	if not held.is_empty():
 		text += "\n" + ", ".join(held)
 	var unpaid: int = state.players[player_id].unpaid_turns

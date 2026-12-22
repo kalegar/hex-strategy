@@ -74,6 +74,9 @@ func production_text(city: City) -> String:
 	if city.queue.is_empty():
 		return "Nothing queued"
 	var item: String = _rules.item_name(city.queue[0])
+	var missing: String = Resources.waiting_for(_state, _rules, city)
+	if not missing.is_empty():
+		return "%s: waiting for %s" % [item, missing]
 	if CityRules.is_waiting_for_room(_state, _rules, city):
 		return "%s: waiting for room" % item
 	var turns: int = CityRules.turns_to_finish(_state, _rules, city)

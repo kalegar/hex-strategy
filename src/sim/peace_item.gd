@@ -25,5 +25,5 @@ func apply(state: GameState, _rules: Ruleset, giver: int, receiver: int) -> void
 		state.diplomacy.make_peace(giver, receiver)
 
 
-func options(_state: GameState, _giver: int) -> Array[DealItem]:
+func options(_state: GameState, _rules: Ruleset, _giver: int) -> Array[DealItem]:
 	return [PeaceItem.new()]

@@ -30,3 +30,6 @@ enum UnitClass { MILITARY, CIVILIAN, TRADE }
 @export var naval: bool = false
 ## Whether it can cross water embarked. Meaningless for a ship.
 @export var can_embark: bool = true
+## Amounts of strategic resources it uses up, by resource ID. Untyped, so that a
+## mod's JSON can set it.
+@export var requires_resources: Dictionary = {}

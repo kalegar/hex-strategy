@@ -121,6 +121,7 @@ func check() -> Array[String]:
 	_require(city.science >= 0, "city.tres: science cannot be negative", found)
 	_check_technologies(found)
 	_check_resources(found)
+	_check_requirements(found)
 	for definitions: Dictionary in [units, buildings, terrain.improvements]:
 		for id: String in definitions:
 			var needed: String = definitions[id].get("requires_technology")
@@ -209,6 +210,24 @@ func _check_resources(found: Array[String]) -> void:
 					or (resource.amount_min > 0 and resource.amount_max >= resource.amount_min),
 			id + ": the amounts must be more than 0 and in order", found
 		)
+
+
+## What units and buildings use up must be strategic resources.
+func _check_requirements(found: Array[String]) -> void:
+	for definitions: Dictionary in [units, buildings]:
+		for id: String in definitions:
+			var needs: Dictionary = definitions[id].get("requires_resources")
+			for resource: Variant in needs:
+				var type: ResourceType = terrain.resources.get(resource)
+				var amount: Variant = needs[resource]
+				_require(
+					type != null and type.kind == ResourceType.Kind.STRATEGIC
+							and typeof(amount) in [TYPE_INT, TYPE_FLOAT]
+							and amount > 0 and amount == int(amount),
+					"%s: requires_resources '%s' must be a strategic resource, with a whole number above 0"
+							% [id, resource],
+					found
+				)
 
 
 ## Whether cities can build this unit or building ID.

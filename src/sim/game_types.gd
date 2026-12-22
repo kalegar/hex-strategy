@@ -28,7 +28,7 @@ static func commands() -> TypeRegistry:
 
 ## What can change hands in a deal, in the order the trade dialog lists them.
 static func deal_item_types() -> Array[GDScript]:
-	return [PeaceItem, GoldItem, GoldPerTurnItem, OpenBordersItem, CityItem]
+	return [PeaceItem, GoldItem, GoldPerTurnItem, ResourceItem, OpenBordersItem, CityItem]
 
 
 static func deal_items() -> TypeRegistry:

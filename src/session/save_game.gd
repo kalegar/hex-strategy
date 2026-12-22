@@ -8,9 +8,9 @@ class_name SaveGame
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes. Only this version loads, and any
 ## older one that is still read.
-const VERSION: int = 6
+const VERSION: int = 7
 ## Older versions that the state can still be read from.
-const ALSO_LOADS: Array[int] = [4, 5]
+const ALSO_LOADS: Array[int] = [4, 5, 6]
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024

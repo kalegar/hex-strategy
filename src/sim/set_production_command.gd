@@ -42,13 +42,29 @@ func validate(state: GameState, rules: Ruleset) -> String:
 			var missing: String = CityRules.requirement_problem(rules, city, item)
 			if not missing.is_empty():
 				return missing
-	return ""
+	return resource_problem(state, rules, city, queue)
+
+
+## An item cannot be made current without the resources it needs. One may still
+## come to the front as the item before it is removed, and wait there.
+static func resource_problem(
+	state: GameState, rules: Ruleset, city: City, items: Array[String]
+) -> String:
+	if items.is_empty() or items == city.queue.slice(1) \
+			or (not city.queue.is_empty() and city.queue[0] == items[0]):
+		return ""
+	if Resources.lacking(state, rules, city, items[0]).is_empty():
+		return ""
+	return "%s needs %s" % [rules.item_name(items[0]), Resources.describe_needs(rules, items[0])]
 
 
 ## Each item keeps what was saved toward it, queued or not.
-func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
+func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var city: City = state.get_entity(city_id) as City
+	if city.queue.is_empty() or queue.is_empty() or city.queue[0] != queue[0]:
+		city.holding = ""
 	city.queue.assign(queue)
+	Resources.claim(state, rules, city)
 	return [GameEvent.new("city_changed", {"city_id": city_id}, player_id)]
 
 
