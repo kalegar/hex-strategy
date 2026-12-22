@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ResourceType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/resource_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wine"
+name = "Wine"
+symbol = "Wi"
+color = Color(0.62, 0.16, 0.42, 1)
+kind = 1
+food = 0
+gold = 2
+improvement = "plantation"

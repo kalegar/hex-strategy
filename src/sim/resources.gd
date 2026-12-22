@@ -12,6 +12,15 @@ static func is_known(state: GameState, rules: Ruleset, player_id: int, id: Strin
 			and state.players[player_id].researched.has(technology))
 
 
+## Whether the player can connect it: they can see it, and have what its
+## improvement takes to build.
+static func is_usable(state: GameState, rules: Ruleset, player_id: int, id: String) -> bool:
+	var improvement: String = rules.terrain.resources[id].improvement
+	var needed: String = rules.terrain.improvements[improvement].requires_technology
+	return is_known(state, rules, player_id, id) and (needed.is_empty()
+			or (state.players.has(player_id) and state.players[player_id].researched.has(needed)))
+
+
 ## The tile as the player knows it: without a resource they cannot see yet. The
 ## tile itself if there is nothing to hide, and otherwise a copy.
 static func known_tile(state: GameState, rules: Ruleset, tile: Tile, player_id: int) -> Tile:
@@ -28,7 +37,7 @@ static func connected(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
 	var tile: Tile = state.map.get_tile(hex)
 	var owner: int = state.owner_of(hex)
 	if tile == null or tile.resource_id.is_empty() or owner == 0 \
-			or not is_known(state, rules, owner, tile.resource_id):
+			or not is_usable(state, rules, owner, tile.resource_id):
 		return false
 	return tile.improvement_id == rules.terrain.resources[tile.resource_id].improvement \
 			or state.city_at(hex) != null
@@ -64,8 +73,8 @@ static func roll_amounts(state: GameState, rules: Ruleset) -> void:
 
 ## What the player has to use: connected, and received, less given away.
 static func supply(state: GameState, rules: Ruleset, player_id: int, id: String) -> int:
-	return total(state, rules, player_id, id) + _traded(state, player_id, id, false) \
-			- _traded(state, player_id, id, true)
+	return total(state, rules, player_id, id) + traded(state, player_id, id, false) \
+			- traded(state, player_id, id, true)
 
 
 static func used(state: GameState, rules: Ruleset, player_id: int, id: String) -> int:
@@ -91,7 +100,7 @@ static func remaining(state: GameState, rules: Ruleset, player_id: int, id: Stri
 
 ## What the player can give away: of their own, and not in use.
 static func spare(state: GameState, rules: Ruleset, player_id: int, id: String) -> int:
-	var own: int = total(state, rules, player_id, id) - _traded(state, player_id, id, true)
+	var own: int = total(state, rules, player_id, id) - traded(state, player_id, id, true)
 	return maxi(0, mini(own, remaining(state, rules, player_id, id)))
 
 
@@ -147,8 +156,8 @@ static func _held(rules: Ruleset, city: City, id: String) -> int:
 	return _needed(rules, city.holding, id)
 
 
-## What agreements bring the player, or take from them.
-static func _traded(state: GameState, player_id: int, id: String, given: bool) -> int:
+## What agreements bring the player, or with `given` take from them.
+static func traded(state: GameState, player_id: int, id: String, given: bool) -> int:
 	var sum: int = 0
 	for agreement: Agreement in state.diplomacy.agreements():
 		if agreement.kind != Agreement.RESOURCE_PREFIX + id:

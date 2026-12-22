@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.78, 0.66, 0.46, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="tent"]
+material = SubResource("mat")
+top_radius = 0.0
+bottom_radius = 0.22
+height = 0.32
+radial_segments = 4
+
+[node name="ImprovementCamp" type="Node3D"]
+
+[node name="Tent" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.16, 0.4)
+mesh = SubResource("tent")

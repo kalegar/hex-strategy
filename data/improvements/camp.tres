@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ImprovementType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/improvement_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "camp"
+name = "Camp"
+symbol = "Cp"
+color = Color(0.85, 0.6, 0.4, 1)
+turns = 3
+gold = 1
+requires_technology = "trapping"

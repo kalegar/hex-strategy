@@ -16,4 +16,4 @@ A tile is a terrain character, optionally followed by a feature character: `G` o
 
 Odd rows (the second, fourth, ...) sit half a hex to the east of even rows.
 
-With an even number of rows, turning the map 180 degrees keeps every hex adjacency, so a map whose south half is the rotated north half is fair to two players. `wide_seas.json`, which the game is played on, and `twin_shores.json` are made this way.
+With an even number of rows, turning the map 180 degrees keeps every hex adjacency, so a map whose south half is the rotated north half is fair to two players. `wide_seas.json`, which the game is played on, and `twin_shores.json` are made this way. Their resources are in turned places too, but a luxury there may differ (Gold on one side, Silver on the other), so that players have something to trade.

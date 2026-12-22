@@ -117,7 +117,7 @@ static func describe_research(state: GameState, rules: Ruleset, player_id: int) 
 	]
 
 
-## Each strategic resource the player has or uses, in full.
+## Each resource the player has, uses or gives, in full.
 static func describe_resources(state: GameState, rules: Ruleset, player_id: int) -> String:
 	var lines: PackedStringArray = []
 	for id: String in _strategic_in_play(state, rules, player_id):
@@ -126,6 +126,16 @@ static func describe_resources(state: GameState, rules: Ruleset, player_id: int)
 			Resources.used(state, rules, player_id, id),
 			Resources.remaining(state, rules, player_id, id),
 		])
+	for id: String in rules.terrain.resources:
+		if rules.terrain.resources[id].kind != ResourceType.Kind.LUXURY:
+			continue
+		var own: int = Resources.total(state, rules, player_id, id)
+		var given: int = Resources.traded(state, player_id, id, true)
+		var received: int = Resources.traded(state, player_id, id, false)
+		if own + given + received > 0:
+			lines.append("%s: %d connected, %d given, %d received" % [
+				rules.terrain.resources[id].name, own, given, received
+			])
 	return "\n".join(lines)
 
 
@@ -163,6 +173,17 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 		])
 	if not held.is_empty():
 		text += "\n" + ", ".join(held)
+	var luxuries: PackedStringArray = []
+	for id: String in rules.terrain.resources:
+		if rules.terrain.resources[id].kind != ResourceType.Kind.LUXURY:
+			continue
+		var copies: int = Resources.supply(state, rules, player_id, id)
+		if copies > 0:
+			var title: String = rules.terrain.resources[id].name
+			luxuries.append(title if copies == 1 else "%s x%d" % [title, copies])
+	# A few to a line, so that a rich player's list does not cross the screen.
+	for i: int in range(0, luxuries.size(), 3):
+		text += "\n" + ("Luxuries: " if i == 0 else "") + ", ".join(luxuries.slice(i, i + 3))
 	var unpaid: int = state.players[player_id].unpaid_turns
 	if unpaid > 0:
 		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [

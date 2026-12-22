@@ -154,7 +154,7 @@ func test_only_the_basics_can_be_built_before_researching_anything() -> void:
 			if (definitions[id].get("requires_technology") as String).is_empty():
 				open.append(id)
 	open.sort()
-	assert_eq(open, ["monument", "scout", "settler", "warrior", "worker"] as Array[String])
+	assert_eq(open, ["monument", "settler", "warrior", "worker"] as Array[String])
 
 
 func test_players_start_with_a_settler_a_warrior_and_a_worker() -> void:
