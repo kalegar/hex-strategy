@@ -53,7 +53,7 @@ A **turn** ends when every living player has finished it.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
-- **Ending your turn:** every city needs something to build, and every unit needs to have used its movement or been given an order.
+- **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order.
 
 **Unit orders**
 
@@ -93,6 +93,7 @@ A **turn** ends when every living player has finished it.
 - Saved production carries over between items. Nothing is saved while the queue is empty. A finished unit with no free tile in or next to the city waits.
 - On the map, a city's label has a second line for the viewer's own cities: the current item and the turns left (for example "Archer: 3 turns"), "waiting for room" for a finished unit with no free tile, or "Nothing queued". The turns match the City Screen. Other players' cities show no production. Clicking either line opens the city.
 - A city can have one of each building.
+- A Library adds 2 science a turn (section 4.8).
 - A building can require another that the city has finished building. Until then it is not offered in the production list, and the rules refuse to queue or buy it. Queueing the requirement is not enough.
 - Defensive buildings (section 4.4): Walls add 50% to a city's maximum health. A Castle requires Walls and adds another 50% health and 50% to the damage of the city's ranged attack. The bonuses add together. They are set in each building's data file (`city_health_percent`, `city_attack_percent`, `requires`).
 - Tiles are assigned automatically, with manual override.
@@ -130,6 +131,17 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - The road discount needs a road at both ends of the step. A city is founded with a road on its tile. Anyone may use any road.
 - A Fort's bonus adds to the terrain and fortify bonuses, whoever owns the land.
 - Improvements cannot be damaged yet.
+
+### 4.8 Research
+
+- Each city makes 3 science a turn, plus what its buildings add. The base is in `data/rules/city.tres`, and a building's amount is `science` in its file.
+- Technologies are data (`data/technologies/`), each with a cost and the technologies it requires. Later ones cost more.
+- A player with a city chooses what to research. Choosing a technology with unresearched requirements queues the whole path to it, the cheapest available first (ties by id). Choosing something else replaces the queue.
+- Each turn the science goes into the current technology. As a turn starts, one that has reached its cost is researched, and the next in the queue begins. Each technology keeps its points when the player switches away.
+- Science beyond the cost, or earned with nothing chosen, is stored and goes into the current technology at the next turn.
+- A player cannot end their turn with a city and nothing queued, unless everything is researched.
+- Research is private: other players see none of it.
+- Technologies do not unlock anything yet.
 
 ## 5. Victory
 

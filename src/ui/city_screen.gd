@@ -77,6 +77,7 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		growth,
 		"Production %d a turn" % yields.production,
 		"Gold %d a turn" % yields.gold,
+		"Science %d a turn" % Research.city_science(rules, city),
 		"Borders %d/%d (+%d a turn)" % [
 			city.border_progress, CityRules.border_cost(state, rules, city),
 			CityRules.border_rate(rules, city)
@@ -88,7 +89,8 @@ static func describe_effects(building: BuildingType) -> String:
 	var effects: PackedStringArray = []
 	var amounts: Dictionary[String, int] = {
 		"food": building.food, "production": building.production,
-		"gold": building.gold, "border growth": building.border_growth,
+		"gold": building.gold, "science": building.science,
+		"border growth": building.border_growth,
 	}
 	for label: String in amounts:
 		if amounts[label] != 0:

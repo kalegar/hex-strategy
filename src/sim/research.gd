@@ -1,0 +1,112 @@
+class_name Research
+## Science, and the technologies it is spent on.
+##
+## Science waits in the player's store until the turn starts, and then goes into
+## the current technology. So changing the choice during a turn never strands what
+## was carried over.
+
+
+static func city_science(rules: Ruleset, city: City) -> int:
+	var total: int = rules.city.science
+	for id: String in city.buildings:
+		total += rules.buildings[id].science
+	return total
+
+
+## Science a turn from all the player's cities.
+static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var total: int = 0
+	for city: City in state.cities():
+		if city.owner_id == player_id:
+			total += city_science(rules, city)
+	return total
+
+
+## The technology being researched, or an empty string.
+static func current(state: GameState, player_id: int) -> String:
+	var queue: Array[String] = state.players[player_id].research_queue
+	return "" if queue.is_empty() else queue[0]
+
+
+## Science toward a technology. The current one also has what is stored.
+static func progress(state: GameState, player_id: int, id: String) -> int:
+	var player: PlayerState = state.players[player_id]
+	var points: int = player.research_points.get(id, 0)
+	return points + player.science_stored if id == current(state, player_id) else points
+
+
+## Turns it would take if researched from now on. 0 with no science coming in.
+static func turns_left(state: GameState, rules: Ruleset, player_id: int, id: String) -> int:
+	var per_turn: int = income(state, rules, player_id)
+	if per_turn <= 0:
+		return 0
+	var player: PlayerState = state.players[player_id]
+	var points: int = player.research_points.get(id, 0)
+	var needed: int = rules.technologies[id].cost - points - player.science_stored
+	return maxi(1, ceili(float(needed) / per_turn))
+
+
+## The unresearched technologies leading to the target, and the target, in the
+## order to research them: the cheapest available first, then by ID.
+static func path_to(rules: Ruleset, player: PlayerState, target: String) -> Array[String]:
+	var waiting: Array[String] = []
+	var unchecked: Array[String] = [target]
+	while not unchecked.is_empty():
+		var id: String = unchecked.pop_back()
+		if player.researched.has(id) or waiting.has(id):
+			continue
+		waiting.append(id)
+		unchecked.append_array(rules.technologies[id].requires)
+	waiting.sort_custom(func(a: String, b: String) -> bool:
+		var cost_a: int = rules.technologies[a].cost
+		var cost_b: int = rules.technologies[b].cost
+		return cost_a < cost_b if cost_a != cost_b else a < b
+	)
+	var path: Array[String] = []
+	while not waiting.is_empty():
+		for id: String in waiting:
+			var ready: bool = rules.technologies[id].requires.all(
+				func(needed: String) -> bool:
+					return player.researched.has(needed) or path.has(needed)
+			)
+			if ready:
+				path.append(id)
+				waiting.erase(id)
+				break
+	return path
+
+
+static func has_city(state: GameState, player_id: int) -> bool:
+	return state.cities().any(func(city: City) -> bool: return city.owner_id == player_id)
+
+
+## Whether the player must choose something before ending the turn.
+static func needs_choice(state: GameState, rules: Ruleset, player_id: int) -> bool:
+	var player: PlayerState = state.players[player_id]
+	return player.research_queue.is_empty() and has_city(state, player_id) \
+			and rules.technologies.keys().any(
+				func(id: String) -> bool: return not player.researched.has(id)
+			)
+
+
+## Run as a turn starts: adds the science, and finishes the current technology if
+## it has reached its cost. What is left over stays in the store.
+static func advance(state: GameState, rules: Ruleset, player_id: int) -> Array[GameEvent]:
+	var events: Array[GameEvent] = []
+	var player: PlayerState = state.players[player_id]
+	player.science_stored += income(state, rules, player_id)
+	var id: String = current(state, player_id)
+	if id.is_empty():
+		return events
+	var points: int = player.research_points.get(id, 0)
+	var needed: int = rules.technologies[id].cost - points
+	if player.science_stored < needed:
+		player.research_points[id] = points + player.science_stored
+		player.science_stored = 0
+		return events
+	player.science_stored -= maxi(0, needed)
+	player.research_points.erase(id)
+	player.research_queue.pop_front()
+	player.researched.append(id)
+	events.append(GameEvent.new("technology_researched", {"technology_id": id}, player_id))
+	return events

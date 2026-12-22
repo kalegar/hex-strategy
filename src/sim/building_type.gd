@@ -10,6 +10,7 @@ extends Resource
 @export var food: int
 @export var production: int
 @export var gold: int
+@export var science: int
 ## Extra progress toward the next border tile.
 @export var border_growth: int
 ## The ID of a building the city must already have before this one can be built or

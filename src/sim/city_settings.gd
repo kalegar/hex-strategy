@@ -26,6 +26,9 @@ extends Resource
 @export var center_food: int = 2
 @export var center_production: int = 3
 @export var center_gold: int = 1
+@export_group("Science")
+## Science each city makes a turn, before its buildings.
+@export var science: int = 3
 @export_group("Production")
 @export var max_queue: int = 8
 ## ID of the road a city is founded with.

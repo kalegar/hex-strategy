@@ -1,13 +1,16 @@
 class_name TurnBar
 extends VBoxContainer
-## Turn number, the player now at the screen, their gold, the turn button and a
-## list of the players they have met.
+## Turn number, the player now at the screen, their gold and research, the turn
+## button and a list of the players they have met.
 
 signal end_turn_pressed
 signal diplomacy_pressed(player_id: int)
+signal research_pressed
 
 var _title: Label = Label.new()
 var _gold: Label = Label.new()
+var _science: Label = Label.new()
+var _research: Button = Button.new()
 var _diplomacy: Button = Button.new()
 var _met: VBoxContainer = VBoxContainer.new()
 var _end_turn: Button = Button.new()
@@ -22,6 +25,12 @@ func _ready() -> void:
 	_end_turn.pressed.connect(end_turn_pressed.emit)
 	add_child(_title)
 	add_child(_gold)
+	_science.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_research.text = "Research"
+	_research.focus_mode = Control.FOCUS_NONE
+	_research.pressed.connect(research_pressed.emit)
+	add_child(_science)
+	add_child(_research)
 	_diplomacy.focus_mode = Control.FOCUS_NONE
 	_diplomacy.toggle_mode = true
 	_diplomacy.toggled.connect(func(open: bool) -> void: _met.visible = open)
@@ -38,9 +47,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 ## Names what the end turn button will do while something is still waiting.
-func show_waiting(city: City, unit: Unit) -> void:
+func show_waiting(city: City, unit: Unit, research: bool = false) -> void:
 	if city != null:
 		_end_turn.text = "Choose production (Enter)"
+	elif research:
+		_end_turn.text = "Choose research (Enter)"
 	elif unit != null:
 		_end_turn.text = "Next unit (Enter)"
 	else:
@@ -51,6 +62,11 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.text = "Turn %d: %s" % [state.turn, state.players[viewer_id].name]
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = describe_gold(state, rules, viewer_id)
+	# Nothing to say until there is a city to make science.
+	var researching: bool = not rules.technologies.is_empty() and Research.has_city(state, viewer_id)
+	_science.visible = researching
+	_research.visible = researching
+	_science.text = describe_research(state, rules, viewer_id) if researching else ""
 	_show_met(state, viewer_id)
 
 
@@ -83,6 +99,19 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 ## The color a player's units are drawn in.
 static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
 	return UnitLayer.owner_color(state, rules, player_id)
+
+
+## The current technology and how far along it is, and the science coming in.
+static func describe_research(state: GameState, rules: Ruleset, player_id: int) -> String:
+	var income: int = Research.income(state, rules, player_id)
+	var id: String = Research.current(state, player_id)
+	if id.is_empty():
+		return "Science %+d a turn\nNothing being researched" % income
+	var turns: int = Research.turns_left(state, rules, player_id, id)
+	return "%s %d/%d\n%+d a turn, %s" % [
+		rules.technologies[id].name, Research.progress(state, player_id, id),
+		rules.technologies[id].cost, income, "1 turn" if turns == 1 else "%d turns" % turns
+	]
 
 
 ## The treasury, and what it gains and loses each turn.
