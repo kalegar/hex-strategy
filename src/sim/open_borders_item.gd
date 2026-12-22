@@ -21,5 +21,5 @@ func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	))
 
 
-func options(_state: GameState, _giver: int) -> Array[DealItem]:
+func options(_state: GameState, _rules: Ruleset, _giver: int) -> Array[DealItem]:
 	return [OpenBordersItem.new()]

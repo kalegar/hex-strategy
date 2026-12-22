@@ -114,7 +114,9 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		if i == 0:
 			text += " %d/%d, %s" % [
 				city.production_stored, cost,
-				"waiting for room" if CityRules.is_waiting_for_room(state, rules, city)
+				"waiting for " + Resources.waiting_for(state, rules, city)
+				if not Resources.waiting_for(state, rules, city).is_empty()
+				else "waiting for room" if CityRules.is_waiting_for_room(state, rules, city)
 				else _turns(CityRules.turns_to_finish(state, rules, city))
 			]
 		else:
@@ -131,10 +133,10 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		if rules.buildings.has(item):
 			row.add_child(_buy_button(state, city, item, rules))
 		var up: Button = _button("Up", _move.bind(city, i, i - 1))
-		up.disabled = i == 0
+		up.disabled = i == 0 or not _can_reorder(state, city, rules, i, i - 1)
 		row.add_child(up)
 		var down: Button = _button("Down", _move.bind(city, i, i + 1))
-		down.disabled = i == city.queue.size() - 1
+		down.disabled = i == city.queue.size() - 1 or not _can_reorder(state, city, rules, i, i + 1)
 		row.add_child(down)
 		row.add_child(_button("Remove", _remove.bind(city, i)))
 		_body.add_child(row)
@@ -158,11 +160,16 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		]
 		if saved > 0 and CityRules.is_stale(rules, city, item):
 			text += " losing %d a turn" % rules.city.stale_loss
+		var needs: String = Resources.describe_needs(rules, item)
+		if not needs.is_empty():
+			text += " needs " + needs
 		if rules.buildings.has(item):
 			text += "  " + describe_effects(rules.buildings[item])
 		var button: Button = _button(text, _append.bind(city, item))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = city.queue.size() >= rules.city.max_queue
+		# With nothing queued, it would be the current item at once.
+		button.disabled = city.queue.size() >= rules.city.max_queue \
+				or (city.queue.is_empty() and not Resources.lacking(state, rules, city, item).is_empty())
 		if not rules.buildings.has(item):
 			_body.add_child(button)
 			continue
@@ -178,8 +185,18 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 func _buy_button(state: GameState, city: City, item: String, rules: Ruleset) -> Button:
 	var price: int = Economy.price(rules, item)
 	var button: Button = _button("Buy (%d gold)" % price, buy_requested.emit.bind(city.id, item))
-	button.disabled = city.buildings.has(item) or state.players[city.owner_id].gold < price
+	button.disabled = city.buildings.has(item) or state.players[city.owner_id].gold < price \
+			or not Resources.lacking(state, rules, city, item).is_empty()
 	return button
+
+
+## Whether moving one item leaves a current item that has its resources.
+func _can_reorder(state: GameState, city: City, rules: Ruleset, from: int, to: int) -> bool:
+	if to < 0 or to >= city.queue.size():
+		return false
+	var items: Array[String] = city.queue.duplicate()
+	items.insert(to, items.pop_at(from))
+	return SetProductionCommand.resource_problem(state, rules, city, items).is_empty()
 
 
 func _append(city: City, item: String) -> void:

@@ -30,7 +30,7 @@ func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> Str
 
 
 ## The items of this kind the dialog can list for a giver.
-@abstract func options(state: GameState, giver: int) -> Array[DealItem]
+@abstract func options(state: GameState, rules: Ruleset, giver: int) -> Array[DealItem]
 
 
 ## Items with the same key cannot both be on one side of a deal.

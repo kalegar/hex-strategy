@@ -44,6 +44,8 @@ A resource is something a map places on a tile. Its `kind` is `"strategic"` or `
 
 A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
 
+A unit or building can use up strategic resources: `"requires_resources": {"iron": 1}`.
+
 A technology can also give bonuses in `bonuses`, each a whole number above 0: `trade_routes` (routes running at once) and `embarked_movement`. For example `"bonuses": {"trade_routes": 1}`.
 
 A technology lists the ids of the technologies it needs first in `requires`:

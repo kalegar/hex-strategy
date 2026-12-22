@@ -4,12 +4,14 @@ extends RefCounted
 
 const OPEN_BORDERS: String = "open_borders"
 const GOLD_PER_TURN: String = "gold_per_turn"
+## Followed by the resource ID, so that each resource is ended on its own.
+const RESOURCE_PREFIX: String = "resource:"
 
 var kind: String
 ## The player giving: whose borders are open, or who pays.
 var from: int
 var to: int
-## Gold a turn, or 0.
+## Gold a turn, or how much of the resource, or 0.
 var amount: int
 var turns_left: int
 
@@ -40,6 +42,9 @@ static func from_dict(input: Variant) -> Agreement:
 	var gold: Variant = PlainData.read_int(data, "amount")
 	var turns: Variant = PlainData.read_int(data, "turns_left")
 	if agreement_kind == null or giver == null or receiver == null or gold == null \
-			or turns == null or agreement_kind not in [OPEN_BORDERS, GOLD_PER_TURN]:
+			or turns == null:
+		return null
+	var kind_name: String = agreement_kind
+	if kind_name not in [OPEN_BORDERS, GOLD_PER_TURN] and not kind_name.begins_with(RESOURCE_PREFIX):
 		return null
 	return Agreement.new(agreement_kind, giver, receiver, gold, turns)

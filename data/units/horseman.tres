@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/unit_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "horseman"
+name = "Horseman"
+symbol = "H"
+unit_class = 0
+movement = 4
+health = 100
+strength = 24
+ranged_strength = 0
+attack_range = 0
+sight = 2
+cost = 25
+requires_technology = "animal_husbandry"
+requires_resources = {
+"horses": 1
+}

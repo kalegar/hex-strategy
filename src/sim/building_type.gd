@@ -22,3 +22,6 @@ extends Resource
 @export var city_attack_percent: int
 ## The ID of the technology needed to build one. Empty for none.
 @export var requires_technology: String
+## Amounts of strategic resources it uses up, by resource ID. Untyped, so that a
+## mod's JSON can set it.
+@export var requires_resources: Dictionary = {}

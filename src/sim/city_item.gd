@@ -64,7 +64,7 @@ func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	state.memory_of(giver).record(state, lost)
 
 
-func options(state: GameState, giver: int) -> Array[DealItem]:
+func options(state: GameState, _rules: Ruleset, giver: int) -> Array[DealItem]:
 	var result: Array[DealItem] = []
 	for city: City in state.cities():
 		if city.owner_id == giver and city.capital_of == 0:

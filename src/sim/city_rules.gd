@@ -130,13 +130,18 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 
 ## Saves production toward the first item in the queue and finishes it once there
 ## is enough; the excess carries over to the next. Nothing is saved while the queue
-## is empty. A unit with no room waits, paid for, until a tile is free.
+## is empty. A unit with no room waits, paid for, until a tile is free, and an item
+## without its resources gains nothing.
 static func _produce(
 	state: GameState, rules: Ruleset, city: City, production: int
 ) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	_age_production(rules, city)
 	if city.queue.is_empty():
+		return events
+	Resources.claim(state, rules, city)
+	if not Resources.waiting_for(state, rules, city).is_empty():
+		events.append(_resource_missing(state, rules, city))
 		return events
 	var item: String = city.queue[0]
 	var cost: int = rules.item_cost(item)
@@ -159,14 +164,26 @@ static func _produce(
 	var excess: int = city.production_stored - cost
 	city.forget_production(item)
 	city.queue.pop_front()
-	if city.queue.is_empty():
+	city.holding = ""
+	Resources.claim(state, rules, city)
+	var waits: bool = not Resources.waiting_for(state, rules, city).is_empty()
+	if city.queue.is_empty() or waits:
 		city.overflow = excess
 	else:
 		city.production_stored += excess
 	events.append(GameEvent.new(
 		"production_finished", {"city_id": city.id, "item": item}, city.owner_id
 	))
+	if waits:
+		events.append(_resource_missing(state, rules, city))
 	return events
+
+
+static func _resource_missing(state: GameState, rules: Ruleset, city: City) -> GameEvent:
+	return GameEvent.new("resource_missing", {
+		"city_id": city.id, "city": city.name, "item": rules.item_name(city.queue[0]),
+		"resource": Resources.waiting_for(state, rules, city),
+	}, city.owner_id)
 
 
 ## Items that are not first in the queue go stale, and in time lose what was
