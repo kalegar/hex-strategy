@@ -131,6 +131,15 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 		text += ", routes +%s" % TradeRoutes.amount_text(routes)
 	if TradeRoutes.limit(state, rules, player_id) > 0 or routes > 0:
 		text += "\n" + TradeRoutes.describe_limit(state, rules, player_id)
+	var held: PackedStringArray = []
+	for id: String in rules.terrain.resources:
+		if rules.terrain.resources[id].kind != ResourceType.Kind.STRATEGIC:
+			continue
+		var amount: int = Resources.total(state, rules, player_id, id)
+		if amount > 0:
+			held.append("%s %d" % [rules.terrain.resources[id].name, amount])
+	if not held.is_empty():
+		text += "\n" + ", ".join(held)
 	var unpaid: int = state.players[player_id].unpaid_turns
 	if unpaid > 0:
 		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [

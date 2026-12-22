@@ -119,6 +119,12 @@ static func describe(state: GameState, rules: Ruleset, viewer_id: int, id: Strin
 	var unlocked: PackedStringArray = Research.unlocks(rules, id)
 	if not unlocked.is_empty():
 		gives.append("Unlocks " + ", ".join(unlocked))
+	var revealed: PackedStringArray = []
+	for resource: ResourceType in rules.terrain.resources.values():
+		if resource.revealed_by == id:
+			revealed.append(resource.name)
+	if not revealed.is_empty():
+		gives.append("Reveals " + ", ".join(revealed))
 	gives.append_array(Research.bonus_lines(rules, id))
 	return "%s · %s\n%s\n%s" % [technology.name, standing, amount, ". ".join(gives)]
 

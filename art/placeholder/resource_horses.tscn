@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.55, 0.33, 0.16, 1)
+roughness = 0.8
+
+[sub_resource type="CapsuleMesh" id="mesh"]
+material = SubResource("mat")
+radius = 0.13
+height = 0.48
+
+[node name="ResourceHorses" type="Node3D"]
+
+[node name="Part0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.26, 0.42)
+mesh = SubResource("mesh")
+
+[node name="Part1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7, 0, 0.7, 0, 1, 0, -0.7, 0, 0.7, 0.64, 0.22, 0.08)
+mesh = SubResource("mesh")

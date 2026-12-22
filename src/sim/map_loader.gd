@@ -70,12 +70,41 @@ static func parse(text: String, catalog: TerrainCatalog) -> Result:
 		var offset_position: Vector2i = offset
 		map.starts.append(Hex.from_offset(offset_position))
 
+	var misplaced: String = _place_resources(map, data.get("resources", []))
+	if not misplaced.is_empty():
+		return _failure(misplaced)
+
 	var error: String = map.validate(catalog)
 	if not error.is_empty():
 		return _failure(error)
 	var result: Result = Result.new()
 	result.map = map
 	return result
+
+
+## Puts the listed resources on their tiles. Why one cannot be, or an empty string.
+static func _place_resources(map: GameMap, input: Variant) -> String:
+	if typeof(input) != TYPE_ARRAY:
+		return "'resources' must be a list"
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_DICTIONARY:
+			return "Each resource needs 'at' and 'id'"
+		var entry: Dictionary = entry_input
+		var offset: Variant = PlainData.read_hex(entry, "at")
+		var id: Variant = PlainData.read_string(entry, "id")
+		var amount: Variant = PlainData.to_int_or_null(entry.get("amount", 0))
+		if offset == null or id == null or amount == null:
+			return "Each resource needs 'at' as [column, row] and 'id'"
+		var at: Vector2i = offset
+		var tile: Tile = map.get_tile(Hex.from_offset(at))
+		if tile == null:
+			return "A resource is off the map, at %s" % at
+		if not tile.resource_id.is_empty():
+			return "Two resources share the tile at %s" % at
+		tile.resource_id = id
+		tile.amount = amount
+	return ""
 
 
 static func _failure(error: String) -> Result:

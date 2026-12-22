@@ -24,13 +24,13 @@ static func border_rate(rules: Ruleset, city: City) -> int:
 
 ## What the city gets each turn from its center, worked tiles and buildings.
 static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
-	var center: Yields = rules.terrain.yields(state.map.get_tile(city.position))
+	var center: Yields = _tile_yields(state, rules, city.position, city.owner_id)
 	var total: Yields = Yields.new(
 		maxi(center.food, rules.city.center_food), maxi(center.production, rules.city.center_production),
 		maxi(center.gold, rules.city.center_gold)
 	)
 	for hex: Vector2i in city.worked:
-		var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
+		var tile: Yields = _tile_yields(state, rules, hex, city.owner_id)
 		total.food += tile.food
 		total.production += tile.production
 		total.gold += tile.gold
@@ -80,7 +80,7 @@ static func can_work(state: GameState, rules: Ruleset, city: City, hex: Vector2i
 		return false
 	if state.map.distance(city.position, hex) > rules.city.max_radius:
 		return false
-	var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
+	var tile: Yields = _tile_yields(state, rules, hex, city.owner_id)
 	return tile.food + tile.production + tile.gold > 0
 
 
@@ -96,8 +96,8 @@ static func assign_workers(state: GameState, rules: Ruleset, city: City) -> void
 		func(hex: Vector2i) -> bool: return usable.call(hex) and not city.locked.has(hex)
 	))
 	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		var score_a: int = _work_score(state, rules, a)
-		var score_b: int = _work_score(state, rules, b)
+		var score_a: int = _work_score(state, rules, a, city.owner_id)
+		var score_b: int = _work_score(state, rules, b, city.owner_id)
 		return score_a > score_b if score_a != score_b else a < b
 	)
 	city.worked.assign(city.locked + candidates.slice(0, city.population - city.locked.size()))
@@ -209,16 +209,23 @@ static func next_claim(state: GameState, rules: Ruleset, city: City) -> Variant:
 		)
 		if not touches:
 			continue
-		var score: int = _work_score(state, rules, hex) - 100 * state.map.distance(city.position, hex)
+		var score: int = _work_score(state, rules, hex, city.owner_id) - 100 * state.map.distance(city.position, hex)
 		if best == null or score > best_score:
 			best = hex
 			best_score = score
 	return best
 
 
+## What a tile yields to this player, who gets nothing from what they cannot see.
+static func _tile_yields(state: GameState, rules: Ruleset, hex: Vector2i, player: int) -> Yields:
+	return rules.terrain.yields(
+		Resources.known_tile(state, rules, state.map.get_tile(hex), player)
+	)
+
+
 ## Food matters most, so that automatic assignment does not starve a city.
-static func _work_score(state: GameState, rules: Ruleset, hex: Vector2i) -> int:
-	var tile: Yields = rules.terrain.yields(state.map.get_tile(hex))
+static func _work_score(state: GameState, rules: Ruleset, hex: Vector2i, player: int) -> int:
+	var tile: Yields = _tile_yields(state, rules, hex, player)
 	return 3 * tile.food + 2 * tile.production + tile.gold
 
 

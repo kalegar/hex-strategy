@@ -8,6 +8,10 @@ var features: Array[String] = []
 ## What workers have built. Empty for none.
 var improvement_id: String = ""
 var road_id: String = ""
+## The resource here, or empty.
+var resource_id: String = ""
+## How much of a strategic resource. 0 until rolled, and for a luxury.
+var amount: int = 0
 ## Turns of work done on what is not finished, by improvement ID.
 var work: Dictionary[String, int] = {}
 
@@ -24,15 +28,22 @@ func copy() -> Tile:
 	result.improvement_id = improvement_id
 	result.road_id = road_id
 	result.work = work.duplicate()
+	result.resource_id = resource_id
+	result.amount = amount
 	return result
 
 
-## [terrain, features joined with "+"], followed by [improvement, road, work] if workers have been.
+## [terrain, features joined with "+"], followed by [improvement, road, work] if
+## workers have been or there is a resource, and then [resource, amount] if so.
 func to_data() -> Array:
 	var feature: String = "+".join(features)
-	if improvement_id.is_empty() and road_id.is_empty() and work.is_empty():
+	if resource_id.is_empty() and improvement_id.is_empty() and road_id.is_empty() \
+			and work.is_empty():
 		return [terrain_id, feature]
-	return [terrain_id, feature, improvement_id, road_id, work.duplicate()]
+	var result: Array = [terrain_id, feature, improvement_id, road_id, work.duplicate()]
+	if not resource_id.is_empty():
+		result.append_array([resource_id, amount])
+	return result
 
 
 ## The decoded tile, or null if the input is malformed.
@@ -40,7 +51,7 @@ static func from_data(input: Variant) -> Tile:
 	if typeof(input) != TYPE_ARRAY:
 		return null
 	var data: Array = input
-	if data.size() != 2 and data.size() != 5:
+	if not data.size() in [2, 5, 7]:
 		return null
 	for i: int in mini(data.size(), 4):
 		if typeof(data[i]) != TYPE_STRING:
@@ -61,4 +72,11 @@ static func from_data(input: Variant) -> Tile:
 			return null
 		var key: String = id
 		tile.work[key] = turns
+	if data.size() == 5:
+		return tile
+	var held: Variant = PlainData.to_int_or_null(data[6])
+	if typeof(data[5]) != TYPE_STRING or held == null:
+		return null
+	tile.resource_id = data[5]
+	tile.amount = held
 	return tile

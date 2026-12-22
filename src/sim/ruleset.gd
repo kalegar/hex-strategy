@@ -120,6 +120,7 @@ func check() -> Array[String]:
 			needed = buildings[needed].requires
 	_require(city.science >= 0, "city.tres: science cannot be negative", found)
 	_check_technologies(found)
+	_check_resources(found)
 	for definitions: Dictionary in [units, buildings, terrain.improvements]:
 		for id: String in definitions:
 			var needed: String = definitions[id].get("requires_technology")
@@ -188,6 +189,26 @@ func _check_technologies(found: Array[String]) -> void:
 				technologies.has(needed),
 				"%s: requires '%s', which is not a technology" % [id, needed], found
 			)
+
+
+func _check_resources(found: Array[String]) -> void:
+	for id: String in terrain.resources:
+		var resource: ResourceType = terrain.resources[id]
+		_require(not resource.name.is_empty(), id + ": the name is missing", found)
+		var improvement: ImprovementType = terrain.improvements.get(resource.improvement)
+		_require(
+			improvement != null and not improvement.road,
+			"%s: there is no improvement '%s'" % [id, resource.improvement], found
+		)
+		_require(
+			resource.revealed_by.is_empty() or technologies.has(resource.revealed_by),
+			"%s: revealed_by '%s' is not a technology" % [id, resource.revealed_by], found
+		)
+		_require(
+			resource.kind != ResourceType.Kind.STRATEGIC
+					or (resource.amount_min > 0 and resource.amount_max >= resource.amount_min),
+			id + ": the amounts must be more than 0 and in order", found
+		)
 
 
 ## Whether cities can build this unit or building ID.

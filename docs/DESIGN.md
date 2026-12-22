@@ -152,6 +152,18 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - A Fort's bonus adds to the terrain and fortify bonuses, whoever owns the land.
 - Improvements cannot be damaged yet.
 
+**Resources.** A map places resources on land tiles (`data/resources/`). A resource adds to its tile's yields, improved or not, and a worker can build its improvement there whatever the terrain.
+
+| Resource | Bonus | Connected by | Revealed by | Amount |
+| --- | --- | --- | --- | --- |
+| Iron | +1 production | Mine | Mining | 2 to 4 |
+| Horses | +1 production | Pasture (3 turns, +1 production) | Animal Husbandry | 2 to 4 |
+
+- Until a player has the technology, the resource is hidden from them and gives them nothing.
+- A resource is connected while it is in its owner's territory, its owner has the technology, and it has its improvement or a city on it. A city connects it at once, or as soon as the technology is researched.
+- A player's total of a strategic resource is the sum of the amounts on their connected tiles, so it follows the land. The turn bar shows it.
+- A tile's amount is rolled when the game starts, unless the map fixes it.
+
 ### 4.8 Research
 
 - Each city makes 3 science a turn, plus what its buildings add. The base is in `data/rules/city.tres`, and a building's amount is `science` in its file.
@@ -169,8 +181,9 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Technology | Cost | Requires | Unlocks |
 | --- | --- | --- | --- |
 | Agriculture | 30 | | Farm, Granary |
-| Mining | 30 | | Mine, Workshop |
+| Mining | 30 | | Mine, Workshop, reveals Iron |
 | Archery | 30 | | Archer |
+| Animal Husbandry | 30 | | Pasture, reveals Horses |
 | Sailing | 30 | | Galley, Trireme, Embarking, 1 trade route |
 | Roads | 30 | | Road, Trade Caravan, 1 trade route |
 | Writing | 30 | | Library |
