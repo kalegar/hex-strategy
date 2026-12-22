@@ -15,3 +15,4 @@ ranged_strength = 0
 attack_range = 0
 sight = 2
 cost = 12
+requires_technology = "trapping"

@@ -252,9 +252,10 @@ func test_a_city_on_a_resource_connects_it_once_researched() -> void:
 	_place(_at(10, 3), "gems")
 	_city(_a, _at(3, 3))
 	_city(_a, _at(10, 3))
-	assert_eq(Resources.total(_state, _rules, _a, "gems"), 1, "needs nothing")
+	assert_eq(Resources.total(_state, _rules, _a, "gems"), 0, "needs what a Mine does")
 	assert_eq(Resources.total(_state, _rules, _a, "iron"), 0)
 	_learn(_a, "mining")
+	assert_eq(Resources.total(_state, _rules, _a, "gems"), 1)
 	assert_eq(Resources.total(_state, _rules, _a, "iron"), 4)
 
 

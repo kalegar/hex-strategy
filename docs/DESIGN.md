@@ -160,7 +160,16 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Horses | +1 production | Pasture (3 turns, +1 production) | Animal Husbandry | 2 to 4 |
 
 - Until a player has the technology, the resource is hidden from them and gives them nothing.
-- A resource is connected while it is in its owner's territory, its owner has the technology, and it has its improvement or a city on it. A city connects it at once, or as soon as the technology is researched.
+
+**Luxuries** are always visible, and pay before they are improved. For now they are only traded; Happiness will use them later.
+
+| Luxuries | Bonus | Connected by |
+| --- | --- | --- |
+| Gold, Copper, Silver | +2 gold | Mine (Mining) |
+| Salt | +1 gold, +1 food | Mine (Mining) |
+| Wine, Cotton, Spices, Sugar, Silk | +2 gold | Plantation (4 turns, +1 gold; Calendar) |
+| Furs, Ivory, Truffles | +2 gold | Camp (3 turns, +1 gold; Trapping) |
+- A resource is connected while it is in its owner's territory, its owner has the technology to see it and to build its improvement, and it has that improvement or a city on it. A city connects it at once, or as soon as the technology is researched.
 - A player's total of a strategic resource is the sum of the amounts on their connected tiles, so it follows the land. The turn bar shows it.
 - A tile's amount is rolled when the game starts, unless the map fixes it.
 
@@ -196,6 +205,8 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Mining | 30 | | Mine, Workshop, reveals Iron |
 | Archery | 30 | | Archer |
 | Animal Husbandry | 30 | | Pasture, Horseman, reveals Horses |
+| Calendar | 60 | Agriculture | Plantation |
+| Trapping | 30 | | Camp, Scout |
 | Iron Working | 60 | Mining | Swordsman |
 | Sailing | 30 | | Galley, Trireme, Embarking, 1 trade route |
 | Roads | 30 | | Road, Trade Caravan, 1 trade route |
@@ -232,7 +243,7 @@ A **deal** is what each of two players who have met gives the other, put togethe
 
 Alliances, defensive pacts and tradeable resources come later.
 
-A strategic resource can be given as an amount, for 30 turns like gold per turn. A player can give only what they have connected themselves and are not using.
+A strategic resource can be given as an amount, for 30 turns like gold per turn. A player can give only what they have connected themselves and are not using. A luxury is given one copy at a time, even their only one, and not again to a player already receiving it.
 
 ### 4.10 Trade routes
 

@@ -8,7 +8,19 @@
 		{"at": [8, 6], "id": "iron"},
 		{"at": [55, 17], "id": "iron"},
 		{"at": [6, 10], "id": "horses"},
-		{"at": [57, 13], "id": "horses"}
+		{"at": [57, 13], "id": "horses"},
+		{"at": [9, 6], "id": "gold"},
+		{"at": [54, 17], "id": "silver"},
+		{"at": [9, 7], "id": "copper"},
+		{"at": [54, 16], "id": "salt"},
+		{"at": [8, 10], "id": "wine"},
+		{"at": [55, 13], "id": "cotton"},
+		{"at": [7, 6], "id": "spices"},
+		{"at": [56, 17], "id": "sugar"},
+		{"at": [7, 10], "id": "furs"},
+		{"at": [56, 13], "id": "ivory"},
+		{"at": [8, 9], "id": "silk"},
+		{"at": [55, 14], "id": "truffles"}
 	],
 	"rows": [
 		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",

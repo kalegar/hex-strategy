@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.45, 0.32, 0.42, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="mesh"]
+material = SubResource("mat")
+top_radius = 0.0
+bottom_radius = 0.15
+height = 0.34
+
+[node name="ResourceTruffles" type="Node3D"]
+
+[node name="Part0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.18, 0.42)
+mesh = SubResource("mesh")
+
+[node name="Part1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7, 0, 0.7, 0, 1, 0, -0.7, 0, 0.7, 0.62, 0.15, 0.08)
+mesh = SubResource("mesh")

@@ -151,7 +151,8 @@ func _fill_side(mine: bool, heading: String, giver: int, receiver: int) -> void:
 			# A treasury the viewer can see cannot be overdrawn.
 			if mine and item is GoldItem and _state.players[giver].gold < 1:
 				continue
-			if mine and item is ResourceItem and _spare(item as ResourceItem) < 1:
+			if mine and (item is ResourceItem or item is LuxuryItem) \
+					and Resources.spare(_state, _rules, _viewer, item.get("resource_id")) < 1:
 				continue
 			var label: String = item.label(_state).get_slice(":", 0) if item.has_amount() \
 					else item.label(_state)
@@ -165,7 +166,7 @@ func _amount_box(item: DealItem, shown: Button, giver: int) -> SpinBox:
 	if item is GoldItem and giver == _viewer:
 		limit = maxi(1, _state.players[giver].gold)
 	elif item is ResourceItem and giver == _viewer:
-		limit = maxi(1, _spare(item as ResourceItem))
+		limit = maxi(1, Resources.spare(_state, _rules, _viewer, item.get("resource_id")))
 	box.max_value = limit
 	box.value = item.get("amount")
 	box.value_changed.connect(func(value: float) -> void:
@@ -174,11 +175,6 @@ func _amount_box(item: DealItem, shown: Button, giver: int) -> SpinBox:
 		_mark_changed()
 	)
 	return box
-
-
-## What the viewer could give of this resource.
-func _spare(item: ResourceItem) -> int:
-	return Resources.spare(_state, _rules, _viewer, item.resource_id)
 
 
 func _add(mine: bool, item: DealItem) -> void:

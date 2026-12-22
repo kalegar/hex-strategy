@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ImprovementType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/improvement_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plantation"
+name = "Plantation"
+symbol = "Pl"
+color = Color(0.55, 0.85, 0.35, 1)
+turns = 4
+gold = 1
+requires_technology = "calendar"

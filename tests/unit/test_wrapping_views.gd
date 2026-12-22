@@ -30,11 +30,18 @@ func test_the_game_is_played_on_a_wide_wrapping_map() -> void:
 		assert_true(map.neighbors(start).any(func(next: Vector2i) -> bool:
 			return sea.has(next)
 		), "on the open sea, so that ships can be tried")
-	# The second player's half is the first's turned around.
+	# The second player's ground is the first's turned around.
 	var last: Vector2i = Vector2i(map.width - 1, map.height - 1)
 	for hex: Vector2i in map.tiles:
 		var turned: Vector2i = Hex.from_offset(last - Hex.to_offset(hex))
-		assert_eq(map.tiles[turned].to_data(), map.tiles[hex].to_data(), str(Hex.to_offset(hex)))
+		# The same ground and a resource in the same places, though not the same one, so
+		# that there is something to trade.
+		var here: Tile = map.tiles[hex].copy()
+		var there: Tile = map.tiles[turned].copy()
+		assert_eq(there.resource_id.is_empty(), here.resource_id.is_empty(), str(Hex.to_offset(hex)))
+		here.resource_id = ""
+		there.resource_id = ""
+		assert_eq(there.to_data(), here.to_data(), str(Hex.to_offset(hex)))
 	assert_eq(Hex.from_offset(last - Hex.to_offset(map.starts[0])), map.starts[1])
 	var reached: Dictionary[Vector2i, bool] = _spread(map, map.starts[0], rules.terrain.is_passable)
 	assert_has(reached, map.starts[1], "reachable without ships")
