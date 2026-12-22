@@ -21,8 +21,14 @@ static func can_embark(state: GameState, rules: Ruleset, type: UnitType, owner: 
 ## The unit's movement points per turn, where it is.
 static func movement(state: GameState, rules: Ruleset, unit: Unit) -> int:
 	if is_embarked(state, rules, unit):
-		return rules.embark.movement
+		return embarked_movement(state, rules, unit.owner_id)
 	return rules.units[unit.type_id].movement
+
+
+## The movement points of this player's embarked units.
+static func embarked_movement(state: GameState, rules: Ruleset, owner: int) -> int:
+	return rules.embark.movement \
+			+ Research.bonus(state, rules, owner, Research.EMBARKED_MOVEMENT)
 
 
 ## Whether two units of one player are too alike to share the hex. Trade units

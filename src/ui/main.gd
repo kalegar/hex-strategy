@@ -485,7 +485,8 @@ func _update_selection() -> void:
 	var unit: Unit = _selection.selected_unit()
 	_unit_panel.show_unit(
 		unit, _rules, _selection.founding_problem(), _selection.build_choices(),
-		_view.map.get_tile(unit.position) if unit != null else null
+		_view.map.get_tile(unit.position) if unit != null else null,
+		Embarking.embarked_movement(_view, _rules, _viewer_id)
 	)
 	_unit_panel.show_trade(_selection.trade_choices())
 

@@ -5,6 +5,14 @@ class_name Research
 ## the current technology. So changing the choice during a turn never strands what
 ## was carried over.
 
+## The kinds of bonus a technology can give, and what each is called.
+const TRADE_ROUTES: String = "trade_routes"
+const EMBARKED_MOVEMENT: String = "embarked_movement"
+const BONUS_NAMES: Dictionary[String, String] = {
+	TRADE_ROUTES: "Trade routes",
+	EMBARKED_MOVEMENT: "Embarked movement",
+}
+
 
 static func city_science(rules: Ruleset, city: City) -> int:
 	var total: int = rules.city.science
@@ -108,8 +116,41 @@ static func advance(state: GameState, rules: Ruleset, player_id: int) -> Array[G
 	player.research_points.erase(id)
 	player.research_queue.pop_front()
 	player.researched.append(id)
+	_extend_movement(state, rules, player_id, rules.technologies[id])
 	events.append(GameEvent.new("technology_researched", {"technology_id": id}, player_id))
 	return events
+
+
+## What the player's technologies add up to, for one kind of bonus.
+static func bonus(state: GameState, rules: Ruleset, player_id: int, kind: String) -> int:
+	var total: int = 0
+	for id: String in state.players[player_id].researched:
+		total += int(rules.technologies[id].bonuses.get(kind, 0))
+	return total
+
+
+## What a technology adds to, a line for each.
+static func bonus_lines(rules: Ruleset, technology: String) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var bonuses: Dictionary = rules.technologies[technology].bonuses
+	for kind: String in bonuses:
+		lines.append("%s +%d" % [BONUS_NAMES[kind], bonuses[kind]])
+	return lines
+
+
+## Units have already been given their movement for the turn when research
+## finishes, so those on the water get the extra now.
+static func _extend_movement(
+	state: GameState, rules: Ruleset, player_id: int, technology: TechnologyType
+) -> void:
+	var gained: int = int(technology.bonuses.get(EMBARKED_MOVEMENT, 0))
+	if gained == 0:
+		return
+	for entity: SimEntity in state.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.owner_id == player_id \
+				and Embarking.is_embarked(state, rules, unit):
+			unit.moves_left += gained
 
 
 ## Why the player cannot have something that needs this technology, or an empty

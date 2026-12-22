@@ -25,6 +25,8 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	var problem: String = TradeRoutes.idle_problem(state, rules, unit)
 	if not problem.is_empty():
 		return problem
+	if TradeRoutes.used(state, player_id) >= TradeRoutes.limit(state, rules, player_id):
+		return "You are running as many trade routes as you can"
 	if not TradeRoutes.targets(state, rules, unit).any(
 		func(city: City) -> bool: return city.id == city_id
 	):

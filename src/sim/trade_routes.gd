@@ -36,10 +36,30 @@ static func reach(rules: Ruleset, unit: Unit) -> int:
 	return rules.trade.route_turns * rules.units[unit.type_id].movement / 2
 
 
-## The cities this unit can be given a route to, in the order founded.
+## The routes the player can run at once.
+static func limit(state: GameState, rules: Ruleset, player_id: int) -> int:
+	return rules.trade.base_route_limit \
+			+ Research.bonus(state, rules, player_id, Research.TRADE_ROUTES)
+
+
+## The routes the player is running.
+static func used(state: GameState, player_id: int) -> int:
+	return _on_routes(state).filter(
+		func(unit: Unit) -> bool: return unit.owner_id == player_id
+	).size()
+
+
+## The routes used of those allowed, as a player reads it.
+static func describe_limit(state: GameState, rules: Ruleset, player_id: int) -> String:
+	return "Trade routes %d/%d" % [used(state, player_id), limit(state, rules, player_id)]
+
+
+## The cities this unit can be given a route to, in the order founded. None while
+## its owner is at their limit.
 static func targets(state: GameState, rules: Ruleset, unit: Unit) -> Array[City]:
 	var result: Array[City] = []
-	if not idle_problem(state, rules, unit).is_empty():
+	if not idle_problem(state, rules, unit).is_empty() \
+			or used(state, unit.owner_id) >= limit(state, rules, unit.owner_id):
 		return result
 	var paths: Dictionary[Vector2i, Vector2i] = _search(state, rules, unit)
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)

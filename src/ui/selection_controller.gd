@@ -162,6 +162,7 @@ func trade_choices() -> Dictionary:
 			"turn" if unit.route.turns_left == 1 else "turns",
 		]
 	elif TradeRoutes.idle_problem(_state, _rules, unit).is_empty():
+		status = TradeRoutes.describe_limit(_state, _rules, player_id)
 		var home: City = TradeRoutes.home_of(_state, unit)
 		for city: City in TradeRoutes.targets(_state, _rules, unit):
 			routes.append([city.id, "%s: +%s gold a turn" % [
