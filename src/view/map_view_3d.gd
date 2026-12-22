@@ -345,7 +345,7 @@ func _look_of(map: GameMap, hex: Vector2i) -> Array:
 				roads |= 1 << i
 	return [
 		tile.terrain_id, tile.features.duplicate(), tile.road_id, roads, tile.improvement_id,
-		_map_view.is_fogged(hex),
+		tile.resource_id, _map_view.is_fogged(hex),
 	]
 
 
@@ -362,6 +362,8 @@ func _add_tile(hex: Vector2i, tile: Tile) -> void:
 		_add_model(node, keys[i], "Feature" if i == 1 else "Feature%d" % i)
 	if not tile.improvement_id.is_empty():
 		_add_model(node, "improvement/" + tile.improvement_id, "Improvement")
+	if not tile.resource_id.is_empty():
+		_add_model(node, "resource/" + tile.resource_id, "Resource")
 	if not tile.road_id.is_empty():
 		_add_road(node, hex, tile)
 	if _map_view.is_fogged(hex):

@@ -37,7 +37,8 @@ static func site_problem(
 	if not locked.is_empty():
 		return locked
 	var tile: Tile = state.map.get_tile(hex)
-	if not rules.terrain.is_passable(tile) or not _suits(type, tile):
+	var known: Tile = Resources.known_tile(state, rules, tile, player_id)
+	if not rules.terrain.is_passable(tile) or not (_suits(type, known) or _connects(rules, type, known)):
 		return "A %s cannot be built on this ground" % type.name.to_lower()
 	if state.city_at(hex) != null:
 		return "There is a city here"
@@ -73,6 +74,13 @@ static func advance(state: GameState, rules: Ruleset) -> void:
 		else:
 			tile.improvement_id = id
 		unit.stir()
+
+
+## Whether the improvement connects the tile's resource, which allows it on any
+## ground.
+static func _connects(rules: Ruleset, type: ImprovementType, tile: Tile) -> bool:
+	var resource: ResourceType = rules.terrain.resources.get(tile.resource_id)
+	return resource != null and resource.improvement == type.id
 
 
 static func _suits(type: ImprovementType, tile: Tile) -> bool:

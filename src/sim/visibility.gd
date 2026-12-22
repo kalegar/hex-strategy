@@ -118,10 +118,11 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	# Start positions are left out, because they show where opponents began.
 	for hex: Vector2i in state.map.tiles:
 		if visible.has(hex):
-			view.map.tiles[hex] = state.map.tiles[hex]
+			view.map.tiles[hex] = Resources.known_tile(state, rules, state.map.tiles[hex], player_id)
 		elif explored.has(hex):
 			# Nothing is remembered in a game saved before memories were kept.
-			view.map.tiles[hex] = memory.tiles.get(hex, state.map.tiles[hex])
+			var last: Tile = memory.tiles.get(hex, state.map.tiles[hex])
+			view.map.tiles[hex] = Resources.known_tile(state, rules, last, player_id)
 		else:
 			view.map.tiles[hex] = Tile.new()
 	var highest_id: int = 0

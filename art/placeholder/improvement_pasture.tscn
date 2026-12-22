@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.72, 0.58, 0.36, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="rail"]
+material = SubResource("mat")
+size = Vector3(0.44, 0.05, 0.04)
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("mat")
+size = Vector3(0.05, 0.18, 0.05)
+
+[node name="ImprovementPasture" type="Node3D"]
+
+[node name="Rail0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.13, 0.55)
+mesh = SubResource("rail")
+
+[node name="Rail1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.13, 0.25)
+mesh = SubResource("rail")
+
+[node name="Post0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.67, 0.09, 0.55)
+mesh = SubResource("post")
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.09, 0.55)
+mesh = SubResource("post")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.67, 0.09, 0.25)
+mesh = SubResource("post")
+
+[node name="Post3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.09, 0.25)
+mesh = SubResource("post")

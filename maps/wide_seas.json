@@ -4,6 +4,12 @@
 	"terrain": {"G": "grassland", "P": "plains", "D": "desert", "W": "water", "M": "mountain"},
 	"features": {"f": "forest", "h": "hills"},
 	"starts": [[7, 8], [56, 15]],
+	"resources": [
+		{"at": [8, 6], "id": "iron"},
+		{"at": [55, 17], "id": "iron"},
+		{"at": [6, 10], "id": "horses"},
+		{"at": [57, 13], "id": "horses"}
+	],
 	"rows": [
 		"W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",
 		"W W W W W W W W W W W W W W W W P W G W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W W",

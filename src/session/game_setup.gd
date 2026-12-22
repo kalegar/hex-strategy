@@ -22,6 +22,7 @@ static func new_local_game(
 
 	var state: GameState = GameState.new(rng_seed)
 	state.map = loaded.map
+	Resources.roll_amounts(state, rules)
 	for i: int in player_names.size():
 		var player: PlayerState = state.add_player(player_names[i])
 		# On the start position, or next to it.

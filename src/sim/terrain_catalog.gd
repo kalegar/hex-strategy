@@ -11,9 +11,10 @@ var terrains: Dictionary[String, TerrainType] = {}
 var features: Dictionary[String, FeatureType] = {}
 ## What workers can build.
 var improvements: Dictionary[String, ImprovementType] = {}
+var resources: Dictionary[String, ResourceType] = {}
 
 
-## Loads the terrain, features and improvements, adding anything wrong to `found`.
+## Loads the terrain, features, improvements and resources, adding anything wrong to `found`.
 static func load_from(dir: String, found: Array[String], mods_dir: String = "") -> TerrainCatalog:
 	var catalog: TerrainCatalog = TerrainCatalog.new()
 	var terrains_found: Dictionary[String, Resource] = Definitions.gather(
@@ -44,6 +45,12 @@ static func load_from(dir: String, found: Array[String], mods_dir: String = "") 
 		var improvement: ImprovementType = improvements_found[label] as ImprovementType
 		catalog._check_improvement(label, improvement, found)
 		catalog.improvements[label.get_file().get_basename()] = improvement
+	var resources_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "resources", ResourceType, "resource", found
+	)
+	for label: String in resources_found:
+		var resource: ResourceType = resources_found[label] as ResourceType
+		catalog.resources[label.get_file().get_basename()] = resource
 	return catalog
 
 
@@ -65,6 +72,13 @@ func check_tile(tile: Tile) -> String:
 	for id: String in tile.work:
 		if not improvements.has(id):
 			return "Unknown improvement '%s'" % id
+	if not tile.resource_id.is_empty():
+		if not resources.has(tile.resource_id):
+			return "Unknown resource '%s'" % tile.resource_id
+		if not terrains[tile.terrain_id].passable or terrains[tile.terrain_id].water:
+			return "A resource must be on land that units can enter"
+	if tile.amount < 0:
+		return "A resource cannot have less than nothing"
 	for i: int in tile.features.size():
 		var id: String = tile.features[i]
 		if not features.has(id):
@@ -86,6 +100,11 @@ func yields(tile: Tile) -> Yields:
 	result.food = maxi(0, result.food)
 	result.production = maxi(0, result.production)
 	result.gold = maxi(0, result.gold)
+	var resource: ResourceType = resources.get(tile.resource_id)
+	if resource != null:
+		result.food += resource.food
+		result.production += resource.production
+		result.gold += resource.gold
 	for id: String in [tile.improvement_id, tile.road_id]:
 		var built: ImprovementType = improvements.get(id)
 		if built == null:

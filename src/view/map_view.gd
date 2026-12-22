@@ -297,7 +297,7 @@ func _look_of(hex: Vector2i) -> Array:
 				roads |= 1 << i
 	return [
 		tile.terrain_id, tile.features.duplicate(), tile.road_id, roads, tile.improvement_id,
-		is_fogged(hex),
+		tile.resource_id, is_fogged(hex),
 	]
 
 
@@ -340,6 +340,7 @@ func _draw_tile(canvas: CanvasItem, hex: Vector2i) -> void:
 		_draw_decoration(canvas, center, feature.decoration, feature.decoration_color)
 	_draw_road(canvas, hex, tile)
 	_draw_improvement(canvas, center, tile)
+	_draw_resource(canvas, center, tile)
 	if is_fogged(hex) and not tile.terrain_id.is_empty():
 		canvas.draw_colored_polygon(layout.corners(hex), Color(0.0, 0.0, 0.0, FOG_SHADE))
 
@@ -366,6 +367,18 @@ func _draw_improvement(canvas: CanvasItem, center: Vector2, tile: Tile) -> void:
 	canvas.draw_rect(Rect2(at - Vector2(13.0, 10.0), Vector2(26.0, 20.0)), Color(0.0, 0.0, 0.0, 0.65))
 	canvas.draw_string(ThemeDB.fallback_font, at + Vector2(-13.0, 5.0), built.symbol,
 			HORIZONTAL_ALIGNMENT_CENTER, 26.0, 14, built.color)
+
+
+## A round badge, across the tile from the improvement's plate.
+func _draw_resource(canvas: CanvasItem, center: Vector2, tile: Tile) -> void:
+	var resource: ResourceType = catalog.resources.get(tile.resource_id)
+	if resource == null:
+		return
+	var at: Vector2 = center + Vector2(HEX_SIZE * 0.42, -HEX_SIZE * 0.42)
+	canvas.draw_circle(at, 12.0, Color(0.0, 0.0, 0.0, 0.65))
+	canvas.draw_arc(at, 12.0, 0.0, TAU, 24, resource.color, 2.0, true)
+	canvas.draw_string(ThemeDB.fallback_font, at + Vector2(-12.0, 5.0), resource.symbol,
+			HORIZONTAL_ALIGNMENT_CENTER, 24.0, 13, resource.color)
 
 
 static func terrain_color(terrain_catalog: TerrainCatalog, terrain_id: String) -> Color:

@@ -14,8 +14,9 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 	visible = tile != null
 	if tile == null:
 		return
-	var lines: PackedStringArray = [describe(tile, rules.terrain)]
 	var position_hex: Vector2i = hex
+	var connected: bool = Resources.connected(state, rules, position_hex)
+	var lines: PackedStringArray = [describe(tile, rules.terrain, connected)]
 	# Units alike in every way share an entry, as any number of trade units may.
 	var counts: Dictionary[String, int] = {}
 	for unit: Unit in state.units_at(position_hex):
@@ -26,7 +27,7 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 	_label.text = "\n\n".join(lines)
 
 
-static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
+static func describe(tile: Tile, catalog: TerrainCatalog, connected: bool = false) -> String:
 	if tile.terrain_id.is_empty():
 		return "Unexplored"
 	var title: String = catalog.terrains[tile.terrain_id].name
@@ -38,6 +39,13 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 			built.append(catalog.improvements[id].name)
 	if not built.is_empty():
 		title += "\n" + ", ".join(built)
+	var resource: ResourceType = catalog.resources.get(tile.resource_id)
+	if resource != null:
+		title += "\n" + resource.name
+		if tile.amount > 0:
+			title += " %d" % tile.amount
+		if connected:
+			title += ", connected"
 	var yields: Yields = catalog.yields(tile)
 	var movement: String = "Impassable"
 	if catalog.is_passable(tile):
