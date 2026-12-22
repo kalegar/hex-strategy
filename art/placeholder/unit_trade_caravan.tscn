@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="owner"]
+resource_name = "owner"
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="load"]
+material = SubResource("owner")
+size = Vector3(0.45, 0.22, 0.28)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.5, 0.33, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="bed"]
+material = SubResource("wood")
+size = Vector3(0.55, 0.08, 0.32)
+
+[sub_resource type="BoxMesh" id="wheel"]
+material = SubResource("wood")
+size = Vector3(0.14, 0.14, 0.42)
+
+[node name="UnitTradeCaravan" type="Node3D"]
+
+[node name="Bed" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("bed")
+
+[node name="Load" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.37, 0)
+mesh = SubResource("load")
+
+[node name="FrontWheels" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.14, 0)
+mesh = SubResource("wheel")
+
+[node name="BackWheels" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.14, 0)
+mesh = SubResource("wheel")

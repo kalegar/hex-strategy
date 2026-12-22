@@ -25,7 +25,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 | Players | Full game targets 2 to 12+ |
 | Turns | Hybrid: simultaneous at peace, alternating between players at war |
 | Online hosting | Player-hosted and dedicated server, running the same rules code |
-| Unit stacking | One military and one civilian unit per hex |
+| Unit stacking | One military and one civilian unit per hex, and any number of trade units |
 | Combat | Instant, both sides take damage, small randomness |
 | Cities | Population works nearby hexes; borders expand |
 | MVP opponent | Hotseat (two humans, one machine) |
@@ -65,7 +65,7 @@ A **turn** ends when every living player has finished it.
 
 ### 4.3 Units
 
-- Military and civilian classes. A hex holds at most one of each per owner; units of different owners never share a hex, except during a capture.
+- Military, civilian and trade classes. A hex holds at most one military and one civilian unit per owner, and units of different owners never share a hex, except during a capture. Trade units (section 4.10) are the exception to both: any number of them share a hex with anyone.
 - A unit can move through another player's units unless the two players are at war.
 - **Borders are closed.** A unit cannot enter another player's territory unless the two are at war, or the owner has opened their borders to it. Movement goes by the borders the player knows of, so one not yet seen stops the unit when it gets there. A unit caught inside, after peace is made, an agreement ends or borders grow over it, is moved to the nearest free tile it may be on, on land or water as it was if it can. A new unit never appears in closed territory, and a civilian cannot be captured inside a third player's borders.
 - Zone of control: entering a tile next to a military unit of a player at war with you uses up the rest of the unit's movement. Any unit is stopped, but only military units exert control. A unit that starts its turn there can leave freely. Previews and move orders use only the enemies you can see, so an unseen enemy is not revealed; the unit just stops when it gets there. A city does not exert control by itself, but a military unit stationed in it does.
@@ -171,7 +171,7 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Mining | 30 | | Mine, Workshop |
 | Archery | 30 | | Archer |
 | Sailing | 30 | | Galley, Trireme, Embarking |
-| Roads | 30 | | Road |
+| Roads | 30 | | Road, Trade Caravan |
 | Writing | 30 | | Library |
 | Masonry | 60 | Mining | Walls, Fort |
 | Currency | 60 | Roads, Writing | Market |
@@ -200,6 +200,22 @@ A **deal** is what each of two players who have met gives the other, put togethe
 - The duration is in `data/rules/trade.tres`. Each kind of item is its own script, so more can be added without changing the dialog or the deal rules.
 
 Alliances, defensive pacts and tradeable resources come later.
+
+### 4.10 Trade routes
+
+A **Trade Caravan** (a trade unit, built in cities, 2 movement, no upkeep, needs Roads, cannot embark) runs a route from the city it is in to a city of a player its owner is at peace with and knows of. It is never ordered to move. While idle in one of its owner's cities it can be given a route, or moved at once to another of their cities, which uses its turn.
+
+**Assigning.** A route lasts 10 turns. The way there is the shortest over land its owner has explored, ignoring terrain costs, roads, borders and units, and can be at most turns x movement / 2 tiles long (10 for a caravan), so that there is time to get there and back. A player has at most one route from a given city to a given city; the reverse is a different route.
+
+**Travel.** At the end of each turn the caravan moves its full movement along the way, going back and forth, and lays a road where there is none. When the 10 turns are up it returns home at once, idle. Nothing stops it or moves it, war does not cancel the route, and the owner cannot cancel it. It does not hold up the end of the turn.
+
+**Income.** Each turn the owner earns 1 gold plus 5% of the gold the two cities make, fixed when the route is assigned. Fractions add up and are paid as whole gold. The target's owner earns nothing.
+
+**Plunder.** A military unit that moves onto a caravan of a player it is at war with plunders it, as does a caravan moving onto such a unit, or war being declared while they share a tile. The plunderer gets the gold the route earns over its whole life, and the caravan is destroyed. A city protects a caravan, and so does a military unit of its owner until defeated. Trade units cannot be attacked. A parked unit that ambushes a caravan wakes, and stays dug in.
+
+**Cities changing hands.** Capturing a city plunders every route that starts or ends there, and the captor gets the gold, though nothing for a route of their own. A city traded in a deal ends its routes with no gold. Idle caravans in a city that changes hands, and those whose routes end with a deal, go to their owner's nearest city, and are lost if there is none.
+
+Routes and their income are private. The numbers are in `data/rules/trade.tres`. Trade Ships, domestic routes and movement bonuses come later.
 
 
 ## 5. Victory

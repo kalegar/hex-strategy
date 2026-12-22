@@ -29,7 +29,8 @@ func go_to_next(view: GameState, player_id: int) -> bool:
 static func needs_decision(view: GameState, id: int) -> bool:
 	var unit: Unit = view.get_entity(id) as Unit
 	if unit != null:
-		return unit.moves_left > 0 and unit.order == Unit.Order.NONE and unit.goal == null
+		return unit.moves_left > 0 and unit.order == Unit.Order.NONE and unit.goal == null \
+				and unit.route == null
 	var city: City = view.get_entity(id) as City
 	return city != null and city.queue.is_empty()
 
@@ -45,7 +46,8 @@ static func finished(
 		return false
 	return events.any(func(event: GameEvent) -> bool:
 		match event.type:
-			"unit_moved", "unit_queued", "city_founded", "city_blocked":
+			"unit_moved", "unit_queued", "city_founded", "city_blocked", "route_assigned", \
+					"unit_relocated":
 				return true
 			"unit_ordered":
 				# Waking a unit is the start of dealing with it.

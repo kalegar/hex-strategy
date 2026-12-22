@@ -1,6 +1,12 @@
 class_name TradeSettings
 extends Resource
-## Numbers for trade deals, stored in data/rules/trade.tres.
+## Numbers for trade deals and trade routes, stored in data/rules/trade.tres.
 
 ## Turns that gold per turn and open borders last.
 @export var duration: int = 30
+## Turns a trade route lasts.
+@export var route_turns: int = 10
+## A route earns this much gold a turn, plus a percent of the gold the cities at
+## both ends make.
+@export var route_base_gold: int = 1
+@export var route_yield_percent: int = 5

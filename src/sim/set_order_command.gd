@@ -16,6 +16,8 @@ static func create(player: int, unit: int, unit_order: Unit.Order) -> SetOrderCo
 
 ## Why this unit cannot be given the order, or an empty string if it can.
 static func check(state: GameState, rules: Ruleset, unit: Unit, unit_order: int) -> String:
+	if unit.route != null:
+		return "It is on a trade route"
 	# Embarked units cannot dig in, so they rest as civilians do.
 	var military: bool = _digs_in(state, rules, unit)
 	match unit_order:

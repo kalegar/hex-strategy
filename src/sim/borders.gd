@@ -10,14 +10,16 @@ static func is_closed(state: GameState, visitor: int, land_owner: int) -> bool:
 			and not state.diplomacy.has_open_borders(land_owner, visitor)
 
 
-## Moves every unit that is somewhere it may no longer be.
+## Moves every unit that is somewhere it may no longer be. Trade units ignore
+## borders.
 static func expel(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	var ids: Array[int] = state.entities.keys()
 	ids.sort()
 	for id: int in ids:
 		var unit: Unit = state.entities[id] as Unit
-		if unit == null or not is_closed(state, unit.owner_id, state.owner_of(unit.position)):
+		if unit == null or TradeRoutes.is_trade(rules, unit) \
+				or not is_closed(state, unit.owner_id, state.owner_of(unit.position)):
 			continue
 		if move_out(state, rules, unit):
 			events.append(GameEvent.new("unit_expelled", {"unit_id": id}, unit.owner_id))
@@ -65,7 +67,7 @@ static func _is_free(
 	if city != null and city.owner_id != unit.owner_id:
 		return false
 	return state.units_at(hex).all(func(other: Unit) -> bool:
-		return other.owner_id == unit.owner_id \
+		return TradeRoutes.is_trade(rules, other) or other.owner_id == unit.owner_id \
 				and not Embarking.crowds(state, rules, type, rules.units[other.type_id], hex)
 	)
 

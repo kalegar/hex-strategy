@@ -77,7 +77,8 @@ class Route:
 static func route(
 	state: GameState, rules: Ruleset, unit: Unit, destination: Vector2i
 ) -> Route:
-	if destination == unit.position or state.map.get_tile(destination) == null:
+	if destination == unit.position or state.map.get_tile(destination) == null \
+			or TradeRoutes.is_trade(rules, unit):
 		return null
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
@@ -166,6 +167,9 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 	var result: Search = Search.new()
 	result._start = unit.position
 	result.remaining[unit.position] = unit.moves_left
+	# Trade units travel only along their routes.
+	if TradeRoutes.is_trade(rules, unit):
+		return result
 	# Expanding the hex with the most movement left first finds the cheapest paths.
 	var frontier: HexQueue = HexQueue.new()
 	frontier.push(unit.position, 1, unit.moves_left)
@@ -320,6 +324,9 @@ static func _threats(
 			continue
 		var city: City = entity as City
 		var other: Unit = entity as Unit
+		# Enemy trade units are moved onto, to plunder them.
+		if other != null and TradeRoutes.is_trade(rules, other):
+			continue
 		var hex: Vector2i = city.position if city != null else other.position
 		if seen != null:
 			var visible: Dictionary[Vector2i, bool] = seen
@@ -360,6 +367,8 @@ static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2
 		return false
 	var type: UnitType = rules.units[unit.type_id]
 	for other: Unit in state.units_at(hex):
+		if TradeRoutes.is_trade(rules, other):
+			continue
 		if other.owner_id != unit.owner_id \
 				or Embarking.crowds(state, rules, type, rules.units[other.type_id], hex):
 			return false

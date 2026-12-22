@@ -20,6 +20,10 @@ static func free_hex(
 		if city != null and city.owner_id != owner:
 			continue
 		var free: bool = state.units_at(hex).all(func(other: Unit) -> bool:
+			# Trade units share with anyone.
+			if unit_type.unit_class == UnitType.UnitClass.TRADE \
+					or TradeRoutes.is_trade(rules, other):
+				return true
 			return other.owner_id == owner \
 					and not Embarking.crowds(state, rules, unit_type, rules.units[other.type_id], hex)
 		)

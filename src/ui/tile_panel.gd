@@ -16,8 +16,13 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 		return
 	var lines: PackedStringArray = [describe(tile, rules.terrain)]
 	var position_hex: Vector2i = hex
+	# Units alike in every way share an entry, as any number of trade units may.
+	var counts: Dictionary[String, int] = {}
 	for unit: Unit in state.units_at(position_hex):
-		lines.append(describe_unit(unit, state, rules))
+		var text: String = describe_unit(unit, state, rules)
+		counts[text] = counts.get(text, 0) + 1
+	for text: String in counts:
+		lines.append(text if counts[text] == 1 else "%s\nx%d" % [text, counts[text]])
 	_label.text = "\n\n".join(lines)
 
 

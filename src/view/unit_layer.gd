@@ -5,12 +5,16 @@ extends Node2D
 const RADIUS: float = 18.0
 const HULL_COLOR: Color = Color(0.55, 0.36, 0.18)
 ## Where units sharing a hex are drawn, in radiuses from its middle, by how many
-## there are.
+## there are. More than this stand in a ring, drawn smaller.
 const PLACES: Array = [
 	[Vector2.ZERO],
 	[Vector2(-0.9, 0.0), Vector2(0.9, 0.0)],
 	[Vector2(-0.9, -0.45), Vector2(0.9, -0.45), Vector2(0.0, 0.85)],
 ]
+
+## How far out the ring is, in radiuses, and how large the units in it are.
+const RING: float = 1.35
+const CROWDED_SCALE: float = 0.6
 
 ## What was last given to show.
 var state: GameState
@@ -47,23 +51,25 @@ func _draw_units() -> void:
 		var unit_type: UnitType = rules.units[unit.type_id]
 		var center: Vector2 = _layout.hex_to_pixel(unit.position)
 		center += place(state, rules, unit) * RADIUS
+		var size: float = scale_for(state.units_at(unit.position).size())
+		var radius: float = RADIUS * size
 		if looks_embarked(state, rules, unit):
 			_draw_hull(center)
 		var color: Color = owner_color(state, rules, unit.owner_id)
 		if unit.moves_left <= 0:
 			color = color.darkened(0.45)
 		var selected: bool = unit.id == _selected_id
-		draw_circle(center, RADIUS, color)
-		draw_arc(center, RADIUS, 0.0, TAU, 32,
+		draw_circle(center, radius, color)
+		draw_arc(center, radius, 0.0, TAU, 32,
 				MapView.SELECTION_COLOR if selected else Color.WHITE, 4.0 if selected else 1.5, true)
 		if unit.health < unit_type.health:
-			var bar: Rect2 = Rect2(center + Vector2(-RADIUS, RADIUS + 2.0), Vector2(RADIUS * 2.0, 5.0))
+			var bar: Rect2 = Rect2(center + Vector2(-radius, radius + 2.0), Vector2(radius * 2.0, 5.0))
 			draw_rect(bar, Color.BLACK)
 			bar.size.x *= float(unit.health) / unit_type.health
 			draw_rect(bar, Color.LIME_GREEN)
-		_draw_badge(center + Vector2(RADIUS * 0.75, -RADIUS * 0.75), unit)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.symbol,
-				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)
+		_draw_badge(center + Vector2(radius * 0.75, -radius * 0.75), unit)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-radius, 7.0 * size), unit_type.symbol,
+				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, int(20 * size))
 
 
 ## A boat under an embarked unit.
@@ -86,12 +92,34 @@ static func rank(definitions: Ruleset, unit: Unit) -> int:
 	return type.unit_class * 2 + (0 if type.naval else 1)
 
 
+## Whether one unit comes before another sharing its hex.
+static func before(definitions: Ruleset, a: Unit, b: Unit) -> bool:
+	var first: int = rank(definitions, a)
+	var second: int = rank(definitions, b)
+	return first < second if first != second else a.id < b.id
+
+
+## Where `count` units sharing a hex are drawn, in radiuses from its middle.
+static func places(count: int) -> Array:
+	if count <= PLACES.size():
+		return PLACES[count - 1]
+	var ring: Array = []
+	for i: int in count:
+		ring.append(Vector2(0.0, -RING).rotated(TAU * i / count))
+	return ring
+
+
+## How large each of `count` units sharing a hex is drawn.
+static func scale_for(count: int) -> float:
+	return CROWDED_SCALE if count > PLACES.size() else 1.0
+
+
 ## The units on a hex, in order of rank.
 static func stack(game: GameState, definitions: Ruleset, hex: Vector2i) -> Array[Unit]:
 	var units: Array[Unit] = []
 	units.assign(game.units_at(hex))
 	units.sort_custom(func(a: Unit, b: Unit) -> bool:
-		return rank(definitions, a) < rank(definitions, b)
+		return before(definitions, a, b)
 	)
 	return units
 
@@ -99,8 +127,7 @@ static func stack(game: GameState, definitions: Ruleset, hex: Vector2i) -> Array
 ## Where on its hex to draw a unit, in radiuses from the middle.
 static func place(game: GameState, definitions: Ruleset, unit: Unit) -> Vector2:
 	var units: Array[Unit] = stack(game, definitions, unit.position)
-	var places: Array = PLACES[mini(units.size(), PLACES.size()) - 1]
-	return places[mini(units.find(unit), places.size() - 1)]
+	return places(units.size())[units.find(unit)]
 
 
 ## A mark for the unit's order, or for being dug in.

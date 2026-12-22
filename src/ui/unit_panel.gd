@@ -6,6 +6,12 @@ signal order_pressed(order: Unit.Order)
 signal found_city_pressed
 signal build_pressed(improvement_id: String)
 signal cancel_move_pressed
+signal route_chosen(city_id: int)
+signal move_chosen(city_id: int)
+
+## A trade unit's targets and the cities it can move to.
+var route_menu: MenuButton = MenuButton.new()
+var move_menu: MenuButton = MenuButton.new()
 
 var _name: Label = Label.new()
 var _stats: Label = Label.new()
@@ -16,6 +22,7 @@ var _alert: Button = Button.new()
 var _stop: Button = Button.new()
 var _cancel: Button = Button.new()
 var _builds: HBoxContainer = HBoxContainer.new()
+var _trade: Label = Label.new()
 ## What the rest button orders, which depends on the unit.
 var _rest_order: Unit.Order = Unit.Order.FORTIFY
 
@@ -29,7 +36,7 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	for label: Label in [_name, _stats]:
+	for label: Label in [_name, _stats, _trade]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(label)
 	_found.text = "Found city (B)"
@@ -51,6 +58,14 @@ func _ready() -> void:
 	_cancel.focus_mode = Control.FOCUS_NONE
 	_cancel.pressed.connect(cancel_move_pressed.emit)
 	buttons.add_child(_cancel)
+	route_menu.text = "Trade route"
+	move_menu.text = "Move to city"
+	for menu: MenuButton in [route_menu, move_menu]:
+		menu.focus_mode = Control.FOCUS_NONE
+		menu.flat = false
+		buttons.add_child(menu)
+	route_menu.get_popup().id_pressed.connect(route_chosen.emit)
+	move_menu.get_popup().id_pressed.connect(move_chosen.emit)
 	_builds.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(_builds)
 	column.add_child(buttons)
@@ -113,11 +128,36 @@ func show_unit(
 	_rest_order = Unit.Order.FORTIFY if military else Unit.Order.SLEEP
 	_rest.text = "Fortify (F)" if military else "Sleep (F)"
 	_skip.disabled = unit.moves_left <= 0
+	# A unit on a route takes no orders, and a trade unit has nothing to watch for.
+	var travelling: bool = unit.route != null
+	_skip.visible = not travelling
+	_rest.visible = not travelling
+	_alert.visible = unit_type.unit_class != UnitType.UnitClass.TRADE
+	show_trade({})
 	_found.visible = founding_problem != null
 	if founding_problem != null:
 		var reason: String = founding_problem
 		_found.disabled = not reason.is_empty()
 		_found.tooltip_text = reason
+
+
+## Takes what SelectionController.trade_choices gives, after show_unit.
+func show_trade(choices: Dictionary) -> void:
+	_trade.text = choices.get("status", "")
+	_trade.visible = not _trade.text.is_empty()
+	_fill(route_menu, choices.get("routes", []))
+	_fill(move_menu, choices.get("moves", []))
+
+
+## Hides the menu if there is nothing to choose.
+static func _fill(menu: MenuButton, entries: Array) -> void:
+	var popup: PopupMenu = menu.get_popup()
+	popup.clear()
+	for entry: Array in entries:
+		var id: int = entry[0]
+		var text: String = entry[1]
+		popup.add_item(text, id)
+	menu.visible = not entries.is_empty()
 
 
 func can_cancel_move() -> bool:

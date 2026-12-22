@@ -23,6 +23,9 @@ var queue: Array[String] = []
 var production_stored: int = 0
 ## Whether it has fired this turn. Only its owner knows.
 var has_fired: bool = false
+## In a player's view, the gold another player's city would give a trade route.
+## Negative anywhere else.
+var trade_gold: int = -1
 
 
 func type_name() -> String:
@@ -56,6 +59,7 @@ func write_data(data: Dictionary) -> void:
 	data["queue"] = queue.duplicate()
 	data["production_stored"] = production_stored
 	data["has_fired"] = has_fired
+	data["trade_gold"] = trade_gold
 
 
 func read_data(data: Dictionary) -> bool:
@@ -80,6 +84,10 @@ func read_data(data: Dictionary) -> bool:
 	production_stored = saved
 	health = hit_points
 	has_fired = fired
+	var traded: Variant = PlainData.read_int(data, "trade_gold")
+	if traded == null:
+		return false
+	trade_gold = traded
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
 		return false
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)

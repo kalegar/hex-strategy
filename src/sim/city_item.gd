@@ -56,9 +56,10 @@ func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 		state.claim(hex, receiver, city.id)
 		lost[hex] = true
 	CityRules.assign_workers(state, rules, city)
+	TradeRoutes.city_traded(state, rules, city)
 	# No unit stays in a city that is no longer its own, open borders or not.
 	for unit: Unit in state.units_at(city.position):
-		if unit.owner_id == giver:
+		if unit.owner_id == giver and not TradeRoutes.is_trade(rules, unit):
 			Borders.move_out(state, rules, unit)
 	state.memory_of(giver).record(state, lost)
 

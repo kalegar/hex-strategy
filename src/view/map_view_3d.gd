@@ -56,6 +56,7 @@ var _markings_dirty: bool = true
 ## Where the right button went down on screen, or null.
 var _order_press: Variant = null
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
+var _lit_materials: Dictionary[Color, StandardMaterial3D] = {}
 var _fog: StandardMaterial3D
 
 
@@ -443,7 +444,7 @@ func _update_units(state: GameState, rules: Ruleset) -> void:
 	for hex: Vector2i in stacks:
 		var here: Array = stacks[hex]
 		here.sort_custom(func(a: Unit, b: Unit) -> bool:
-			return UnitLayer.rank(rules, a) < UnitLayer.rank(rules, b)
+			return UnitLayer.before(rules, a, b)
 		)
 		for i: int in here.size():
 			var unit: Unit = here[i]
@@ -461,25 +462,27 @@ func _update_unit(
 	# Units sharing a hex stand apart, and a unit in a city stands to the side and
 	# in front, clear of its buildings.
 	var offset: Vector3 = Vector3.ZERO
+	var size: float = UnitLayer.scale_for(sharing)
 	if sharing > 1:
-		var places: Array = UnitLayer.PLACES[mini(sharing, UnitLayer.PLACES.size()) - 1]
-		var place: Vector2 = places[mini(index, places.size() - 1)] * (SHARED_OFFSET / 0.9)
+		var place: Vector2 = UnitLayer.places(sharing)[index] * (SHARED_OFFSET / 0.9)
 		offset = Vector3(place.x, 0.0, place.y)
 	elif in_city:
 		var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
 		offset.x = -SHARED_OFFSET if military else SHARED_OFFSET
 	if in_city:
-		offset.z = CITY_OFFSET
+		# A ring of units keeps its shape, moved forward as a whole.
+		offset.z = offset.z + CITY_OFFSET if size < 1.0 else CITY_OFFSET
 	var color: Color = UnitLayer.owner_color(state, rules, unit.owner_id)
 	var embarked: bool = UnitLayer.looks_embarked(state, rules, unit)
 	var spent: bool = unit.moves_left <= 0
 	var look: int = [
-		unit.type_id, unit.position, ground(unit.position).y, offset, color, embarked, spent,
+		unit.type_id, unit.position, ground(unit.position).y, offset, size, color, embarked, spent,
 	].hash()
 	if _unit_looks.get(unit.id) == look:
 		return
 	_remove_unit(unit.id)
 	var piece: Node3D = _add_piece(_pieces, unit.position, "unit/" + unit.type_id, color, 0.3, offset)
+	piece.scale = Vector3.ONE * size
 	_units[unit.id] = piece
 	_unit_looks[unit.id] = look
 	if embarked:
@@ -622,9 +625,11 @@ func _tint(node: Node, color: Color) -> void:
 
 
 func _lit(color: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	return material
+	if not _lit_materials.has(color):
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.albedo_color = color
+		_lit_materials[color] = material
+	return _lit_materials[color]
 
 
 ## Unshaded, for markings. Shared between everything of one color.

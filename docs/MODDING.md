@@ -21,7 +21,7 @@ Each file is named after its `id`. Fields left out keep their defaults. The fiel
 {"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
 ```
 
-Choices such as `unit_class` are written by name (`"military"`, `"civilian"`), and colors as `"#6a9f4b"`.
+Choices such as `unit_class` are written by name (`"military"`, `"civilian"`, `"trade"`), and colors as `"#6a9f4b"`.
 
 A unit with `naval` set is a ship, which moves on terrain that has `water` set. Other units cross it embarked, unless `can_embark` is false; the numbers for that are in `rules/embark.tres`.
 

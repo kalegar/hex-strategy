@@ -2,8 +2,9 @@ class_name UnitType
 extends Resource
 ## Definition of a unit, stored in data/units/<id>.tres.
 
-## A hex holds at most one unit of each class.
-enum UnitClass { MILITARY, CIVILIAN }
+## A hex holds at most one unit of each class, apart from trade units, of which it
+## holds any number, of any players.
+enum UnitClass { MILITARY, CIVILIAN, TRADE }
 
 @export var id: String
 @export var name: String

@@ -61,6 +61,7 @@ static func movement_events(
 		if not seen.is_empty():
 			events.append(GameEvent.new("unit_moved", {"unit_id": unit.id, "path": seen}, other))
 	events.append_array(Orders.wake_passed(state, rules, unit, walked))
+	events.append_array(TradeRoutes.raid(state, rules, unit, walked))
 	return events
 
 
