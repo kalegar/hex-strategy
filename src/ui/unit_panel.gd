@@ -87,8 +87,11 @@ func show_unit(
 		return
 	var unit_type: UnitType = rules.units[unit.type_id]
 	var military: bool = unit_type.unit_class == UnitType.UnitClass.MILITARY
-	_name.text = unit_type.name
-	_stats.text = describe(unit, unit_type)
+	var embarked: bool = not unit_type.naval and tile != null and rules.terrain.is_water(tile)
+	# Embarked units cannot dig in.
+	military = military and not embarked
+	_name.text = unit_type.name + (" (embarked)" if embarked else "")
+	_stats.text = describe(unit, unit_type, rules.embark.movement if embarked else unit_type.movement)
 	var building: ImprovementType = rules.terrain.improvements.get(unit.building)
 	if building != null and tile != null:
 		_stats.text += "   Building %s %d/%d" % [
@@ -121,9 +124,10 @@ func can_cancel_move() -> bool:
 	return visible and _cancel.visible
 
 
-static func describe(unit: Unit, unit_type: UnitType) -> String:
+## `movement` is the points per turn where the unit is, if not the usual.
+static func describe(unit: Unit, unit_type: UnitType, movement: int = 0) -> String:
 	var parts: PackedStringArray = [
-		"Moves %s/%d" % [points(unit.moves_left), unit_type.movement],
+		"Moves %s/%d" % [points(unit.moves_left), movement if movement > 0 else unit_type.movement],
 		"Health %d/%d" % [unit.health, unit_type.health],
 	]
 	if unit_type.strength > 0:

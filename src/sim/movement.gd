@@ -4,14 +4,17 @@ class_name Movement
 ## A unit with any movement left can enter an adjacent tile, even one that costs
 ## more than it has left, which then uses up the rest. It can pass through any
 ## unit not at war with its owner, but cannot end on another player's unit, nor on
-## one of its own of the same class. Entering a tile next to a military unit of a
+## one of its own of the same class, except that on water a ship and an embarked
+## unit can share. Entering a tile next to a military unit of a
 ## player at war with its owner uses up the rest of its movement. A step from one
 ## road to another costs what
 ## the road says instead of what the ground does.
 ##
-## Ships move on water and into their owner's cities beside it. Zone of control
-## does not cross the shore: ships, in port or not, control water, and land units
-## control land.
+## Ships move on water and into their owner's cities beside it. Land units cross
+## water embarked, at another speed, and getting on or off the water uses up the
+## rest of their movement. Zone of control does not cross the shore: ships, in
+## port or not, control water, and land units control land. Embarked units control
+## nothing.
 ##
 ## A search uses only what the unit's owner knows: units they cannot see are
 ## ignored, tiles out of sight are as last seen, and unexplored tiles count as open
@@ -67,7 +70,6 @@ static func route(
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
 	var type: UnitType = rules.units[unit.type_id]
-	var full: float = type.movement
 	# Per hex, the turn it is reached on and the movement left then.
 	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
 	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
@@ -84,10 +86,11 @@ static func route(
 			break
 		var moves: float = remaining[hex]
 		var at: int = turn[hex]
-		if moves <= 0:
-			moves = full
-			at += 1
 		var from: Tile = _known_tile(state, memory, visible, explored, hex)
+		if moves <= 0:
+			var afloat: bool = not type.naval and from != null and rules.terrain.is_water(from)
+			moves = rules.embark.movement if afloat else type.movement
+			at += 1
 		for next: Vector2i in Hex.neighbors(hex):
 			if state.map.get_tile(next) == null:
 				continue
@@ -99,7 +102,7 @@ static func route(
 				cost = _step_cost(rules, type, from, tile)
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
-			var left: float = _spend(moves, cost)
+			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
 			if _in_enemy_zone(state, rules, unit, next, tile, visible):
 				left = 0.0
 			if turn.has(next) and not _sooner(at, left, turn[next], remaining[next]):
@@ -166,7 +169,7 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 				cost = _step_cost(rules, type, from, tile)
 			if visible.has(next) and _is_hostile(state, unit, next):
 				continue
-			var left: float = _spend(moves, cost)
+			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
 			if _in_enemy_zone(state, rules, unit, next, tile, visible):
 				left = 0.0
 			if result.remaining.has(next) and result.remaining[next] >= left:
@@ -192,12 +195,18 @@ static func follow(
 	var moves_after: float = moves
 	var previous: Vector2i = unit.position
 	var type: UnitType = rules.units[unit.type_id]
+	var known: Dictionary = state.explored.get(unit.owner_id, {}).duplicate()
 	for i: int in path.size():
 		var tile: Tile = state.map.get_tile(path[i])
 		if moves <= 0 or not can_enter(state, rules, type, unit.owner_id, path[i], tile) \
 				or _is_hostile(state, unit, path[i]):
 			break
-		moves = _spend(moves, _step_cost(rules, type, state.map.get_tile(previous), tile))
+		var from: Tile = state.map.get_tile(previous)
+		var crossing: bool = _crosses_shore(rules, type, from, tile)
+		# Nobody puts to sea on finding that unexplored ground is water.
+		if crossing and rules.terrain.is_water(tile) and not known.has(path[i]):
+			break
+		moves = 0.0 if crossing else _spend(moves, _step_cost(rules, type, from, tile))
 		# Judged on what is really there, so an enemy not yet seen still stops it.
 		if _in_enemy_zone(state, rules, unit, path[i], tile):
 			moves = 0.0
@@ -232,10 +241,10 @@ static func _known_tile(
 static func can_enter(
 	state: GameState, rules: Ruleset, type: UnitType, owner: int, hex: Vector2i, tile: Tile
 ) -> bool:
+	if rules.terrain.is_water(tile):
+		return type.naval or Embarking.can_embark(state, rules, type, owner)
 	if not type.naval:
 		return rules.terrain.is_passable(tile)
-	if rules.terrain.is_water(tile):
-		return true
 	var city: City = state.city_at(hex)
 	return city != null and city.owner_id == owner
 
@@ -248,6 +257,12 @@ static func _step_cost(rules: Ruleset, type: UnitType, from: Tile, to: Tile) -> 
 	if from != null and not from.road_id.is_empty() and not to.road_id.is_empty():
 		return rules.terrain.improvements[to.road_id].movement_cost
 	return rules.terrain.movement_cost(to)
+
+
+## Whether a step takes a land unit onto the water or off it.
+static func _crosses_shore(rules: Ruleset, type: UnitType, from: Tile, to: Tile) -> bool:
+	return not type.naval and from != null and to != null \
+			and rules.terrain.is_water(from) != rules.terrain.is_water(to)
 
 
 ## The movement left after a step, ignoring what rounding leaves behind.
@@ -287,6 +302,7 @@ static func _in_enemy_zone(
 		for other: Unit in state.units_at(next):
 			var type: UnitType = rules.units[other.type_id]
 			if type.unit_class == UnitType.UnitClass.MILITARY and type.naval == on_water \
+					and not Embarking.is_embarked(state, rules, other) \
 					and state.diplomacy.at_war(unit.owner_id, other.owner_id):
 				return true
 	return false
@@ -296,8 +312,9 @@ static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id != unit.owner_id:
 		return false
-	var unit_class: UnitType.UnitClass = rules.units[unit.type_id].unit_class
+	var type: UnitType = rules.units[unit.type_id]
 	for other: Unit in state.units_at(hex):
-		if other.owner_id != unit.owner_id or rules.units[other.type_id].unit_class == unit_class:
+		if other.owner_id != unit.owner_id \
+				or Embarking.crowds(state, rules, type, rules.units[other.type_id], hex):
 			return false
 	return true

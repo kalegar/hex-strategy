@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.55, 0.36, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_hull"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.84, 0.12, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_end"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.12, 0.24, 0.3)
+
+[node name="Embarked" type="Node3D"]
+
+[node name="Hull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("BoxMesh_hull")
+
+[node name="Prow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.17, 0)
+mesh = SubResource("BoxMesh_end")
+
+[node name="Stern" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.17, 0)
+mesh = SubResource("BoxMesh_end")

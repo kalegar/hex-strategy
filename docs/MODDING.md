@@ -23,7 +23,7 @@ Each file is named after its `id`. Fields left out keep their defaults. The fiel
 
 Choices such as `unit_class` are written by name (`"military"`, `"civilian"`), and colors as `"#6a9f4b"`.
 
-A unit with `naval` set is a ship, which moves on terrain that has `water` set.
+A unit with `naval` set is a ship, which moves on terrain that has `water` set. Other units cross it embarked, unless `can_embark` is false; the numbers for that are in `rules/embark.tres`.
 
 Terrain and features have a `height` (what stands on them hides what is behind it from anyone looking from a lower level) and an `elevation` (the level a unit standing there looks from). In a map, a tile is its terrain's letter followed by one for each feature.
 

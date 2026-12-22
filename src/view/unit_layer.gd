@@ -3,6 +3,14 @@ extends Node2D
 ## Draws units as placeholder discs: the owner's color and the unit's symbol.
 
 const RADIUS: float = 18.0
+const HULL_COLOR: Color = Color(0.55, 0.36, 0.18)
+## Where units sharing a hex are drawn, in radiuses from its middle, by how many
+## there are.
+const PLACES: Array = [
+	[Vector2.ZERO],
+	[Vector2(-0.9, 0.0), Vector2(0.9, 0.0)],
+	[Vector2(-0.9, -0.45), Vector2(0.9, -0.45), Vector2(0.0, 0.85)],
+]
 
 ## What was last given to show.
 var state: GameState
@@ -32,10 +40,9 @@ func _draw() -> void:
 			continue
 		var unit_type: UnitType = rules.units[unit.type_id]
 		var center: Vector2 = _layout.hex_to_pixel(unit.position)
-		# A military and a civilian unit sharing a hex are drawn side by side.
-		if state.units_at(unit.position).size() > 1:
-			var side: float = -1.0 if unit_type.unit_class == UnitType.UnitClass.MILITARY else 1.0
-			center.x += side * RADIUS * 0.9
+		center += place(state, rules, unit) * RADIUS
+		if looks_embarked(state, rules, unit):
+			_draw_hull(center)
 		var color: Color = owner_color(state, rules, unit.owner_id)
 		if unit.moves_left <= 0:
 			color = color.darkened(0.45)
@@ -51,6 +58,43 @@ func _draw() -> void:
 		_draw_badge(center + Vector2(RADIUS * 0.75, -RADIUS * 0.75), unit)
 		draw_string(ThemeDB.fallback_font, center + Vector2(-RADIUS, 7.0), unit_type.symbol,
 				HORIZONTAL_ALIGNMENT_CENTER, RADIUS * 2.0, 20)
+
+
+## A boat under an embarked unit.
+func _draw_hull(center: Vector2) -> void:
+	var hull: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in [Vector2(-1.7, 0.2), Vector2(1.7, 0.2), Vector2(1.0, 1.45), Vector2(-1.0, 1.45)]:
+		hull.append(center + point * RADIUS)
+	draw_colored_polygon(hull, HULL_COLOR)
+	hull.append(hull[0])
+	draw_polyline(hull, Color.WHITE, 1.5, true)
+
+
+static func looks_embarked(game: GameState, definitions: Ruleset, unit: Unit) -> bool:
+	return Embarking.is_embarked(game, definitions, unit)
+
+
+## Ships come before military units, and those before civilians.
+static func rank(definitions: Ruleset, unit: Unit) -> int:
+	var type: UnitType = definitions.units[unit.type_id]
+	return type.unit_class * 2 + (0 if type.naval else 1)
+
+
+## The units on a hex, in order of rank.
+static func stack(game: GameState, definitions: Ruleset, hex: Vector2i) -> Array[Unit]:
+	var units: Array[Unit] = []
+	units.assign(game.units_at(hex))
+	units.sort_custom(func(a: Unit, b: Unit) -> bool:
+		return rank(definitions, a) < rank(definitions, b)
+	)
+	return units
+
+
+## Where on its hex to draw a unit, in radiuses from the middle.
+static func place(game: GameState, definitions: Ruleset, unit: Unit) -> Vector2:
+	var units: Array[Unit] = stack(game, definitions, unit.position)
+	var places: Array = PLACES[mini(units.size(), PLACES.size()) - 1]
+	return places[mini(units.find(unit), places.size() - 1)]
 
 
 ## A mark for the unit's order, or for being dug in.

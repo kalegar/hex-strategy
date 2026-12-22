@@ -45,7 +45,7 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		for entity: SimEntity in state.entities.values():
 			var unit: Unit = entity as Unit
 			if unit != null:
-				unit.moves_left = rules.units[unit.type_id].movement
+				unit.moves_left = Embarking.movement(state, rules, unit)
 				if unit.order == Unit.Order.SKIP:
 					unit.order = Unit.Order.NONE
 		# Before the cities, so that they can use what is finished.

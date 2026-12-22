@@ -15,8 +15,9 @@ static func create(player: int, unit: int, unit_order: Unit.Order) -> SetOrderCo
 
 
 ## Why this unit cannot be given the order, or an empty string if it can.
-static func check(rules: Ruleset, unit: Unit, unit_order: int) -> String:
-	var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
+static func check(state: GameState, rules: Ruleset, unit: Unit, unit_order: int) -> String:
+	# Embarked units cannot dig in, so they rest as civilians do.
+	var military: bool = _digs_in(state, rules, unit)
 	match unit_order:
 		Unit.Order.NONE:
 			return "" if unit.order != Unit.Order.NONE else "The unit has no orders"
@@ -25,7 +26,11 @@ static func check(rules: Ruleset, unit: Unit, unit_order: int) -> String:
 		Unit.Order.SLEEP:
 			return "Military units fortify instead" if military else ""
 		Unit.Order.FORTIFY:
-			return "" if military else "Civilians cannot fortify"
+			if military:
+				return ""
+			if Embarking.is_embarked(state, rules, unit):
+				return "Embarked units cannot fortify"
+			return "Civilians cannot fortify"
 		Unit.Order.ALERT:
 			return ""
 	return "Unknown order"
@@ -39,7 +44,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	var unit: Unit = state.get_entity(unit_id) as Unit
 	if unit == null or unit.owner_id != player_id:
 		return "No such unit"
-	return check(rules, unit, order)
+	return check(state, rules, unit, order)
 
 
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
@@ -50,7 +55,7 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	if order != Unit.Order.NONE:
 		unit.goal = null
 	unit.watched.clear()
-	var military: bool = rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
+	var military: bool = _digs_in(state, rules, unit)
 	match order:
 		Unit.Order.FORTIFY:
 			unit.fortified = true
@@ -58,6 +63,11 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 			unit.fortified = military
 			unit.watched = Orders.enemies_in_sight(state, rules, unit)
 	return [GameEvent.new("unit_ordered", {"unit_id": unit_id, "order": order}, player_id)]
+
+
+static func _digs_in(state: GameState, rules: Ruleset, unit: Unit) -> bool:
+	return rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY \
+			and not Embarking.is_embarked(state, rules, unit)
 
 
 func write_data(data: Dictionary) -> void:

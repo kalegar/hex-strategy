@@ -4,7 +4,8 @@ class_name Combat
 ## Damage is a base amount scaled by the difference in strength, then by a random
 ## factor. A wounded fighter is weaker, down to half strength. The defender gains
 ## the tile's defence bonus. Only ranged attacks cross the shore, except that a
-## ship can attack a city from the water.
+## ship can attack a city from the water, and an embarked melee unit can land and
+## attack the shore, doing less damage.
 
 
 const _NOTHING: String = "Nothing to attack there"
@@ -14,6 +15,8 @@ const _NOTHING: String = "Nothing to attack there"
 class Forecast:
 	var dealt_min: int
 	var dealt_max: int
+	## Percent taken off the damage dealt, for an attack from the water.
+	var landing_penalty: int
 	## Both 0 when the defender cannot strike back.
 	var taken_min: int
 	var taken_max: int
@@ -41,6 +44,9 @@ static func check(
 	var reach: int = type.attack_range if is_ranged(type) else 1
 	if Hex.distance(attacker.position, hex) > reach:
 		return "Out of range"
+	if Embarking.is_embarked(state, rules, attacker):
+		if is_ranged(type) or rules.terrain.is_water(state.map.get_tile(hex)):
+			return "Embarked units can only attack by landing"
 	var unit: Unit = target as Unit
 	if not is_ranged(type) and unit != null \
 			and rules.terrain.is_water(state.map.get_tile(hex)) != type.naval:
@@ -64,18 +70,24 @@ static func targets(state: GameState, rules: Ruleset, attacker: Unit) -> Array[V
 	return result
 
 
-## What an attack on the hex would hit: a city, else a military unit, else a
-## civilian. Null if there is nothing.
+## What an attack on the hex would hit: a city, else a ship, else a military
+## unit, else a civilian. Null if there is nothing.
 static func target_at(state: GameState, rules: Ruleset, hex: Vector2i) -> SimEntity:
 	var city: City = state.city_at(hex)
 	if city != null:
 		return city
+	var military: Unit = null
 	var civilian: Unit = null
 	for unit: Unit in state.units_at(hex):
-		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+		var type: UnitType = rules.units[unit.type_id]
+		# A ship shields whatever shares its tile.
+		if type.naval:
 			return unit
-		civilian = unit
-	return civilian
+		if type.unit_class == UnitType.UnitClass.MILITARY:
+			military = unit
+		else:
+			civilian = unit
+	return military if military != null else civilian
 
 
 static func is_ranged(type: UnitType) -> bool:
@@ -111,6 +123,8 @@ static func forecast(
 ) -> Forecast:
 	var strengths: Vector2 = _strengths(state, rules, attacker, hex)
 	var result: Forecast = Forecast.new()
+	if Embarking.is_embarked(state, rules, attacker):
+		result.landing_penalty = rules.embark.landing_penalty
 	var target: SimEntity = target_at(state, rules, hex)
 	# A civilian on its own is captured without a fight.
 	if strengths.y <= 0.0:
@@ -121,7 +135,7 @@ static func forecast(
 	result.dealt_max = _dealt_by(state, rules, attacker, damage(
 		rules, strengths.x, strengths.y, rules.combat.max_factor
 	))
-	if not is_ranged(rules.units[attacker.type_id]) and target != null:
+	if not is_ranged(rules.units[attacker.type_id]) and _strikes_back(state, rules, target):
 		result.taken_min = _returned_by(state, rules, target, damage(
 			rules, strengths.y, strengths.x, rules.combat.min_factor
 		))
@@ -161,7 +175,7 @@ static func resolve(
 		state, rules, attacker, damage(rules, strengths.x, strengths.y, _roll(state, rules))
 	)
 	var taken: int = 0
-	if not ranged:
+	if not ranged and _strikes_back(state, rules, target):
 		taken = _returned_by(
 			state, rules, target, damage(rules, strengths.y, strengths.x, _roll(state, rules))
 		)
@@ -184,7 +198,8 @@ static func resolve(
 			# The winner of a fight survives it.
 			attacker.health = maxi(1, attacker.health - taken)
 			outcome["taken"] = taken
-			if not ranged:
+			# Another military unit may still hold the tile.
+			if not ranged and not _is_held(state, rules, hex):
 				_advance(state, rules, attacker, hex)
 			return outcome
 
@@ -204,7 +219,7 @@ static func heal(state: GameState, rules: Ruleset) -> void:
 		var unit: Unit = entity as Unit
 		if city != null:
 			city.health = mini(max_health(rules, city), city.health + rules.combat.city_healing)
-		elif unit != null and unit.moves_left == rules.units[unit.type_id].movement:
+		elif unit != null and unit.moves_left >= Embarking.movement(state, rules, unit):
 			var amount: int = _healing(state, rules, unit)
 			unit.health = mini(rules.units[unit.type_id].health, unit.health + amount)
 
@@ -284,6 +299,9 @@ static func _healing(state: GameState, rules: Ruleset, unit: Unit) -> int:
 	var owner: int = state.owner_of(unit.position)
 	if owner == unit.owner_id:
 		return rules.combat.healing_friendly
+	# Embarked units, like ships, heal only at home.
+	if Embarking.is_embarked(state, rules, unit):
+		return 0
 	var naval: bool = rules.units[unit.type_id].naval
 	if owner != 0 and state.diplomacy.at_war(unit.owner_id, owner):
 		return rules.combat.naval_healing_hostile if naval else rules.combat.healing_hostile
@@ -311,6 +329,10 @@ static func _strengths(
 ## A unit's strength in defence on its hex, with cover, fortifying and wounds.
 static func _defence(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> float:
 	var defender: UnitType = rules.units[unit.type_id]
+	if Embarking.is_embarked(state, rules, unit):
+		var military: bool = defender.unit_class == UnitType.UnitClass.MILITARY
+		var afloat: float = rules.embark.strength if military else 0
+		return afloat * _condition(unit.health, defender.health)
 	var tile: Tile = state.map.get_tile(hex)
 	var cover: int = rules.terrain.defence(tile) + rules.terrain.improvement_defence(tile)
 	if unit.fortified:
@@ -330,7 +352,15 @@ static func _city_attack(rules: Ruleset, city: City) -> float:
 
 ## Damage dealt by a military unit, less what its owner's unpaid upkeep takes off.
 static func _dealt_by(state: GameState, rules: Ruleset, attacker: Unit, amount: int) -> int:
+	if Embarking.is_embarked(state, rules, attacker):
+		amount = maxi(1, roundi(amount * (100 - rules.embark.landing_penalty) / 100.0))
 	return Economy.weakened(state, rules, attacker.owner_id, amount)
+
+
+## Embarked units take what comes to them.
+static func _strikes_back(state: GameState, rules: Ruleset, target: SimEntity) -> bool:
+	var unit: Unit = target as Unit
+	return target != null and (unit == null or not Embarking.is_embarked(state, rules, unit))
 
 
 ## Damage struck back by whatever was attacked. A unit's is weakened by its
@@ -345,6 +375,12 @@ static func _condition(health: int, full: int) -> float:
 
 static func _roll(state: GameState, rules: Ruleset) -> float:
 	return state.rng.randf_range(rules.combat.min_factor, rules.combat.max_factor)
+
+
+static func _is_held(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
+	return state.units_at(hex).any(func(unit: Unit) -> bool:
+		return rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY
+	)
 
 
 ## Moves the attacker into a hex it has cleared, capturing any civilian there.

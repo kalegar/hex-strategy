@@ -53,7 +53,7 @@ func test_melee_is_struck_back() -> void:
 	assert_eq(_attack(attacker, defender.position), "")
 	assert_between(100 - defender.health, 24, 36)
 	assert_between(100 - attacker.health, 24, 36)
-	assert_eq(attacker.moves_left, 0)
+	assert_eq(attacker.moves_left, 0.0)
 	assert_eq(_attack(attacker, defender.position), "The unit has no movement left")
 
 
@@ -186,7 +186,7 @@ func test_resting_units_and_cities_heal() -> void:
 	_next_turn()
 	assert_eq([at_home.health, away.health, active.health], [65, 60, 50])
 	assert_eq(city.health, 70)
-	assert_eq(active.moves_left, 2)
+	assert_eq(active.moves_left, 2.0)
 
 
 func test_healing_depends_on_whose_territory_the_unit_is_in() -> void:

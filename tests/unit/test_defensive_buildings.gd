@@ -209,13 +209,6 @@ func test_a_requirement_must_name_another_building() -> void:
 	assert_eq(_rules.check(), [] as Array[String])
 
 
-func after_each() -> void:
-	# Rules resources are shared between loads, so put back what a test changed.
-	var rules: Ruleset = TestRules.load()
-	rules.buildings["walls"].requires = ""
-	rules.buildings["castle"].requires = "walls"
-
-
 func _has_button(screen: CityScreen, prefix: String) -> bool:
 	for node: Node in screen.find_children("*", "Button", true, false):
 		if (node as Button).text.begins_with(prefix):

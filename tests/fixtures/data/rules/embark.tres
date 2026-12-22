@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EmbarkSettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/embark_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enabled = false
+requires_technology = ""
+movement = 2
+strength = 5
+landing_penalty = 30

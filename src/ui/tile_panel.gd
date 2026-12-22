@@ -46,7 +46,9 @@ static func describe(tile: Tile, catalog: TerrainCatalog) -> String:
 
 static func describe_unit(unit: Unit, state: GameState, rules: Ruleset) -> String:
 	var unit_type: UnitType = rules.units[unit.type_id]
-	return "%s (%s)\nMoves %s/%d\nHealth %d/%d" % [
-		unit_type.name, state.players[unit.owner_id].name,
-		UnitPanel.points(unit.moves_left), unit_type.movement, unit.health, unit_type.health
+	var embarked: String = ", embarked" if Embarking.is_embarked(state, rules, unit) else ""
+	return "%s%s (%s)\nMoves %s/%d\nHealth %d/%d" % [
+		unit_type.name, embarked, state.players[unit.owner_id].name,
+		UnitPanel.points(unit.moves_left), Embarking.movement(state, rules, unit),
+		unit.health, unit_type.health
 	]

@@ -75,7 +75,7 @@ func test_an_unseen_city_stops_founding_at_the_cost_of_the_turn() -> void:
 	assert_eq(result.error, "")
 	assert_eq(result.events[0].type, "city_blocked")
 	assert_not_null(_state.get_entity(settler.id))
-	assert_eq(settler.moves_left, 0)
+	assert_eq(settler.moves_left, 0.0)
 	assert_eq(_state.cities().size(), 1)
 
 

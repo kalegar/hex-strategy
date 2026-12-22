@@ -6,6 +6,7 @@
 script = ExtResource("1_1fcwy")
 meshes = Dictionary[String, String]({
 "city": "res://art/placeholder/city.tscn",
+"embarked": "res://art/placeholder/embarked.tscn",
 "feature/forest": "res://art/placeholder/feature_forest.tscn",
 "feature/hills": "res://art/placeholder/feature_hills.tscn",
 "improvement/farm": "res://art/placeholder/improvement_farm.tscn",
