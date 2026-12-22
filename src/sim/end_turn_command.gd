@@ -53,6 +53,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
 			events.append_array(CityRules.process_turn(state, rules, city))
+		# After the cities, whose gold the next routes will be judged on.
+		events.append_array(TradeRoutes.advance(state, rules))
 		# Before upkeep, so that a payment that empties the treasury is felt.
 		Economy.pay_agreements(state)
 		# After the cities, so that this turn's income can pay for it.

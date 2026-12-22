@@ -6,6 +6,8 @@ var id: int
 var name: String
 ## Shared by all of the player's cities.
 var gold: int = 0
+## Hundredths of a gold earned by trade routes, not yet enough to make one.
+var trade_fraction: int = 0
 ## Turns in a row that military upkeep could not be paid. 0 once it is paid again.
 var unpaid_turns: int = 0
 ## Technologies researched, in the order finished.
@@ -27,7 +29,7 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 
 func to_dict() -> Dictionary:
 	return {
-		"id": id, "name": name, "gold": gold, "unpaid_turns": unpaid_turns,
+		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
 		"eliminated": eliminated, "researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
@@ -51,6 +53,10 @@ static func from_dict(input: Variant) -> PlayerState:
 	var name_string: String = player_name
 	var player: PlayerState = PlayerState.new(id_number, name_string)
 	player.gold = treasury
+	var fraction: Variant = PlainData.read_int(dictionary, "trade_fraction")
+	if fraction == null:
+		return null
+	player.trade_fraction = fraction
 	player.unpaid_turns = unpaid
 	player.eliminated = out
 	return player if player._read_research(dictionary) else null

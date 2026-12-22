@@ -25,11 +25,12 @@ static func movement(state: GameState, rules: Ruleset, unit: Unit) -> int:
 	return rules.units[unit.type_id].movement
 
 
-## Whether two units of one player are too alike to share the hex. On water a ship
+## Whether two units of one player are too alike to share the hex. Trade units
+## never are. On water a ship
 ## and an embarked unit of the same class can.
 static func crowds(
 	state: GameState, rules: Ruleset, a: UnitType, b: UnitType, hex: Vector2i
 ) -> bool:
-	if a.unit_class != b.unit_class:
+	if a.unit_class != b.unit_class or a.unit_class == UnitType.UnitClass.TRADE:
 		return false
 	return a.naval == b.naval or not rules.terrain.is_water(state.map.get_tile(hex))

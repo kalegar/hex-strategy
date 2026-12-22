@@ -136,6 +136,11 @@ func check() -> Array[String]:
 		"embark.tres: movement and strength must be more than 0", found
 	)
 	_require(trade.duration > 0, "trade.tres: duration must be more than 0", found)
+	_require(trade.route_turns > 0, "trade.tres: route_turns must be more than 0", found)
+	_require(
+		trade.route_base_gold >= 0 and trade.route_yield_percent >= 0,
+		"trade.tres: route gold cannot be negative", found
+	)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

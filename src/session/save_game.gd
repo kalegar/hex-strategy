@@ -7,7 +7,7 @@ class_name SaveGame
 
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes. Only this version loads.
-const VERSION: int = 3
+const VERSION: int = 4
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -116,6 +116,10 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			return false
 		if unit != null:
 			if not rules.units.has(unit.type_id) or not state.map.tiles.has(unit.position):
+				return false
+			if unit.route != null and not unit.route.path.all(
+				func(hex: Vector2i) -> bool: return state.map.tiles.has(hex)
+			):
 				return false
 			if unit.goal != null and not state.map.tiles.has(unit.goal):
 				return false

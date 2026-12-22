@@ -119,11 +119,16 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 	var income: int = Economy.income(state, rules, player_id)
 	var upkeep: int = Economy.upkeep(state, rules, player_id)
 	var traded: int = Economy.trade_balance(state, player_id)
-	var text: String = "Gold %d (%+d a turn)\nIncome %d, upkeep %d" % [
-		state.players[player_id].gold, income + traded - upkeep, income, upkeep
+	var routes: int = TradeRoutes.income(state, player_id)
+	var net: int = (income + traded - upkeep) * 100 + routes
+	var text: String = "Gold %d (%s%s a turn)\nIncome %d, upkeep %d" % [
+		state.players[player_id].gold, "-" if net < 0 else "+",
+		TradeRoutes.amount_text(absi(net)), income, upkeep
 	]
 	if traded != 0:
 		text += ", trade %+d" % traded
+	if routes > 0:
+		text += ", routes +%s" % TradeRoutes.amount_text(routes)
 	var unpaid: int = state.players[player_id].unpaid_turns
 	if unpaid > 0:
 		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [

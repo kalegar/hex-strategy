@@ -68,7 +68,7 @@ func click(hex: Variant) -> void:
 		return
 	# Ships, then military, then civilians; then whichever follows the one selected.
 	here.sort_custom(func(a: Unit, b: Unit) -> bool:
-		return UnitLayer.rank(_rules, a) < UnitLayer.rank(_rules, b)
+		return UnitLayer.before(_rules, a, b)
 	)
 	var current: int = -1
 	for i: int in here.size():
@@ -142,6 +142,43 @@ func build_choices() -> Dictionary[String, String]:
 func build(improvement_id: String) -> void:
 	if build_choices().get(improvement_id) == "":
 		_session.submit(BuildCommand.create(player_id, selected_id, improvement_id))
+
+
+## What the selected trade unit can be told: the routes it can be given and the
+## cities it can move to, each as [city ID, label], and how its route stands.
+## Empty for any other unit.
+func trade_choices() -> Dictionary:
+	var unit: Unit = selected_unit()
+	if unit == null or not TradeRoutes.is_trade(_rules, unit):
+		return {}
+	var routes: Array[Array] = []
+	var moves: Array[Array] = []
+	var status: String = ""
+	if unit.route != null:
+		var target: City = _state.get_entity(unit.route.target_id) as City
+		status = "Trading with %s: +%s gold a turn, %d %s left" % [
+			target.name if target != null else "a distant city",
+			TradeRoutes.amount_text(unit.route.rate), unit.route.turns_left,
+			"turn" if unit.route.turns_left == 1 else "turns",
+		]
+	elif TradeRoutes.idle_problem(_state, _rules, unit).is_empty():
+		var home: City = TradeRoutes.home_of(_state, unit)
+		for city: City in TradeRoutes.targets(_state, _rules, unit):
+			routes.append([city.id, "%s: +%s gold a turn" % [
+				city.name, TradeRoutes.amount_text(TradeRoutes.rate(_state, _rules, home, city))
+			]])
+		for city: City in _state.cities():
+			if city.owner_id == player_id and city.id != home.id:
+				moves.append([city.id, city.name])
+	return {"routes": routes, "moves": moves, "status": status}
+
+
+func assign_route(city_id: int) -> void:
+	_session.submit(AssignRouteCommand.create(player_id, selected_id, city_id))
+
+
+func relocate(city_id: int) -> void:
+	_session.submit(RelocateTradeUnitCommand.create(player_id, selected_id, city_id))
 
 
 ## Orders the selected city to fire on the hex, or the selected unit to attack it
@@ -226,6 +263,9 @@ func _select(id: int) -> void:
 ## none.
 func _queued_path(unit: Unit) -> Array[Vector2i]:
 	var path: Array[Vector2i] = []
+	# A trade route is shown whole, from home to its target.
+	if unit != null and unit.route != null:
+		return unit.route.path.duplicate()
 	if unit == null or unit.goal == null:
 		return path
 	var way: Movement.Route = Movement.route(_state, _rules, unit, unit.goal)

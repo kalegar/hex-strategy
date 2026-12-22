@@ -180,6 +180,8 @@ func _connect_game_ui() -> void:
 	_unit_panel.order_pressed.connect(_selection.give_order)
 	_unit_panel.build_pressed.connect(_selection.build)
 	_unit_panel.cancel_move_pressed.connect(_selection.cancel_move)
+	_unit_panel.route_chosen.connect(_selection.assign_route)
+	_unit_panel.move_chosen.connect(_selection.relocate)
 	_handover.continued.connect(_begin_turn)
 	_selection.selection_updated.connect(_update_selection)
 	_selection.forecast_changed.connect(_show_forecast)
@@ -388,6 +390,9 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		if event.type == "unit_expelled":
 			lines.append("A unit was moved out of closed territory")
 			continue
+		if event.type == "route_plundered":
+			lines.append(describe_plunder(event.data, player_id))
+			continue
 		if event.type not in NEWS_OF_OTHERS:
 			continue
 		if view == null:
@@ -435,6 +440,14 @@ static func _join(first: String, second: String) -> String:
 	return first + ". " + second
 
 
+static func describe_plunder(data: Dictionary, player_id: int) -> String:
+	if data["raider_id"] != player_id:
+		return "Your trade route was plundered"
+	if data["player_id"] == player_id:
+		return "Your own trade route was broken up"
+	return "You plundered a trade route for %d gold" % data["gold"]
+
+
 static func describe_combat(data: Dictionary) -> String:
 	var text: String = "Dealt %d damage, took %d." % [data["dealt"], data["taken"]]
 	if data["destroyed"]:
@@ -474,6 +487,7 @@ func _update_selection() -> void:
 		unit, _rules, _selection.founding_problem(), _selection.build_choices(),
 		_view.map.get_tile(unit.position) if unit != null else null
 	)
+	_unit_panel.show_trade(_selection.trade_choices())
 
 
 ## Describes the hovered tile, or the selected one when the mouse is elsewhere.

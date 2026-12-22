@@ -83,6 +83,9 @@ static func target_at(state: GameState, rules: Ruleset, hex: Vector2i) -> SimEnt
 	var civilian: Unit = null
 	for unit: Unit in state.units_at(hex):
 		var type: UnitType = rules.units[unit.type_id]
+		# Trade units are not attacked, but plundered by moving onto them.
+		if type.unit_class == UnitType.UnitClass.TRADE:
+			continue
 		# A ship shields whatever shares its tile.
 		if type.naval:
 			return unit
@@ -391,7 +394,7 @@ static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vect
 	if Borders.is_closed(state, attacker.owner_id, state.owner_of(hex)):
 		return
 	for other: Unit in state.units_at(hex):
-		if other.owner_id != attacker.owner_id:
+		if other.owner_id != attacker.owner_id and not TradeRoutes.is_trade(rules, other):
 			other.owner_id = attacker.owner_id
 			other.moves_left = 0
 			other.stir()

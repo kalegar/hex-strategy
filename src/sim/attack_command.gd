@@ -44,6 +44,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var outcome: Dictionary = Combat.resolve(state, rules, unit, target)
 
 	var events: Array[GameEvent] = report(state, sight, player_id, defender, origin, target, outcome)
+	if hit is City and outcome["captured"]:
+		events.append_array(TradeRoutes.city_captured(state, rules, hit as City, player_id))
 	if decisive and outcome["captured"]:
 		events.append_array(Victory.update(state, rules, defender))
 	return events

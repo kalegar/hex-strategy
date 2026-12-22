@@ -146,6 +146,7 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 				and not visible.has(remembered.position):
 			view.entities[id] = remembered
 			highest_id = maxi(highest_id, id)
+	_add_trade_gold(state, rules, view, player_id)
 	_add_players(state, view, player_id)
 	# Borders are as they are in sight, and as last seen elsewhere.
 	for hex: Vector2i in state.territory:
@@ -160,6 +161,25 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	# Copied so that nothing in the result is shared with the real state. The new
 	# generator's seed and state say nothing about the real one.
 	return view.to_dict().duplicate(true)
+
+
+## A player with trade units may know what each city they know of would give a
+## route, though not how the city makes it.
+static func _add_trade_gold(
+	state: GameState, rules: Ruleset, view: GameState, player_id: int
+) -> void:
+	var trades: bool = view.entities.values().any(func(entity: SimEntity) -> bool:
+		return entity is Unit and entity.owner_id == player_id and TradeRoutes.is_trade(rules, entity)
+	)
+	if not trades:
+		return
+	for id: int in view.entities.keys():
+		var city: City = view.entities[id] as City
+		if city != null and city.owner_id != player_id and state.entities.has(id):
+			# A copy, as this may be the memory of it.
+			var known: City = city.public_copy()
+			known.trade_gold = CityRules.yields(state, rules, state.get_entity(id) as City).gold
+			view.entities[id] = known
 
 
 ## Adds the players this one knows: themselves, those they have met and whoever
@@ -177,6 +197,7 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		# Other players' treasuries stay private.
 		if id == player_id:
 			player.gold = state.players[id].gold
+			player.trade_fraction = state.players[id].trade_fraction
 			player.unpaid_turns = state.players[id].unpaid_turns
 			# Shared with the real state until view_data copies the whole view.
 			player.researched = state.players[id].researched

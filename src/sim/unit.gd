@@ -33,6 +33,8 @@ var goal: Variant = null
 var fortified: bool = false
 ## The enemy units already in sight of a unit on alert, so only new ones wake it.
 var watched: Array[int] = []
+## The route a trade unit is on, or null. Only its owner knows it.
+var route: TradeRoute = null
 
 
 ## Whether the order keeps the unit out of the way until something wakes it.
@@ -91,6 +93,7 @@ func write_data(data: Dictionary) -> void:
 	data["goal"] = queued
 	data["fortified"] = fortified
 	data["watched"] = watched.duplicate()
+	data["route"] = {} if route == null else route.to_dict()
 
 
 func read_data(data: Dictionary) -> bool:
@@ -120,6 +123,14 @@ func read_data(data: Dictionary) -> bool:
 	if not queued_list.is_empty():
 		goal = PlainData.read_hex(data, "goal")
 		if goal == null:
+			return false
+	var travel: Variant = data.get("route")
+	if typeof(travel) != TYPE_DICTIONARY:
+		return false
+	var travel_data: Dictionary = travel
+	if not travel_data.is_empty():
+		route = TradeRoute.from_dict(travel_data)
+		if route == null:
 			return false
 	fortified = dug_in
 	watched.clear()
