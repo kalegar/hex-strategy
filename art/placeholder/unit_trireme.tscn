@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_owner"]
+resource_name = "owner"
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sail"]
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood"]
+albedo_color = Color(0.45, 0.31, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_hull"]
+material = SubResource("StandardMaterial3D_owner")
+size = Vector3(0.66, 0.18, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mast"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.05, 0.5, 0.05)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sail"]
+material = SubResource("StandardMaterial3D_sail")
+size = Vector3(0.3, 0.28, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_extra"]
+material = SubResource("StandardMaterial3D_wood")
+size = Vector3(0.2, 0.08, 0.08)
+
+[node name="UnitTrireme" type="Node3D"]
+
+[node name="Hull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0)
+mesh = SubResource("BoxMesh_hull")
+
+[node name="Mast" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.43, 0)
+mesh = SubResource("BoxMesh_mast")
+
+[node name="Sail" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0.04)
+mesh = SubResource("BoxMesh_sail")
+
+[node name="Extra" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.06, 0)
+mesh = SubResource("BoxMesh_extra")

@@ -83,7 +83,9 @@ static func _advance(state: GameState, rules: Ruleset, unit: Unit) -> Array[Game
 		# Stopped short. Ground that was not known can be walked around.
 		var rough: bool = leg.any(
 			func(hex: Vector2i) -> bool:
-				return not rules.terrain.is_passable(state.map.get_tile(hex))
+				return not Movement.can_enter(
+					state, rules, rules.units[unit.type_id], unit.owner_id, hex, state.map.get_tile(hex)
+				)
 		)
 		if not rough or steps.is_empty():
 			blocked = true

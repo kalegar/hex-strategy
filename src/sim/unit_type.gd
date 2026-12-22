@@ -25,3 +25,5 @@ enum UnitClass { MILITARY, CIVILIAN }
 @export var cost: int
 ## The ID of the technology needed to build one. Empty for none.
 @export var requires_technology: String
+## A ship: it moves on water, and into its owner's cities beside it.
+@export var naval: bool = false

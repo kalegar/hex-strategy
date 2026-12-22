@@ -105,6 +105,11 @@ func is_passable(tile: Tile) -> bool:
 	return terrains[tile.terrain_id].passable
 
 
+## False for an unexplored tile.
+func is_water(tile: Tile) -> bool:
+	return terrains.has(tile.terrain_id) and terrains[tile.terrain_id].water
+
+
 ## Movement points needed to enter. Meaningless if the tile is not passable.
 func movement_cost(tile: Tile) -> int:
 	var cost: int = terrains[tile.terrain_id].movement_cost

@@ -27,3 +27,6 @@ extends Resource
 @export var healing_hostile: int = 5
 ## Percent added to a fortified unit's defence.
 @export var fortify_bonus: int = 20
+## The same for a ship, outside its own territory.
+@export var naval_healing_neutral: int = 0
+@export var naval_healing_hostile: int = 0

@@ -12,3 +12,4 @@ gold = 1
 movement_cost = 1
 passable = false
 color = Color(0.239, 0.435, 0.62, 1)
+water = true

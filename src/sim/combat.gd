@@ -3,7 +3,8 @@ class_name Combat
 ##
 ## Damage is a base amount scaled by the difference in strength, then by a random
 ## factor. A wounded fighter is weaker, down to half strength. The defender gains
-## the tile's defence bonus.
+## the tile's defence bonus. Only ranged attacks cross the shore, except that a
+## ship can attack a city from the water.
 
 
 const _NOTHING: String = "Nothing to attack there"
@@ -41,6 +42,9 @@ static func check(
 	if Hex.distance(attacker.position, hex) > reach:
 		return "Out of range"
 	var unit: Unit = target as Unit
+	if not is_ranged(type) and unit != null \
+			and rules.terrain.is_water(state.map.get_tile(hex)) != type.naval:
+		return "Only ranged attacks reach across the shore"
 	if is_ranged(type) and unit != null \
 			and rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
 		return "Ranged units cannot attack civilians"
@@ -280,9 +284,10 @@ static func _healing(state: GameState, rules: Ruleset, unit: Unit) -> int:
 	var owner: int = state.owner_of(unit.position)
 	if owner == unit.owner_id:
 		return rules.combat.healing_friendly
+	var naval: bool = rules.units[unit.type_id].naval
 	if owner != 0 and state.diplomacy.at_war(unit.owner_id, owner):
-		return rules.combat.healing_hostile
-	return rules.combat.healing_neutral
+		return rules.combat.naval_healing_hostile if naval else rules.combat.healing_hostile
+	return rules.combat.naval_healing_neutral if naval else rules.combat.healing_neutral
 
 
 ## The attacker's and defender's strength, as (x, y). The defender's is 0 for a
