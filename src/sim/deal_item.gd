@@ -1,0 +1,96 @@
+@abstract
+class_name DealItem
+extends RefCounted
+## One thing that changes hands in a deal. A new kind is a new script registered
+## in GameTypes; the deal rules and the trade dialog work from these methods.
+
+
+## Stable name used in saved and transmitted data.
+@abstract func type_name() -> String
+
+
+## A short description, for a player looking at this state.
+@abstract func label(state: GameState) -> String
+
+
+## Why the item cannot be offered or asked for, judged only on what both sides may
+## know, so that asking gives nothing away. Empty if it can.
+@abstract func public_problem(
+	state: GameState, rules: Ruleset, giver: int, receiver: int
+) -> String
+
+
+## Why the giver cannot hand it over, including what only they know.
+func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> String:
+	return public_problem(state, rules, giver, receiver)
+
+
+## Hands it over. Only called once every item of a deal has passed `problem`.
+@abstract func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void
+
+
+## The items of this kind the dialog can list for a giver.
+@abstract func options(state: GameState, giver: int) -> Array[DealItem]
+
+
+## Items with the same key cannot both be on one side of a deal.
+func key() -> String:
+	return type_name()
+
+
+## Whether it must be on both sides of a deal or neither.
+func is_mutual() -> bool:
+	return false
+
+
+## Whether the player chooses an amount.
+func has_amount() -> bool:
+	return false
+
+
+## Fills in what the item needs to be described to someone who cannot see it.
+func describe_from(_state: GameState) -> void:
+	pass
+
+
+func write_data(_data: Dictionary) -> void:
+	pass
+
+
+func read_data(_data: Dictionary) -> bool:
+	return true
+
+
+func to_dict() -> Dictionary:
+	var data: Dictionary = {"type": type_name()}
+	write_data(data)
+	return data
+
+
+static func list_to_data(items: Array[DealItem]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: DealItem in items:
+		result.append(item.to_dict())
+	return result
+
+
+## The decoded items, or null if the input is malformed.
+static func list_from_data(input: Variant) -> Variant:
+	if typeof(input) != TYPE_ARRAY:
+		return null
+	var types: TypeRegistry = GameTypes.deal_items()
+	var result: Array[DealItem] = []
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_DICTIONARY:
+			return null
+		var entry: Dictionary = entry_input
+		var kind: Variant = PlainData.read_string(entry, "type")
+		if kind == null:
+			return null
+		var type_string: String = kind
+		var item: DealItem = types.create(type_string) as DealItem
+		if item == null or not item.read_data(entry):
+			return null
+		result.append(item)
+	return result

@@ -16,6 +16,7 @@ var combat: CombatSettings = CombatSettings.new()
 var city: CitySettings = CitySettings.new()
 var economy: EconomySettings = EconomySettings.new()
 var embark: EmbarkSettings = EmbarkSettings.new()
+var trade: TradeSettings = TradeSettings.new()
 var setup: SetupSettings = SetupSettings.new()
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
@@ -65,6 +66,9 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	rules.embark = _load_settings(
 		dir + "rules/embark.tres", rules.embark, found
 	) as EmbarkSettings
+	rules.trade = _load_settings(
+		dir + "rules/trade.tres", rules.trade, found
+	) as TradeSettings
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
 	found.append_array(rules.check())
 	return rules
@@ -131,6 +135,7 @@ func check() -> Array[String]:
 		embark.movement > 0 and embark.strength > 0,
 		"embark.tres: movement and strength must be more than 0", found
 	)
+	_require(trade.duration > 0, "trade.tres: duration must be more than 0", found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)

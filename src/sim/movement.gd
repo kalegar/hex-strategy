@@ -10,6 +10,9 @@ class_name Movement
 ## road to another costs what
 ## the road says instead of what the ground does.
 ##
+## Another player's territory is closed unless they are at war with the unit's
+## owner or have opened their borders to it.
+##
 ## Ships move on water and into their owner's cities beside it. Land units cross
 ## water embarked, at another speed, and getting on or off the water uses up the
 ## rest of their movement. Zone of control does not cross the shore: ships, in
@@ -82,7 +85,8 @@ static func route(
 	var type: UnitType = rules.units[unit.type_id]
 	# No need to search the whole map for a way onto ground it cannot enter.
 	var goal: Tile = _known_tile(state, memory, visible, explored, destination)
-	if goal != null and not can_enter(state, rules, type, unit.owner_id, destination, goal):
+	if goal != null and (not can_enter(state, rules, type, unit.owner_id, destination, goal)
+			or _is_closed_as_known(state, unit, memory, visible, explored, destination)):
 		return null
 	var threats: Threats = _threats(state, rules, unit, visible)
 	# Per hex, the turn it is reached on and the movement left then.
@@ -115,7 +119,8 @@ static func route(
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
 				cost = _step_cost(rules, type, from, tile)
-			if threats.held.has(next):
+			if threats.held.has(next) \
+					or _is_closed_as_known(state, unit, memory, visible, explored, next):
 				continue
 			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
 			if _in_enemy_zone(state, rules, unit, threats, next, tile):
@@ -182,7 +187,8 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
 				cost = _step_cost(rules, type, from, tile)
-			if threats.held.has(next):
+			if threats.held.has(next) \
+					or _is_closed_as_known(state, unit, memory, visible, explored, next):
 				continue
 			var left: float = 0.0 if _crosses_shore(rules, type, from, tile) else _spend(moves, cost)
 			if _in_enemy_zone(state, rules, unit, threats, next, tile):
@@ -215,7 +221,8 @@ static func follow(
 	for i: int in path.size():
 		var tile: Tile = state.map.get_tile(path[i])
 		if moves <= 0 or not can_enter(state, rules, type, unit.owner_id, path[i], tile) \
-				or threats.held.has(path[i]):
+				or threats.held.has(path[i]) \
+				or Borders.is_closed(state, unit.owner_id, state.owner_of(path[i])):
 			break
 		var from: Tile = state.map.get_tile(previous)
 		var crossing: bool = _crosses_shore(rules, type, from, tile)
@@ -252,8 +259,23 @@ static func _known_tile(
 	return null
 
 
+## Whether the hex is closed to the unit, going by who its owner knows to hold it.
+static func _is_closed_as_known(
+	state: GameState, unit: Unit, memory: PlayerMemory, visible: Dictionary[Vector2i, bool],
+	explored: Dictionary, hex: Vector2i
+) -> bool:
+	var land_owner: int = 0
+	if visible.has(hex):
+		land_owner = state.owner_of(hex)
+	elif explored.has(hex):
+		# A player's view holds no memory: its borders already are what was seen.
+		land_owner = memory.territory.get(hex, Vector2i.ZERO).x if memory.tiles.has(hex) \
+				else state.owner_of(hex)
+	return Borders.is_closed(state, unit.owner_id, land_owner)
+
+
 ## Whether a unit of this type and owner can be on the hex, whose tile is given.
-## Other units are not considered.
+## Other units and borders are not considered.
 static func can_enter(
 	state: GameState, rules: Ruleset, type: UnitType, owner: int, hex: Vector2i, tile: Tile
 ) -> bool:

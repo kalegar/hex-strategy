@@ -1,0 +1,334 @@
+extends GutTest
+## Trade deals and the agreements they make (issue #75).
+
+const MAIN_SCENE: PackedScene = preload("res://src/ui/main.tscn")
+const SETTINGS_PATH: String = "user://test_trade.cfg"
+const DIR: String = "user://test_trade_saves"
+
+var _rules: Ruleset
+var _state: GameState
+var _simulation: Simulation
+var _a: int
+var _b: int
+var _c: int
+
+
+func before_each() -> void:
+	_rules = TestRules.load()
+	var rows: Array[String] = []
+	for row: int in 9:
+		rows.append("G G G G G G G G G G G G G G G G G G G G G G G G")
+	_state = GameState.new(1)
+	_state.map = MapLoader.parse(JSON.stringify({
+		"terrain": {"G": "grassland"}, "features": {}, "rows": rows, "starts": [],
+	}), _rules.terrain).map
+	_a = _state.add_player("Ada").id
+	_b = _state.add_player("Bo").id
+	_c = _state.add_player("Cy").id
+	_add("warrior", _a, _at(1, 8))
+	_add("warrior", _b, _at(12, 8))
+	_add("warrior", _c, _at(22, 8))
+	_state.diplomacy.meet(_a, _b)
+	_state.diplomacy.meet(_a, _c)
+	_state.players[_a].gold = 100
+	_state.players[_b].gold = 50
+	_simulation = null
+
+
+func after_all() -> void:
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	DirAccess.remove_absolute(SaveGame.path_for(DIR, "one"))
+
+
+func test_a_deal_does_nothing_until_the_other_side_accepts() -> void:
+	_start()
+	assert_eq(_offer(_a, _b, [GoldItem.new(30)], [GoldItem.new(5)]), "")
+	assert_true(_state.diplomacy.has_offered(_a, _b))
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [100, 50])
+
+	assert_eq(_answer(_b, _a, true), "")
+
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [75, 75])
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+
+
+func test_an_offer_can_be_rejected_or_withdrawn() -> void:
+	_start()
+	_offer(_a, _b, [GoldItem.new(30)])
+	assert_eq(_answer(_b, _a, false), "")
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+	_offer(_a, _b, [GoldItem.new(30)])
+	assert_eq(_answer(_a, _b, true), "You cannot accept your own offer")
+	assert_eq(_answer(_a, _b, false), "")
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+	assert_eq(_state.players[_a].gold, 100)
+
+
+func test_a_counter_offer_replaces_the_one_standing() -> void:
+	_start()
+	_offer(_a, _b, [GoldItem.new(30)])
+	var first: int = _state.diplomacy.offer_between(_a, _b).id
+
+	assert_eq(_offer(_b, _a, [GoldItem.new(1)], [GoldItem.new(60)]), "")
+
+	assert_false(_state.diplomacy.has_offered(_a, _b))
+	assert_true(_state.diplomacy.has_offered(_b, _a))
+	assert_eq(
+		_simulation.submit(AnswerDealCommand.create(_a, _b, first, true)).error,
+		"That offer is no longer there"
+	)
+
+
+func test_what_a_side_cannot_give_is_rejected() -> void:
+	var capital: City = _city(_a, _at(3, 2))
+	var theirs: City = _city(_b, _at(10, 2))
+	_start()
+	assert_eq(_offer(_a, _b, []), "The deal is empty")
+	assert_eq(_offer(_a, _b, [GoldItem.new(101)]), "Not enough gold")
+	assert_eq(_offer(_a, _b, [GoldItem.new(0)]), "The amount must be more than 0")
+	assert_eq(_offer(_a, _b, [GoldItem.new(1), GoldItem.new(2)]), "Something is in the deal twice")
+	assert_eq(_offer(_a, _b, [CityItem.new(capital.id)]), "An original capital cannot be traded")
+	assert_eq(_offer(_a, _b, [CityItem.new(theirs.id)]), "No such city")
+	assert_eq(_offer(_a, _b, [PeaceItem.new()], [PeaceItem.new()]), "You are not at war")
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+
+
+func test_a_peace_treaty_is_on_both_sides() -> void:
+	_state.diplomacy.declare_war(_a, _b)
+	_start()
+	assert_eq(_offer(_a, _b, [PeaceItem.new()]), "Both sides must agree to peace")
+	assert_eq(
+		_offer(_a, _b, [GoldItem.new(10)]), "At war, a deal must include a peace treaty"
+	)
+	assert_eq(_offer(_a, _b, [PeaceItem.new(), GoldItem.new(10)], [PeaceItem.new()]), "")
+	assert_true(_state.diplomacy.at_war(_a, _b), "an offer alone changes nothing")
+	_end(_a)
+
+	assert_eq(_answer(_b, _a, true), "")
+
+	assert_false(_state.diplomacy.at_war(_a, _b))
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [90, 60])
+
+
+func test_an_offer_that_can_no_longer_be_honoured_lapses() -> void:
+	_start()
+	_offer(_a, _b, [GoldItem.new(80)], [GoldItem.new(5)])
+	_state.players[_a].gold = 10
+
+	assert_eq(_answer(_b, _a, true), "")
+
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [10, 50], "nothing changed hands")
+
+
+func test_asking_for_more_than_they_have_does_not_reveal_their_treasury() -> void:
+	_start()
+	assert_eq(_offer(_a, _b, [], [GoldItem.new(500)]), "")
+	assert_eq(_answer(_b, _a, true), "")
+	assert_eq(_state.players[_b].gold, 50)
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+
+
+func test_declaring_war_or_attacking_drops_offers_and_agreements() -> void:
+	_start()
+	_agree(_a, _b, [OpenBordersItem.new()], [GoldPerTurnItem.new(2)])
+	_offer(_a, _b, [GoldItem.new(1)])
+
+	assert_eq(_simulation.submit(DeclareWarCommand.create(_a, _b)).error, "")
+
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+	assert_eq(_state.diplomacy.agreements_between(_a, _b).size(), 0)
+
+
+func test_gold_per_turn_lasts_as_long_as_the_data_says() -> void:
+	_rules.trade.duration = 3
+	_start()
+	_agree(_a, _b, [GoldPerTurnItem.new(10)], [])
+	for turn: int in 5:
+		_next_turn()
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [70, 80])
+	assert_eq(_state.diplomacy.agreements_between(_a, _b).size(), 0)
+
+
+func test_a_payer_short_of_gold_pays_what_they_have_before_upkeep() -> void:
+	_rules.economy.free_military_units = 0
+	_rules.economy.military_upkeep = 1
+	_state.players[_a].gold = 4
+	_start()
+	_agree(_a, _b, [GoldPerTurnItem.new(10)], [])
+	_next_turn()
+	assert_eq(_state.players[_a].gold, 0)
+	assert_eq(_state.players[_a].unpaid_turns, 1)
+	# Bo had 50, got 4 and paid for one warrior.
+	assert_eq(_state.players[_b].gold, 53)
+
+
+func test_either_side_can_end_an_agreement_early() -> void:
+	_start()
+	_agree(_a, _b, [OpenBordersItem.new(), GoldPerTurnItem.new(2)], [])
+	assert_eq(_simulation.submit(
+		CancelAgreementCommand.create(_b, _a, Agreement.OPEN_BORDERS, _a)
+	).error, "")
+	assert_false(_state.diplomacy.has_open_borders(_a, _b))
+	assert_eq(_simulation.submit(
+		CancelAgreementCommand.create(_a, _b, Agreement.GOLD_PER_TURN, _a)
+	).error, "")
+	assert_eq(_state.diplomacy.agreements_between(_a, _b).size(), 0)
+	assert_eq(_simulation.submit(
+		CancelAgreementCommand.create(_a, _b, Agreement.GOLD_PER_TURN, _a)
+	).error, "There is no such agreement")
+
+
+func test_a_traded_city_keeps_what_it_has_but_loses_its_queue() -> void:
+	_city(_a, _at(3, 2))
+	_city(_b, _at(19, 2))
+	var town: City = _city(_a, _at(10, 2))
+	town.population = 3
+	town.buildings.append("granary")
+	town.queue.append("warrior")
+	town.production_stored = 7
+	var guard: Unit = _add("warrior", _a, town.position)
+	_start()
+
+	_agree(_a, _b, [CityItem.new(town.id)], [])
+
+	assert_eq(town.owner_id, _b)
+	assert_eq(_state.owner_of(town.position), _b)
+	assert_eq(town.population, 3)
+	assert_eq(town.buildings, ["granary"] as Array[String])
+	assert_eq(town.production_stored, 7)
+	assert_eq(town.queue, [] as Array[String])
+	assert_ne(guard.position, town.position)
+	assert_ne(_state.owner_of(guard.position), _b)
+
+
+func test_a_last_city_cannot_be_given_away() -> void:
+	var only: City = _city(_a, _at(10, 2))
+	only.capital_of = 0
+	_start()
+	assert_eq(_offer(_a, _b, [CityItem.new(only.id)]), "A last city cannot be traded")
+
+
+func test_a_view_holds_no_deals_of_other_players() -> void:
+	_state.diplomacy.meet(_b, _c)
+	_start()
+	_offer(_a, _b, [GoldItem.new(1)])
+	_agree(_a, _c, [OpenBordersItem.new()], [])
+	var view: GameState = _view(_b)
+	assert_true(view.diplomacy.has_offered(_a, _b))
+	assert_eq(view.diplomacy.agreements_between(_a, _c).size(), 0)
+	var other: GameState = _view(_c)
+	assert_null(other.diplomacy.offer_between(_a, _b))
+	assert_eq(other.diplomacy.agreements_between(_a, _c).size(), 1)
+
+
+func test_offers_and_agreements_are_saved() -> void:
+	_start()
+	_agree(_a, _b, [OpenBordersItem.new()], [GoldPerTurnItem.new(3)])
+	_offer(_a, _b, [GoldItem.new(7)])
+	var path: String = SaveGame.path_for(DIR, "one")
+	assert_eq(SaveGame.write(path, _state), "")
+
+	var loaded: SaveGame.Result = SaveGame.read(path, _rules, GameTypes.entities())
+
+	assert_eq(loaded.error, "")
+	assert_eq(loaded.state.to_dict(), _state.to_dict())
+	assert_true(loaded.state.diplomacy.has_offered(_a, _b))
+	assert_true(loaded.state.diplomacy.has_open_borders(_a, _b))
+
+
+func test_deals_travel_as_plain_data() -> void:
+	_start()
+	var command: OfferDealCommand = OfferDealCommand.create(
+		_a, _b, [GoldItem.new(3), OpenBordersItem.new()] as Array[DealItem], [] as Array[DealItem]
+	)
+	var data: Variant = JSON.parse_string(JSON.stringify(command.to_dict()))
+	assert_eq(_simulation.submit_data(data).error, "")
+	assert_eq(_state.diplomacy.offer_between(_a, _b).gives.size(), 2)
+
+
+func test_a_deal_is_made_on_screen() -> void:
+	var main: Node = MAIN_SCENE.instantiate()
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	main.set("settings_path", SETTINGS_PATH)
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
+	main.start_game()
+	main.get_node("Hud/Handover").dismiss()
+	var state: GameState = main.get("_session").get("_simulation").state
+	state.diplomacy.declare_war(1, 2)
+	state.turns.start([[1], [2]] as Array[Array])
+	state.players[1].gold = 40
+	main.call("_refresh")
+	main.call("_open_diplomacy", 2)
+	var diplomacy: DiplomacyScreen = main.get_node("Hud/Diplomacy")
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	assert_null(_find_button(diplomacy, "Offer peace"))
+
+	_find_button(diplomacy, "Trade").pressed.emit()
+	assert_true(trade.visible)
+	_find_button(trade.side(true), "Peace Treaty").pressed.emit()
+	assert_eq(trade.draft_of(false).size(), 1, "peace goes on both sides")
+	_find_button(trade.side(true), "Gold").pressed.emit()
+	_find_button(trade, "Offer").pressed.emit()
+
+	assert_true(state.diplomacy.has_offered(1, 2))
+	assert_eq(state.diplomacy.offer_between(1, 2).gives.size(), 2)
+
+
+func _find_button(under: Node, text: String) -> Button:
+	for button: Button in under.find_children("*", "Button", true, false):
+		if not button.is_queued_for_deletion() and button.visible and button.text.begins_with(text):
+			return button
+	return null
+
+
+func _offer(from: int, to: int, gives: Array, asks: Array = []) -> String:
+	var mine: Array[DealItem] = []
+	mine.assign(gives)
+	var theirs: Array[DealItem] = []
+	theirs.assign(asks)
+	return _simulation.submit(OfferDealCommand.create(from, to, mine, theirs)).error
+
+
+func _answer(player: int, other: int, accept: bool) -> String:
+	var offer: Deal = _state.diplomacy.offer_between(player, other)
+	var id: int = offer.id if offer != null else 0
+	return _simulation.submit(AnswerDealCommand.create(player, other, id, accept)).error
+
+
+func _agree(from: int, to: int, gives: Array, asks: Array) -> void:
+	assert_eq(_offer(from, to, gives, asks), "")
+	assert_eq(_answer(to, from, true), "")
+
+
+func _start() -> void:
+	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+
+
+func _end(player: int) -> void:
+	assert_eq(TestTurns.end(_simulation, player).error, "")
+
+
+func _next_turn() -> void:
+	for player: int in [_a, _b, _c]:
+		_end(player)
+
+
+func _view(player: int) -> GameState:
+	return LocalSession.new(_simulation, GameTypes.entities()).get_view(player)
+
+
+func _city(owner: int, hex: Vector2i) -> City:
+	return CityRules.found(_state, _rules, owner, hex)
+
+
+func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:
+	var unit: Unit = Unit.create(_rules.units[type_id], owner, hex)
+	_state.add_entity(unit)
+	return unit
+
+
+func _at(column: int, row: int) -> Vector2i:
+	return Hex.from_offset(Vector2i(column, row))

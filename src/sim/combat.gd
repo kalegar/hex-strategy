@@ -54,6 +54,9 @@ static func check(
 	if is_ranged(type) and unit != null \
 			and rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
 		return "Ranged units cannot attack civilians"
+	if unit != null and rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN \
+			and Borders.is_closed(state, attacker.owner_id, state.owner_of(hex)):
+		return "Their unit is in territory closed to you"
 	return ""
 
 
@@ -385,6 +388,8 @@ static func _is_held(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
 
 ## Moves the attacker into a hex it has cleared, capturing any civilian there.
 static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i) -> void:
+	if Borders.is_closed(state, attacker.owner_id, state.owner_of(hex)):
+		return
 	for other: Unit in state.units_at(hex):
 		if other.owner_id != attacker.owner_id:
 			other.owner_id = attacker.owner_id

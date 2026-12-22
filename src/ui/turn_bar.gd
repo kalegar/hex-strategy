@@ -84,14 +84,14 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.text = state.players[other].name
 		if state.diplomacy.has_offered(other, viewer_id):
-			button.text += " (offers peace)"
+			button.text += " (offers a deal)"
 			offers = true
 		elif state.diplomacy.at_war(viewer_id, other):
 			button.text += " (at war)"
 		button.pressed.connect(diplomacy_pressed.emit.bind(other))
 		_met.add_child(button)
 	_diplomacy.visible = others > 0
-	_diplomacy.text = "Diplomacy (peace offered)" if offers else "Diplomacy"
+	_diplomacy.text = "Diplomacy (offer waiting)" if offers else "Diplomacy"
 	if others == 0:
 		_diplomacy.button_pressed = false
 
@@ -118,9 +118,12 @@ static func describe_research(state: GameState, rules: Ruleset, player_id: int) 
 static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> String:
 	var income: int = Economy.income(state, rules, player_id)
 	var upkeep: int = Economy.upkeep(state, rules, player_id)
+	var traded: int = Economy.trade_balance(state, player_id)
 	var text: String = "Gold %d (%+d a turn)\nIncome %d, upkeep %d" % [
-		state.players[player_id].gold, income - upkeep, income, upkeep
+		state.players[player_id].gold, income + traded - upkeep, income, upkeep
 	]
+	if traded != 0:
+		text += ", trade %+d" % traded
 	var unpaid: int = state.players[player_id].unpaid_turns
 	if unpaid > 0:
 		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [

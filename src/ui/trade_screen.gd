@@ -1,0 +1,216 @@
+class_name TradeScreen
+extends OverlayScreen
+## Puts a deal together with one player: theirs on the left, the viewer's on the
+## right. What can be listed comes from the deal items themselves. Reads only the
+## view it is given. Keys do nothing behind it.
+
+signal offer_pressed(target_id: int, gives: Array[DealItem], asks: Array[DealItem])
+signal answer_pressed(target_id: int, offer_id: int, accept: bool)
+
+## Asking for more than they have only comes to light when they answer.
+const MAX_AMOUNT: int = 9999
+## The room for the two sides, which leaves the buttons on screen in a small window.
+const SIDES_HEIGHT: float = 300.0
+
+## The player being dealt with.
+var other_id: int = 0
+
+var _state: GameState
+var _rules: Ruleset
+var _viewer: int
+## What each side gives in the deal being put together, the viewer's first.
+var _mine: Array[DealItem] = []
+var _theirs: Array[DealItem] = []
+## The standing offer the draft was started from, or 0.
+var _offer_id: int = 0
+## Whether the draft has been changed since.
+var _changed: bool = false
+var _title: Label
+var _status: Label = Label.new()
+var _their_column: VBoxContainer = VBoxContainer.new()
+var _my_column: VBoxContainer = VBoxContainer.new()
+var _send: Button
+var _accept: Button
+var _reject: Button
+
+
+func _ready() -> void:
+	color = Color(0.05, 0.05, 0.08, 0.96)
+	var column: VBoxContainer = add_column(12, 640.0)
+	_title = make_heading(28)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sides: HBoxContainer = HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 24)
+	sides.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A player with many cities has more to list than fits.
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, SIDES_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(sides)
+	for side_column: VBoxContainer in [_their_column, _my_column]:
+		side_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sides.add_child(side_column)
+	_accept = make_button("Accept", func() -> void: answer_pressed.emit(other_id, _offer_id, true))
+	_send = make_button("Offer", _send_offer)
+	_reject = make_button("Reject", func() -> void: answer_pressed.emit(other_id, _offer_id, false))
+	var close: Button = make_button("Close (Esc)", hide)
+	for child: Control in [_title, _status, scroll, _accept, _send, _reject, close]:
+		column.add_child(child)
+
+
+func open_for(state: GameState, rules: Ruleset, viewer_id: int, player_id: int) -> void:
+	other_id = player_id
+	_viewer = viewer_id
+	_rules = rules
+	show()
+	_offer_id = -1
+	show_state(state)
+
+
+## Brings an open screen up to date, starting the draft again if the standing
+## offer has changed, and closing it if there is nobody to deal with.
+func show_state(state: GameState) -> void:
+	if not visible:
+		return
+	if state.winner != 0 or not state.players.has(other_id) or state.players[other_id].eliminated:
+		hide()
+		return
+	_state = state
+	var offer: Deal = state.diplomacy.offer_between(_viewer, other_id)
+	var standing: int = offer.id if offer != null else 0
+	if standing != _offer_id:
+		_offer_id = standing
+		_changed = false
+		_mine.clear()
+		_theirs.clear()
+		if offer != null:
+			_mine.assign(offer.gives if offer.from == _viewer else offer.asks)
+			_theirs.assign(offer.asks if offer.from == _viewer else offer.gives)
+	_fill()
+
+
+## The column for one side of the deal.
+func side(mine: bool) -> VBoxContainer:
+	return _my_column if mine else _their_column
+
+
+func draft_of(mine: bool) -> Array[DealItem]:
+	return _mine if mine else _theirs
+
+
+func _fill() -> void:
+	var other: PlayerState = _state.players[other_id]
+	_title.text = "Trade with %s" % other.name
+	var offer: Deal = _state.diplomacy.offer_between(_viewer, other_id)
+	var theirs: bool = offer != null and offer.from == other_id
+	var status: PackedStringArray = []
+	if theirs:
+		status.append("%s has made you an offer" % other.name)
+	elif offer != null:
+		status.append("Your offer is waiting for an answer")
+	if _state.diplomacy.at_war(_viewer, other_id):
+		status.append("At war: a deal must include a peace treaty")
+	_status.text = "\n".join(status)
+	_fill_side(false, other.name, other_id, _viewer)
+	_fill_side(true, "You", _viewer, other_id)
+	var waiting: bool = not _state.turns.can_act(_viewer)
+	var empty: bool = _mine.is_empty() and _theirs.is_empty()
+	_accept.visible = theirs and not _changed
+	_accept.disabled = waiting
+	_send.visible = not _accept.visible
+	_send.text = "Send counter-offer" if theirs else "Offer"
+	_send.disabled = waiting or empty or (offer != null and not _changed)
+	_reject.visible = offer != null
+	_reject.text = "Reject" if theirs else "Withdraw offer"
+	_reject.disabled = waiting
+
+
+func _fill_side(mine: bool, heading: String, giver: int, receiver: int) -> void:
+	var column: VBoxContainer = side(mine)
+	for child: Node in column.get_children():
+		column.remove_child(child)
+		child.queue_free()
+	var draft: Array[DealItem] = draft_of(mine)
+	column.add_child(make_heading(20, heading))
+	column.add_child(make_heading(14, "In the deal (click to remove)"))
+	for item: DealItem in draft:
+		var row: HBoxContainer = HBoxContainer.new()
+		var remove: Button = make_button(item.label(_state), _remove.bind(mine, item))
+		remove.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(remove)
+		if item.has_amount():
+			row.add_child(_amount_box(item, remove, giver))
+		column.add_child(row)
+	column.add_child(make_heading(14, "Can give"))
+	for script: GDScript in GameTypes.deal_item_types():
+		var probe: DealItem = script.new()
+		for item: DealItem in probe.options(_state, giver):
+			if draft.any(func(held: DealItem) -> bool: return held.key() == item.key()) \
+					or not item.public_problem(_state, _rules, giver, receiver).is_empty():
+				continue
+			# A treasury the viewer can see cannot be overdrawn.
+			if mine and item is GoldItem and _state.players[giver].gold < 1:
+				continue
+			var label: String = item.label(_state).get_slice(":", 0) if item.has_amount() \
+					else item.label(_state)
+			column.add_child(make_button(label, _add.bind(mine, item)))
+
+
+func _amount_box(item: DealItem, shown: Button, giver: int) -> SpinBox:
+	var box: SpinBox = SpinBox.new()
+	box.min_value = 1
+	var limit: int = MAX_AMOUNT
+	if item is GoldItem and giver == _viewer:
+		limit = maxi(1, _state.players[giver].gold)
+	box.max_value = limit
+	box.value = item.get("amount")
+	box.value_changed.connect(func(value: float) -> void:
+		item.set("amount", int(value))
+		shown.text = item.label(_state)
+		_mark_changed()
+	)
+	return box
+
+
+func _add(mine: bool, item: DealItem) -> void:
+	draft_of(mine).append(item)
+	if item.is_mutual():
+		draft_of(not mine).append(item)
+	_changed = true
+	_fill()
+
+
+func _remove(mine: bool, item: DealItem) -> void:
+	draft_of(mine).erase(item)
+	if item.is_mutual():
+		var others: Array[DealItem] = draft_of(not mine)
+		others.assign(others.filter(func(held: DealItem) -> bool: return held.key() != item.key()))
+	_changed = true
+	_fill()
+
+
+## Buttons are brought up to date without rebuilding the row being typed in.
+func _mark_changed() -> void:
+	_changed = true
+	_accept.visible = false
+	_send.visible = true
+	_send.disabled = not _state.turns.can_act(_viewer)
+
+
+## Copies, so that editing the draft afterwards does not change what was sent.
+func _send_offer() -> void:
+	var gives: Variant = DealItem.list_from_data(DealItem.list_to_data(_mine))
+	var asks: Variant = DealItem.list_from_data(DealItem.list_to_data(_theirs))
+	offer_pressed.emit(other_id, gives, asks)
+
+
+func _input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if not visible or key == null:
+		return
+	# Typing an amount goes to its box.
+	if get_viewport().gui_get_focus_owner() is LineEdit and key.keycode != KEY_ESCAPE:
+		return
+	get_viewport().set_input_as_handled()
+	if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+		hide()
