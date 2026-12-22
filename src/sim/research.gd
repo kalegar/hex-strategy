@@ -139,3 +139,21 @@ static func unlocks(rules: Ruleset, technology: String) -> PackedStringArray:
 			if definitions[id].get("requires_technology") == technology:
 				names.append(definitions[id].get("name"))
 	return names
+
+
+## Turns until the technology would be done, counting what has to come first: its
+## place in the queue, or else the path that choosing it would queue. 0 with no
+## science coming in, or once researched.
+static func turns_until(state: GameState, rules: Ruleset, player_id: int, id: String) -> int:
+	var per_turn: int = income(state, rules, player_id)
+	var player: PlayerState = state.players[player_id]
+	if per_turn <= 0 or player.researched.has(id):
+		return 0
+	var place: int = player.research_queue.find(id)
+	var ahead: Array[String] = player.research_queue.slice(0, place + 1) if place >= 0 \
+			else path_to(rules, player, id)
+	var needed: int = -player.science_stored
+	for next: String in ahead:
+		needed += rules.technologies[next].cost - player.research_points.get(next, 0)
+	# No more than one is finished in a turn.
+	return maxi(ahead.size(), ceili(float(needed) / per_turn))
