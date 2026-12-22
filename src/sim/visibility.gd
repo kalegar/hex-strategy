@@ -132,7 +132,11 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		if entity.owner_id == player_id:
 			view.entities[id] = entity
 		elif unit != null and visible.has(unit.position):
-			view.entities[id] = unit.public_copy()
+			var seen: Unit = unit.public_copy()
+			# Research is private, so no more movement shows than anyone would have.
+			if Embarking.is_embarked(state, rules, unit):
+				seen.moves_left = minf(seen.moves_left, rules.embark.movement)
+			view.entities[id] = seen
 		elif city != null and visible.has(city.position):
 			view.entities[id] = city.public_copy()
 		else:

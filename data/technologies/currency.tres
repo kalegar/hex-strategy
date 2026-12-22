@@ -8,3 +8,6 @@ id = "currency"
 name = "Currency"
 cost = 60
 requires = Array[String](["roads", "writing"])
+bonuses = {
+"trade_routes": 1
+}

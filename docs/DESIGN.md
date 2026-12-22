@@ -85,7 +85,7 @@ A **turn** ends when every living player has finished it.
 
 **Embarked units.** With Sailing, military and civilian land units can move onto water, where they are embarked, and from there back onto land. A unit whose file sets `can_embark` to false cannot, which is meant for trade units. The numbers are in `data/rules/embark.tres`.
 
-- Embarked units have 2 movement, whatever they have on land. Getting on or off the water uses up the rest of a unit's movement. Nobody puts to sea on finding that unexplored ground is water.
+- Embarked units have 2 movement, whatever they have on land, and 3 with Navigation, from the turn it is researched. Getting on or off the water uses up the rest of a unit's movement. Nobody puts to sea on finding that unexplored ground is water.
 - A water tile holds one ship and one embarked unit of each kind, military and civilian, of the same player. The ship shields the others: it has to be sunk first.
 - Embarked units cannot build, found cities, fortify or attack at sea, and they exert no zone of control. They can sleep and go on alert.
 - An embarked military unit defends with strength 5, without bonuses, and does not hit back. Galleys, triremes, land ranged units and cities can attack it. Land melee units cannot. A ship captures an embarked civilian.
@@ -170,12 +170,16 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Agriculture | 30 | | Farm, Granary |
 | Mining | 30 | | Mine, Workshop |
 | Archery | 30 | | Archer |
-| Sailing | 30 | | Galley, Trireme, Embarking |
-| Roads | 30 | | Road, Trade Caravan |
+| Sailing | 30 | | Galley, Trireme, Embarking, 1 trade route |
+| Roads | 30 | | Road, Trade Caravan, 1 trade route |
 | Writing | 30 | | Library |
 | Masonry | 60 | Mining | Walls, Fort |
-| Currency | 60 | Roads, Writing | Market |
+| Currency | 60 | Roads, Writing | Market, 1 trade route |
 | Engineering | 120 | Masonry, Currency | Castle |
+| Guilds | 120 | Currency | 1 trade route |
+| Navigation | 60 | Sailing | Embarked units move 1 further, 1 trade route |
+
+- Besides unlocking things, a technology can give bonuses (`bonuses` in its file), which add up. The kinds are trade routes and embarked movement; a new technology using one needs no code.
 
 ### 4.9 Trade
 
@@ -204,6 +208,8 @@ Alliances, defensive pacts and tradeable resources come later.
 ### 4.10 Trade routes
 
 A **Trade Caravan** (a trade unit, built in cities, 2 movement, no upkeep, needs Roads, cannot embark) runs a route from the city it is in to a city of a player its owner is at peace with and knows of. It is never ordered to move. While idle in one of its owner's cities it can be given a route, or moved at once to another of their cities, which uses its turn.
+
+**Limit.** A player can run only so many routes at once: none to start with, and one more for each of Roads, Sailing, Currency, Guilds and Navigation. A finished or plundered route frees its place at once. The turn bar and an idle caravan show the routes used and allowed.
 
 **Assigning.** A route lasts 10 turns. The way there is the shortest over land its owner has explored, ignoring terrain costs, roads, borders and units, and can be at most turns x movement / 2 tiles long (10 for a caravan), so that there is time to get there and back. A player has at most one route from a given city to a given city; the reverse is a different route.
 

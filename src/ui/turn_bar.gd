@@ -129,6 +129,8 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 		text += ", trade %+d" % traded
 	if routes > 0:
 		text += ", routes +%s" % TradeRoutes.amount_text(routes)
+	if TradeRoutes.limit(state, rules, player_id) > 0 or routes > 0:
+		text += "\n" + TradeRoutes.describe_limit(state, rules, player_id)
 	var unpaid: int = state.players[player_id].unpaid_turns
 	if unpaid > 0:
 		text += "\nUpkeep unpaid for %d %s: -%d%% damage" % [

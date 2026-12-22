@@ -8,9 +8,9 @@ signal research_chosen(technology_id: String)
 enum Status { RESEARCHED, RESEARCHING, QUEUED, AVAILABLE, LOCKED }
 
 ## The size of one technology, and the room between them for the lines.
-const NODE_SIZE: Vector2 = Vector2(280.0, 80.0)
+const NODE_SIZE: Vector2 = Vector2(340.0, 80.0)
 const GAP: Vector2 = Vector2(50.0, 6.0)
-const FONT_SIZE: int = 13
+const FONT_SIZE: int = 12
 const LINE_COLOR: Color = Color(0.6, 0.6, 0.68)
 ## Each one is also named in words, so the color is only a help.
 const STATUS_COLORS: Dictionary[Status, Color] = {
@@ -119,6 +119,7 @@ static func describe(state: GameState, rules: Ruleset, viewer_id: int, id: Strin
 	var unlocked: PackedStringArray = Research.unlocks(rules, id)
 	if not unlocked.is_empty():
 		gives.append("Unlocks " + ", ".join(unlocked))
+	gives.append_array(Research.bonus_lines(rules, id))
 	return "%s · %s\n%s\n%s" % [technology.name, standing, amount, ". ".join(gives)]
 
 

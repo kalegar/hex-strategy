@@ -141,6 +141,7 @@ func check() -> Array[String]:
 		trade.route_base_gold >= 0 and trade.route_yield_percent >= 0,
 		"trade.tres: route gold cannot be negative", found
 	)
+	_require(trade.base_route_limit >= 0, "trade.tres: base_route_limit cannot be negative", found)
 	_require(not setup.starting_units.is_empty(), "setup.tres: there are no starting units", found)
 	for id: String in setup.starting_units:
 		_require(units.has(id), "setup.tres: there is no unit '%s'" % id, found)
@@ -157,6 +158,14 @@ func _check_technologies(found: Array[String]) -> void:
 		var technology: TechnologyType = technologies[id]
 		_require(technology.cost > 0, id + ": cost must be more than 0", found)
 		_require(not technology.name.is_empty(), id + ": the name is missing", found)
+		for kind: Variant in technology.bonuses:
+			var amount: Variant = technology.bonuses[kind]
+			_require(
+				Research.BONUS_NAMES.has(kind) and typeof(amount) in [TYPE_INT, TYPE_FLOAT]
+						and amount > 0 and amount == int(amount),
+				"%s: the bonus '%s' must be a known kind, with a whole number above 0" % [id, kind],
+				found
+			)
 		# Everything it rests on, however far down, must exist and not be itself.
 		var seen: Dictionary[String, bool] = {}
 		var unchecked: Array[String] = technology.requires.duplicate()

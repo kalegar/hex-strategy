@@ -10,3 +10,5 @@ extends Resource
 ## both ends make.
 @export var route_base_gold: int = 1
 @export var route_yield_percent: int = 5
+## Routes a player can run at once before any technology adds to it.
+@export var base_route_limit: int = 0

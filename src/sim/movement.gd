@@ -109,7 +109,8 @@ static func route(
 		var from: Tile = _known_tile(state, memory, visible, explored, hex)
 		if moves <= 0:
 			var afloat: bool = not type.naval and from != null and rules.terrain.is_water(from)
-			moves = rules.embark.movement if afloat else type.movement
+			moves = Embarking.embarked_movement(state, rules, unit.owner_id) if afloat \
+					else type.movement
 			at += 1
 		for next: Vector2i in state.map.neighbors(hex):
 			if state.map.get_tile(next) == null:

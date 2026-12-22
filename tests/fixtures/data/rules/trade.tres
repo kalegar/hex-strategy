@@ -8,3 +8,4 @@ duration = 30
 route_turns = 10
 route_base_gold = 1
 route_yield_percent = 5
+base_route_limit = 100

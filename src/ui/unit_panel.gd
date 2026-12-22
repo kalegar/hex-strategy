@@ -92,10 +92,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Hides the panel for null. `founding_problem` is null for a unit that cannot
 ## found cities, and otherwise why it cannot do so here, or an empty string.
 ## `build_choices` holds the same for each improvement a worker could build, and
-## `tile` is where the unit stands.
+## `tile` is where the unit stands, and `afloat` the movement its owner's units
+## have when embarked, if not the usual.
 func show_unit(
 	unit: Unit, rules: Ruleset, founding_problem: Variant,
-	build_choices: Dictionary = {}, tile: Tile = null
+	build_choices: Dictionary = {}, tile: Tile = null, afloat: int = 0
 ) -> void:
 	visible = unit != null
 	if unit == null:
@@ -106,7 +107,8 @@ func show_unit(
 	# Embarked units cannot dig in.
 	military = military and not embarked
 	_name.text = unit_type.name + (" (embarked)" if embarked else "")
-	_stats.text = describe(unit, unit_type, rules.embark.movement if embarked else unit_type.movement)
+	var on_water: int = afloat if afloat > 0 else rules.embark.movement
+	_stats.text = describe(unit, unit_type, on_water if embarked else unit_type.movement)
 	var building: ImprovementType = rules.terrain.improvements.get(unit.building)
 	if building != null and tile != null:
 		_stats.text += "   Building %s %d/%d" % [
