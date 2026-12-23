@@ -18,6 +18,7 @@ var economy: EconomySettings = EconomySettings.new()
 var embark: EmbarkSettings = EmbarkSettings.new()
 var trade: TradeSettings = TradeSettings.new()
 var setup: SetupSettings = SetupSettings.new()
+var ai: AiSettings = AiSettings.new()
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
 
@@ -70,6 +71,7 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 		dir + "rules/trade.tres", rules.trade, found
 	) as TradeSettings
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
+	rules.ai = _load_settings(dir + "rules/ai.tres", rules.ai, found) as AiSettings
 	found.append_array(rules.check())
 	return rules
 
@@ -156,7 +158,24 @@ func check() -> Array[String]:
 		"setup.tres: there is no map at '%s'" % setup.map_path, found
 	)
 	_require(not setup.player_colors.is_empty(), "setup.tres: there are no player colors", found)
+	_check_ai(found)
 	return found
+
+
+## The IDs the AI is told to prefer are not checked, so that a mod may leave some
+## of the game's definitions out.
+func _check_ai(found: Array[String]) -> void:
+	for field: String in ["hexes_per_city", "min_cities", "settle_radius", "first_city_radius"]:
+		var value: int = ai.get(field)
+		_require(value > 0, "ai.tres: %s must be more than 0" % field, found)
+	_require(ai.max_cities >= ai.min_cities, "ai.tres: max_cities cannot be under min_cities", found)
+	for field: String in [
+		"max_settlers", "explorers", "defenders_per_city", "spare_military", "site_food_weight",
+		"site_production_weight", "site_gold_weight", "site_coast_bonus", "site_distance_penalty",
+		"site_good_enough_percent", "site_unseen_value",
+	]:
+		var amount: int = ai.get(field)
+		_require(amount >= 0, "ai.tres: %s cannot be negative" % field, found)
 
 
 func _check_technologies(found: Array[String]) -> void:

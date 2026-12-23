@@ -1,0 +1,40 @@
+class_name AiSettings
+extends Resource
+## Numbers that steer the AI players, stored in data/rules/ai.tres. They change
+## what an AI chooses, never what it may do.
+
+## One city is wanted for this many hexes of the map, within the limits below.
+@export var hexes_per_city: int = 200
+@export var min_cities: int = 2
+@export var max_cities: int = 8
+## Settlers on the way or being built at once.
+@export var max_settlers: int = 1
+## Military units kept out looking around.
+@export var explorers: int = 1
+## Military units kept in each city.
+@export var defenders_per_city: int = 1
+## Military units built beyond those, once there is nothing else to build. Cities
+## then stand idle.
+@export var spare_military: int = 2
+## No military unit is built that would leave less gold than this coming in.
+@export var min_gold_per_turn: int = 0
+## How far from a settler a site for a city is looked for, and how far for the
+## first city, which should not wait.
+@export var settle_radius: int = 8
+@export var first_city_radius: int = 2
+## What a site is worth: the yields of the best land around it, each times its
+## weight, with more on a coast and less for each step to get there.
+@export var site_food_weight: int = 3
+@export var site_production_weight: int = 2
+@export var site_gold_weight: int = 1
+@export var site_coast_bonus: int = 3
+## What a tile never seen is guessed to be worth, so that a settler will go and
+## look rather than settle for poor land.
+@export var site_unseen_value: int = 3
+@export var site_distance_penalty: int = 2
+## A settler stops looking once where it stands is worth this much of the best.
+@export var site_good_enough_percent: int = 100
+## Technology IDs to research, first wanted first. Then the cheapest.
+@export var research_order: Array[String] = []
+## Building IDs to build, first wanted first. Then the cheapest.
+@export var build_order: Array[String] = []

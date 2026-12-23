@@ -16,7 +16,9 @@ func type_name() -> String:
 ## Whether the player may act at all is checked for every command by Simulation.
 func validate(state: GameState, rules: Ruleset) -> String:
 	var city: City = Orders.waiting_city(state, player_id)
-	if city != null:
+	# For now an AI may leave a city idle, as there is not always something worth
+	# building. To go once cities can turn production into gold or science (#127).
+	if city != null and not state.players[player_id].ai:
 		return "%s has nothing to build" % city.name
 	if Research.needs_choice(state, rules, player_id):
 		return "Choose something to research"
