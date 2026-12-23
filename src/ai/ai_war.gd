@@ -57,6 +57,8 @@ static func city_shots(view: GameState, rules: Ruleset, player_id: int) -> Array
 		var best_score: int = -1000000
 		for hex: Vector2i in Combat.city_targets(view, rules, city):
 			var unit: Unit = Combat.target_at(view, rules, hex) as Unit
+			if AiPeace.suing(view, rules, player_id, unit.owner_id):
+				continue
 			var kills: bool = Combat.city_forecast(view, rules, city, hex).dealt_min >= unit.health
 			var score: int = (1000 if kills else 0) - unit.health
 			if score > best_score:
@@ -95,7 +97,8 @@ static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Co
 		var free: bool = AiUnits.post(view, rules, player_id, unit) == null
 		for hex: Vector2i in Combat.targets(view, rules, unit):
 			var target: SimEntity = Combat.target_at(view, rules, hex)
-			if not free and not (target is Unit and near_home.has(target)):
+			if (not free and not (target is Unit and near_home.has(target))) \
+					or AiPeace.suing(view, rules, player_id, target.owner_id):
 				continue
 			var forecast: Combat.Forecast = Combat.forecast(view, rules, unit, hex)
 			var score: int = forecast.dealt_min - forecast.taken_max
@@ -144,12 +147,10 @@ static func declaration(view: GameState, rules: Ruleset, player_id: int) -> Arra
 	if view.turn < rules.ai.war_turn or is_at_war(view, player_id) \
 			or _free_soldiers(view, rules, player_id).size() < rules.ai.war_min_soldiers:
 		return []
-	var strength: float = 0.0
-	for unit: Unit in _army(view, rules, player_id):
-		strength += _strength(rules, unit.type_id, unit.health)
+	var own: float = strength(view, rules, player_id)
 	var scout: Unit = _free_soldiers(view, rules, player_id)[0]
 	for prospect: Vector3i in _prospects(view, player_id):
-		if strength * 100 >= reckoned(view, rules, player_id, prospect.x) \
+		if own * 100 >= reckoned(view, rules, player_id, prospect.x) \
 				* rules.ai.war_strength_percent \
 				and _can_reach(view, rules, player_id, scout, prospect):
 			return [DeclareWarCommand.create(player_id, prospect.x)]
@@ -163,6 +164,14 @@ static func wants_army(view: GameState, rules: Ruleset, player_id: int) -> bool:
 	)
 
 
+## How strong the player's own army is.
+static func strength(view: GameState, rules: Ruleset, player_id: int) -> float:
+	var total: float = 0.0
+	for unit: Unit in _army(view, rules, player_id):
+		total += _strength(rules, unit.type_id, unit.health)
+	return total
+
+
 ## How strong another player's army is taken to be: the soldiers remembered, and
 ## a defender for each city known to be theirs where none was seen, and at least
 ## one if no city of theirs is known.
@@ -173,10 +182,8 @@ static func reckoned(view: GameState, rules: Ruleset, player_id: int, other: int
 		if seen.owner_id == other:
 			total += _strength(rules, seen.type_id, seen.health)
 			held[seen.position] = true
-	var least: float = INF
-	for id: String in rules.units:
-		if AiCities.is_soldier(rules.units[id]):
-			least = minf(least, _strength(rules, id, rules.units[id].health))
+	var defender: String = rules.ai.defender_unit
+	var least: float = _strength(rules, defender, rules.units[defender].health)
 	var known: bool = false
 	for city: City in view.cities():
 		if city.owner_id == other:

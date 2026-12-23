@@ -241,6 +241,7 @@ A **deal** is what each of two players who have met gives the other, put togethe
 - At war, a deal must hold a peace treaty. It may also carry anything else, given or asked for.
 - No original capital can be traded, whoever holds it, and nor can a last city.
 - A side cannot give what it does not have. Asking for more than the other has is allowed, so as to reveal nothing, and the offer lapses if accepted.
+- Nobody can offer more than they have: gold from the treasury, spare resources, and no more gold per turn than they gain each turn, after upkeep and what they already pay. More may be asked for than the other has, as it is not known, and the deal then lapses.
 - Gold per turn is paid before military upkeep. A payer who cannot cover it pays what they have.
 - War ends gold per turn and open borders both ways.
 - Only the two players in a deal or agreement know of it.
@@ -360,13 +361,15 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Memory.** An AI remembers each soldier of another player that it has seen, where it saw it and how strong it was, for 20 turns, a number set in `data/rules/ai.tres`. It forgets one sooner if it watches it destroyed. This is saved with the game.
 
-**Starting a war.** From turn 30, an AI that has met a player, has at least 4 soldiers beyond its city guards, and has 1.5 times the strength it reckons they have, declares war on them, if it can reach a city or land of theirs that it knows of. It reckons from the soldiers it remembers and one defender for each city of theirs it knows of. It fights one war at a time.
+**Starting a war.** From turn 30, an AI that has met a player, has at least 4 soldiers beyond its city guards, and has 1.5 times the strength it reckons they have, declares war on them, if it can reach a city or land of theirs that it knows of. It reckons from the soldiers it remembers and a warrior for each city of theirs it knows of where it has seen no soldier. It fights one war at a time.
 
 **Attacking.** Soldiers with no city to guard gather at its city nearest the enemy city, move on it once there are enough, and take the fights they survive and come out of well enough, or any they survive once several are by a city. Once it has a core of melee soldiers it builds ranged ones for sieges. Badly wounded soldiers fall back to heal. If it has found no city, they search for one.
 
+**Peace.** An AI is outmatched with less than two thirds of the strength it reckons an enemy has. It then offers a human a plain peace treaty on every fifth turn, leaving them be on that turn, and accepts any peace that costs it nothing on balance. Otherwise it can be bought: it asks 100 gold when 1.5 times as strong, and more the stronger it is. Gold each turn, resources and luxuries count for the 10 turns peace is sure to last, a city or open borders for a set sum, and what it is asked to give is taken off.
+
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, or buy buildings. It accepts a plain peace treaty and turns down every other offer.
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, or buy buildings. It turns down every offer but a peace it is willing to make.
 
 ## 8. MVP
 

@@ -165,7 +165,9 @@ func check() -> Array[String]:
 ## The IDs the AI is told to prefer are not checked, so that a mod may leave some
 ## of the game's definitions out.
 func _check_ai(found: Array[String]) -> void:
-	for field: String in ["hexes_per_city", "min_cities", "settle_radius", "first_city_radius"]:
+	for field: String in [
+		"hexes_per_city", "min_cities", "settle_radius", "first_city_radius", "peace_offer_interval",
+	]:
 		var value: int = ai.get(field)
 		_require(value > 0, "ai.tres: %s must be more than 0" % field, found)
 	_require(ai.max_cities >= ai.min_cities, "ai.tres: max_cities cannot be under min_cities", found)
@@ -176,6 +178,8 @@ func _check_ai(found: Array[String]) -> void:
 		"settler_danger", "attack_trade_percent", "memory_turns",
 		"war_turn", "war_strength_percent", "war_min_soldiers", "muster_soldiers", "muster_radius",
 		"siege_soldiers", "war_ranged", "retreat_health",
+		"peace_outmatched_percent", "peace_price", "peace_resource_value",
+		"peace_luxury_value", "peace_city_value", "peace_citizen_value", "peace_borders_value",
 	]:
 		var amount: int = ai.get(field)
 		_require(amount >= 0, "ai.tres: %s cannot be negative" % field, found)

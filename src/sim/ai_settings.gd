@@ -62,6 +62,22 @@ extends Resource
 @export var retreat_health: int = 50
 ## With this many soldiers by an enemy city, it is attacked even at a bad trade.
 @export var siege_soldiers: int = 3
+## What a city with no soldier seen at it is taken to be defended by.
+@export var defender_unit: String = "warrior"
+## It is outmatched with less than this percent of what it reckons an enemy has,
+## and then offers peace on every turn that is a multiple of the interval.
+@export var peace_outmatched_percent: int = 67
+@export var peace_offer_interval: int = 5
+## What it asks for peace when war_strength_percent as strong as the other, and
+## more the stronger it is.
+@export var peace_price: int = 100
+## What things offered for peace are worth in gold. Those given each turn count
+## for each turn peace is sure to last.
+@export var peace_resource_value: int = 3
+@export var peace_luxury_value: int = 2
+@export var peace_city_value: int = 200
+@export var peace_citizen_value: int = 50
+@export var peace_borders_value: int = 10
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.
