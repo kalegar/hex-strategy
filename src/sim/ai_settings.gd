@@ -43,6 +43,8 @@ extends Resource
 ## An attack is worth making if the damage it is expected to deal is at least this
 ## percent of the damage it is expected to take.
 @export var attack_trade_percent: int = 75
+## Turns a soldier of another player is remembered after it was last seen.
+@export var memory_turns: int = 20
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.

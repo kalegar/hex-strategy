@@ -25,5 +25,6 @@ threat_radius = 4
 war_soldiers = 4
 settler_danger = 3
 attack_trade_percent = 75
+memory_turns = 20
 research_order = Array[String](["mining", "agriculture", "iron_working", "animal_husbandry", "sailing", "writing", "archery", "roads", "currency", "masonry"])
 build_order = Array[String](["monument", "granary", "workshop", "library", "market", "walls"])

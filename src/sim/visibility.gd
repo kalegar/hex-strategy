@@ -85,7 +85,32 @@ static func reveal(state: GameState, rules: Ruleset, player_id: int) -> void:
 	var visible: Dictionary[Vector2i, bool] = visible_hexes(state, rules, player_id)
 	state.explored[player_id].merge(visible)
 	state.memory_of(player_id).record(state, visible)
+	if state.players.has(player_id) and state.players[player_id].ai:
+		_note_units(state, rules, player_id, visible)
 	_meet(state, player_id, visible)
+
+
+## Notes where the other players' soldiers in sight are. Those not seen for a
+## while are forgotten, and so is one that is gone while being watched.
+static func _note_units(
+	state: GameState, rules: Ruleset, player_id: int, visible: Dictionary[Vector2i, bool]
+) -> void:
+	var noted: Dictionary = state.sightings_of(player_id)
+	for id: int in noted.keys():
+		var seen: Sighting = noted[id]
+		# One lost from view may be anywhere, so only one in sight is known to be gone.
+		if (seen.in_sight and not state.entities.has(id)) \
+				or state.turn - seen.turn > rules.ai.memory_turns:
+			noted.erase(id)
+		else:
+			seen.in_sight = false
+	for entity: SimEntity in state.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.owner_id != player_id and visible.has(unit.position) \
+				and rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+			noted[unit.id] = Sighting.new(
+				unit.id, unit.owner_id, unit.type_id, unit.health, unit.position, state.turn
+			)
 
 
 ## Players meet when one has another's unit or city in sight.
@@ -163,6 +188,8 @@ static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	# The real counter would hint at how much others have built.
 	view._next_id = highest_id + 1
 	view.explored[player_id] = explored
+	if state.sightings.has(player_id):
+		view.sightings[player_id] = state.sightings[player_id]
 	# Copied so that nothing in the result is shared with the real state. The new
 	# generator's seed and state say nothing about the real one.
 	return view.to_dict().duplicate(true)

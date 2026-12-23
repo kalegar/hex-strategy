@@ -72,10 +72,10 @@ func test_bad_files_are_refused() -> void:
 
 
 func test_only_the_current_and_last_versions_load() -> void:
-	assert_eq(SaveGame.VERSION, 9)
+	assert_eq(SaveGame.VERSION, 10)
 	var data: Dictionary = _busy_game().state.to_dict()
 	assert_eq(_read_text(_file(SaveGame.VERSION, data)).error, "")
-	for version: int in [0, 1, 2, 3, 10]:
+	for version: int in [0, 1, 2, 3, 11]:
 		assert_eq(
 			_read_text(_file(version, data)).error,
 			"This save is from a different version of the game",
@@ -96,6 +96,7 @@ func test_things_the_rules_or_map_do_not_have_are_refused() -> void:
 		func(state: GameState) -> void: _unit(state, 0, "warrior").type_id = "dragon",
 		func(state: GameState) -> void: _unit(state, 0, "warrior").position = Vector2i(500, 0),
 		func(state: GameState) -> void: state.cities()[0].queue.append("wonder"),
+		func(state: GameState) -> void: state.sightings_of(1).merge({99: Sighting.new(99, 1, "dragon")}),
 		func(state: GameState) -> void: state.cities()[0].buildings.append("wonder"),
 		func(state: GameState) -> void: state.map.tiles.values()[0].terrain_id = "lava",
 		func(state: GameState) -> void: state.winner = 999,
