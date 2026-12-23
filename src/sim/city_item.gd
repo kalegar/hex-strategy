@@ -49,6 +49,8 @@ func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> Str
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	var city: City = state.get_entity(city_id) as City
 	city.owner_id = receiver
+	# No shot on the turn it changes hands.
+	city.has_fired = true
 	city.queue.clear()
 	city.locked.clear()
 	var lost: Dictionary[Vector2i, bool] = {city.position: true}

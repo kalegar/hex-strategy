@@ -192,6 +192,7 @@ func test_a_traded_city_keeps_what_it_has_but_loses_its_queue() -> void:
 
 	_agree(_a, _b, [CityItem.new(town.id)], [])
 
+	assert_true(town.has_fired, "not on the turn it changes hands")
 	assert_eq(town.owner_id, _b)
 	assert_eq(_state.owner_of(town.position), _b)
 	assert_eq(town.population, 3)

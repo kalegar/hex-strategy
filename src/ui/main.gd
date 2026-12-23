@@ -539,6 +539,8 @@ static func describe_combat(data: Dictionary) -> String:
 		text += " Enemy destroyed."
 	if data["captured"]:
 		text = "Captured!"
+		if data["taken"] > 0:
+			text += " Took %d damage." % data["taken"]
 	if data["lost"]:
 		text += " Your unit was lost."
 	return text
