@@ -8,8 +8,10 @@ class Result:
 	var error: String
 
 
+## ai_seats holds the players, numbered from 1 in name order, the computer plays.
 static func new_local_game(
-	map_path: String, player_names: Array[String], rng_seed: int, rules: Ruleset
+	map_path: String, player_names: Array[String], rng_seed: int, rules: Ruleset,
+	ai_seats: Array[int] = []
 ) -> Result:
 	var result: Result = Result.new()
 	var loaded: MapLoader.Result = MapLoader.load_file(map_path, rules.terrain)
@@ -25,6 +27,7 @@ static func new_local_game(
 	Resources.roll_amounts(state, rules)
 	for i: int in player_names.size():
 		var player: PlayerState = state.add_player(player_names[i])
+		player.ai = ai_seats.has(player.id)
 		# On the start position, or next to it.
 		for type_id: String in rules.setup.starting_units:
 			if not _place_unit(state, rules, rules.units[type_id], player.id, state.map.starts[i]):

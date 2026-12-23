@@ -27,6 +27,7 @@ var _next_id: int = 1
 
 func _init(rng_seed: int = 0) -> void:
 	rng.seed = rng_seed
+	turns.players = players
 
 
 func add_player(player_name: String) -> PlayerState:

@@ -27,17 +27,40 @@ func submit(command: Command) -> CommandResult:
 		return CommandResult.new("The game is over")
 	if state.players[command.player_id].eliminated:
 		return CommandResult.new("You have been eliminated")
-	if state.turns.has_finished(command.player_id):
-		return CommandResult.new("You have ended your turn")
-	var ahead: int = state.turns.waiting_for(command.player_id)
-	if ahead != 0:
-		var who: String = "another player"
-		if state.diplomacy.has_met(command.player_id, ahead):
-			who = state.players[ahead].name
-		return CommandResult.new("Waiting for %s to finish" % who)
+	if not command.allowed_out_of_turn(state):
+		if state.turns.has_finished(command.player_id):
+			return CommandResult.new("You have ended your turn")
+		var ahead: int = state.turns.waiting_for(command.player_id)
+		if ahead != 0:
+			var who: String = "another player"
+			if state.diplomacy.has_met(command.player_id, ahead):
+				who = state.players[ahead].name
+			return CommandResult.new("Waiting for %s to finish" % who)
 	var error: String = command.validate(state, rules)
 	if not error.is_empty():
 		return CommandResult.new(error)
+	return _apply(command)
+
+
+## Ends an AI's turn even though something is still waiting for it, so that a
+## fault in the AI cannot stall the game. Humans cannot be ended this way.
+func force_end_turn(player_id: int) -> CommandResult:
+	if state.winner != 0 or not state.players.has(player_id) or not state.players[player_id].ai \
+			or not state.turns.can_act(player_id):
+		return CommandResult.new("That turn cannot be ended")
+	var events: Array[GameEvent] = []
+	# A blocked queued move holds the turn once, and is dropped as it does.
+	while not state.turns.has_finished(player_id) and state.winner == 0:
+		var result: CommandResult = _apply(EndTurnCommand.create(player_id))
+		events.append_array(result.events)
+		if state.turns.has_finished(player_id) or not result.events.any(
+			func(event: GameEvent) -> bool: return event.type == "turn_held"
+		):
+			break
+	return CommandResult.new("", events)
+
+
+func _apply(command: Command) -> CommandResult:
 	# Recorded before applying, in case apply changes the command's own fields.
 	command_log.append(command.to_dict())
 	var strangers: Array[Vector2i] = _strangers()

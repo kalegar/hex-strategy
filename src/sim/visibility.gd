@@ -199,6 +199,7 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 			continue
 		var player: PlayerState = PlayerState.new(id, state.players[id].name)
 		player.eliminated = state.players[id].eliminated
+		player.ai = state.players[id].ai
 		# Other players' treasuries stay private.
 		if id == player_id:
 			player.gold = state.players[id].gold

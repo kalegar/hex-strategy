@@ -21,6 +21,11 @@ func type_name() -> String:
 	return "answer_deal"
 
 
+## An AI answers as soon as it is asked, while the other is still in their turn.
+func allowed_out_of_turn(state: GameState) -> bool:
+	return state.players[player_id].ai
+
+
 func validate(state: GameState, _rules: Ruleset) -> String:
 	if not state.players.has(target_id) or state.players[target_id].eliminated:
 		return "No such player"

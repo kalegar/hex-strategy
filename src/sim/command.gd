@@ -19,6 +19,11 @@ var player_id: int = 0
 @abstract func validate(state: GameState, rules: Ruleset) -> String
 
 
+## Whether this player may send it while waiting for others to finish.
+func allowed_out_of_turn(_state: GameState) -> bool:
+	return false
+
+
 ## Changes the state and reports what happened. Only called after validate passes.
 ## All randomness must come from state.rng.
 @abstract func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]

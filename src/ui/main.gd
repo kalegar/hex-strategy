@@ -85,12 +85,12 @@ func _ready() -> void:
 	)
 
 
-## Sets up a new hotseat game and hands the screen to the first player.
-func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES) -> void:
+## Sets up a new game and hands the screen to the first human player.
+func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES, ai_seats: Array[int] = []) -> void:
 	if not _rules.problems.is_empty():
 		return
 	var game: GameSetup.Result = GameSetup.new_local_game(
-		_rules.setup.map_path, names, randi(), _rules
+		_rules.setup.map_path, names, randi(), _rules, ai_seats
 	)
 	if game.session == null:
 		_error.text = "Could not start the game: " + game.error
@@ -266,7 +266,9 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 		_keep_news(player_id, news)
 	if player_id != _viewer_id:
 		return
-	_error.text = _join(describe_events(events, _viewer_id), news)
+	var told: String = _join(describe_events(events, _viewer_id), news)
+	# Others, such as an AI, may act after the viewer. Each batch adds to the last.
+	_error.text = _join(_error.text, told) if _view.turns.has_finished(_viewer_id) else told
 	# Taken before the view is refreshed, to see what this changed.
 	var selected: int = _selection.selected_id
 	var was_waiting: bool = TurnFocus.needs_decision(_view, selected)

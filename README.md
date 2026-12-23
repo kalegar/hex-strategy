@@ -32,6 +32,7 @@ The second command exits with a non-zero code if a test fails.
 | Folder | Contents |
 | --- | --- |
 | `src/sim/` | Rules and game state. No nodes, rendering or input. |
+| `src/ai/` | What AI players choose to do |
 | `src/session/` | Local and (later) network sessions |
 | `src/view/` | Map rendering (2D and 3D) and camera |
 | `src/ui/` | HUD and menus |
