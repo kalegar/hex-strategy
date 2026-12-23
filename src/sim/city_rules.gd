@@ -115,7 +115,9 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 	elif city.food_stored < 0:
 		# Starving.
 		city.food_stored = 0
-		city.population = maxi(1, city.population - 1)
+		if city.population > 1:
+			city.population -= 1
+			events.append(GameEvent.new("city_starved", {"city": city.name}, city.owner_id))
 	city.border_progress += border_rate(rules, city)
 	var cost: int = border_cost(state, rules, city)
 	if city.border_progress >= cost:

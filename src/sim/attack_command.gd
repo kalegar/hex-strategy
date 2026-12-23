@@ -31,11 +31,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var origin: Vector2i = unit.position
 	var hit: SimEntity = Combat.target_at(state, rules, target)
 	var defender: int = hit.owner_id
-	# Any settler here may be taken, even when something else is hit.
-	var settlers: Array[Unit] = state.units_at(target).filter(
-		func(other: Unit) -> bool:
-			return other.owner_id == defender and rules.units[other.type_id].founds_cities
-	)
+	var named: Dictionary = describe_hit(hit)
+	# Anything of theirs here may be lost, not only what is hit.
+	var stood: Array[Unit] = defenders(state, target, defender)
 	# Who saw the attack, before it changes what anyone can see.
 	var sight: Dictionary[int, Dictionary] = {}
 	for player: int in state.living_player_ids():
@@ -45,21 +43,56 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	state.diplomacy.withdraw_offers(player_id, defender)
 	var outcome: Dictionary = Combat.resolve(state, rules, unit, target)
 
-	var events: Array[GameEvent] = report(state, sight, player_id, defender, origin, target, outcome)
+	var events: Array[GameEvent] = report(
+		state, sight, player_id, defender, origin, target, outcome, harm(state, named, stood, defender)
+	)
 	if hit is City and outcome["captured"]:
 		events.append_array(TradeRoutes.city_captured(state, rules, hit as City, player_id))
 	# Losing a city or a settler can end a player, or the game.
 	var took_city: bool = hit is City and outcome["captured"]
-	if took_city or settlers.any(func(other: Unit) -> bool: return other.owner_id != defender):
+	var took_settler: bool = stood.any(func(other: Unit) -> bool:
+		return other.owner_id != defender and rules.units[other.type_id].founds_cities
+	)
+	if took_city or took_settler:
 		events.append_array(Victory.update(state, rules, defender))
 	return events
+
+
+## What was hit, as told to its owner. Taken before the fight.
+static func describe_hit(hit: SimEntity) -> Dictionary:
+	if hit is City:
+		return {"id": hit.id, "city": (hit as City).name}
+	return {"id": hit.id, "unit": (hit as Unit).type_id}
+
+
+## The defender's units on a hex, to see after the fight what became of them.
+static func defenders(state: GameState, hex: Vector2i, defender: int) -> Array[Unit]:
+	return state.units_at(hex).filter(
+		func(unit: Unit) -> bool: return unit.owner_id == defender
+	)
+
+
+## What the fight did to the defender: what was hit, and the units destroyed or
+## captured. Only the defender is told.
+static func harm(
+	state: GameState, hit: Dictionary, stood: Array[Unit], defender: int
+) -> Dictionary:
+	var destroyed: Array[Dictionary] = []
+	var captured: Array[Dictionary] = []
+	for unit: Unit in stood:
+		var entry: Dictionary = {"id": unit.id, "unit": unit.type_id}
+		if state.get_entity(unit.id) == null:
+			destroyed.append(entry)
+		elif unit.owner_id != defender:
+			captured.append(entry)
+	return {"hit": hit, "destroyed_units": destroyed, "captured_units": captured}
 
 
 ## The combat events for each player who should hear of an attack: both sides, and
 ## anyone who saw the target hex, given what each could see before it happened.
 static func report(
 	state: GameState, sight: Dictionary[int, Dictionary], attacker: int, defender: int,
-	origin: Vector2i, target: Vector2i, outcome: Dictionary
+	origin: Vector2i, target: Vector2i, outcome: Dictionary, harmed: Dictionary
 ) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for player: int in sight:
@@ -74,6 +107,8 @@ static func report(
 		# A ranged attacker out of sight stays unknown.
 		if sight[player].has(origin):
 			data["from"] = PlainData.hex_to_data(origin)
+		if player == defender:
+			data.merge(harmed.duplicate(true))
 		events.append(GameEvent.new("combat", data, player))
 	return events
 
