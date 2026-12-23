@@ -22,10 +22,13 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 				break
 	if Research.needs_choice(view, rules, player_id):
 		result.append_array(AiCities.research(view, rules, player_id))
-	# Fighting first, then coming to help. These also move units at rest.
+	# War first, then fighting, coming to help and marching. These also move units
+	# at rest.
+	result.append_array(AiWar.declaration(view, rules, player_id))
 	result.append_array(AiWar.city_shots(view, rules, player_id))
 	result.append_array(AiWar.attacks(view, rules, player_id))
 	result.append_array(AiWar.reinforcements(view, rules, player_id))
+	result.append_array(AiWar.march(view, rules, player_id))
 	var unit: Unit = Orders.waiting_unit(view, player_id)
 	if unit != null:
 		result.append_array(AiUnits.commands(view, rules, player_id, unit))

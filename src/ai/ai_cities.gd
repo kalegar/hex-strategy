@@ -18,6 +18,7 @@ static func production(
 	var cities: int = 0
 	var soldiers: int = 0
 	var settlers: int = 0
+	var ranged: int = 0
 	var coming: Array[String] = []
 	for other: City in view.cities():
 		if other.owner_id == player_id:
@@ -34,6 +35,8 @@ static func production(
 			settlers += 1
 		elif is_soldier(rules.units[id]):
 			soldiers += 1
+			if Combat.is_ranged(rules.units[id]):
+				ranged += 1
 
 	var guards: int = cities * rules.ai.defenders_per_city + rules.ai.explorers
 	var army: Array[String] = _soldiers(rules)
@@ -44,10 +47,15 @@ static func production(
 	var wanted: Array[String] = []
 	if affordable and soldiers < guards:
 		wanted.append_array(army)
-	# At war, more soldiers come before growing.
-	if affordable and soldiers < guards + rules.ai.war_soldiers \
-			and AiWar.is_at_war(view, player_id):
-		wanted.append_array(army)
+	# At war, or ready to start one, more soldiers come before growing. With enough
+	# to take a city, some that can wear it down from a distance are wanted too.
+	if affordable and AiWar.wants_army(view, rules, player_id):
+		if soldiers - ranged > rules.ai.war_ranged and ranged < rules.ai.war_ranged:
+			wanted.append_array(army.filter(
+				func(id: String) -> bool: return Combat.is_ranged(rules.units[id])
+			))
+		if soldiers < guards + rules.ai.war_soldiers:
+			wanted.append_array(army)
 	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers:
 		wanted.append_array(founders)
 	wanted.append_array(buildings)

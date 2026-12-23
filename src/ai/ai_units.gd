@@ -26,10 +26,11 @@ static func commands(
 	elif AiCities.is_soldier(type):
 		var guarded: City = post(view, rules, player_id, unit)
 		if guarded == null:
-			# With a city under threat, AiWar moves it, and it waits there.
-			waiting = not AiWar.threatened(view, rules, player_id).is_empty()
+			# With a city under threat or one to take, AiWar moves it, and it waits.
+			waiting = not AiWar.threatened(view, rules, player_id).is_empty() \
+					or AiWar.target_city(view, player_id) != null
 			if not waiting:
-				result = _explore(view, rules, player_id, unit)
+				result = explore(view, rules, player_id, unit)
 		elif guarded.position == unit.position:
 			result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.FORTIFY))
 		else:
@@ -71,7 +72,7 @@ static func post(view: GameState, rules: Ruleset, player_id: int, unit: Unit) ->
 
 
 ## Toward the closest hex never seen, not stopping on a hex to avoid.
-static func _explore(
+static func explore(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, avoid: Dictionary = {}
 ) -> Array[Command]:
 	var seen: Dictionary = view.explored.get(player_id, {})
@@ -104,7 +105,7 @@ static func _settle(
 			view, rules, player_id, unit, view.map.width + view.map.height, danger
 		)
 	if sites.is_empty():
-		return _explore(view, rules, player_id, unit, danger)
+		return explore(view, rules, player_id, unit, danger)
 	var found: FoundCityCommand = FoundCityCommand.create(player_id, unit.id)
 	if not danger.has(unit.position) and found.validate(view, rules).is_empty():
 		var here: int = _site_value(view, rules, player_id, unit.position)
@@ -119,7 +120,7 @@ static func _settle(
 		, danger)
 		if not way.is_empty():
 			return way
-	return _explore(view, rules, player_id, unit, danger)
+	return explore(view, rules, player_id, unit, danger)
 
 
 ## Every known place a city could be founded within `radius` of the unit, as
@@ -193,24 +194,25 @@ static func go(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
 	avoid: Dictionary = {}
 ) -> Array[Command]:
-	var path: Array[Vector2i] = _path(view, rules, player_id, unit, is_goal)
+	var way: Array[Vector2i] = path(view, rules, player_id, unit, is_goal)
 	var result: Array[Command] = []
-	if path.is_empty():
+	if way.is_empty():
 		return result
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var reachable: Array[Vector2i] = Movement.search(view, rules, unit).destinations
-	for i: int in range(path.size() - 1, -1, -1):
+	for i: int in range(way.size() - 1, -1, -1):
 		# Not onto unseen ground, where water would stop the unit short for nothing.
-		if seen.has(path[i]) and reachable.has(path[i]) and not avoid.has(path[i]):
-			result.append(MoveUnitCommand.create(player_id, unit.id, path[i]))
+		if seen.has(way[i]) and reachable.has(way[i]) and not avoid.has(way[i]):
+			result.append(MoveUnitCommand.create(player_id, unit.id, way[i]))
 			break
 	return result
 
 
 ## The hexes from the unit to the closest goal, as far as the AI knows the ground.
-## Unseen hexes count as open.
-static func _path(
-	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable
+## Unseen hexes count as open, and so does the land of `open_to`.
+static func path(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
+	open_to: int = 0
 ) -> Array[Vector2i]:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var type: UnitType = rules.units[unit.type_id]
@@ -226,16 +228,17 @@ static func _path(
 				continue
 			if seen.has(hex) and (
 				not Movement.can_enter(view, rules, type, player_id, hex, tile)
-				or Borders.is_closed(view, player_id, view.owner_of(hex))
+				or (view.owner_of(hex) != open_to
+						and Borders.is_closed(view, player_id, view.owner_of(hex)))
 			):
 				continue
 			previous[hex] = from
 			if is_goal.call(hex):
-				var path: Array[Vector2i] = []
+				var result: Array[Vector2i] = []
 				while hex != unit.position:
-					path.append(hex)
+					result.append(hex)
 					hex = previous[hex]
-				path.reverse()
-				return path
+				result.reverse()
+				return result
 			frontier.append(hex)
 	return []

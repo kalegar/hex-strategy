@@ -45,6 +45,23 @@ extends Resource
 @export var attack_trade_percent: int = 75
 ## Turns a soldier of another player is remembered after it was last seen.
 @export var memory_turns: int = 20
+## The first turn on which an AI may start a war.
+@export var war_turn: int = 30
+## It does so only with an army this percent of what it reckons the other has.
+@export var war_strength_percent: int = 150
+## And only with this many soldiers beyond its city guards.
+@export var war_min_soldiers: int = 4
+## Soldiers gathered near its own city nearest the target before an army moves on
+## it, and how near that city counts as gathered.
+@export var muster_soldiers: int = 3
+@export var muster_radius: int = 3
+## Ranged units wanted for sieges, built once there are more melee soldiers than
+## this.
+@export var war_ranged: int = 4
+## A soldier with less than this percent of its health falls back to heal.
+@export var retreat_health: int = 50
+## With this many soldiers by an enemy city, it is attacked even at a bad trade.
+@export var siege_soldiers: int = 3
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.

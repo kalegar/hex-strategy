@@ -174,6 +174,8 @@ func _check_ai(found: Array[String]) -> void:
 		"site_production_weight", "site_gold_weight", "site_coast_bonus", "site_distance_penalty",
 		"site_good_enough_percent", "site_unseen_value", "threat_radius", "war_soldiers",
 		"settler_danger", "attack_trade_percent", "memory_turns",
+		"war_turn", "war_strength_percent", "war_min_soldiers", "muster_soldiers", "muster_radius",
+		"siege_soldiers", "war_ranged", "retreat_health",
 	]:
 		var amount: int = ai.get(field)
 		_require(amount >= 0, "ai.tres: %s cannot be negative" % field, found)
