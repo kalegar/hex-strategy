@@ -232,6 +232,16 @@ func test_what_was_received_cannot_be_passed_on() -> void:
 	assert_eq(Resources.spare(_state, _rules, _a, "iron"), 0, "nor given twice")
 
 
+func test_a_resource_that_was_paid_for_is_ended_only_by_the_receiver() -> void:
+	_supply(_a, "iron", 2)
+	_state.players[_b].gold = 10
+	_agree([_item("iron", 1)], [GoldItem.new(10)])
+	assert_eq(
+		_submit(CancelAgreementCommand.create(_a, _b, "resource:iron", _a)),
+		"They paid for this, so only they can end it"
+	)
+
+
 func test_two_resources_are_traded_and_ended_separately() -> void:
 	_supply(_a, "iron", 2)
 	_supply(_a, "horses", 2, 2)

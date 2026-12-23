@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 duration = 30
+peace_turns = 10
 route_turns = 10
 route_base_gold = 1
 route_yield_percent = 5

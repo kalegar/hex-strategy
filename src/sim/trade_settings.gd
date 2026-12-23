@@ -4,6 +4,8 @@ extends Resource
 
 ## Turns that gold per turn and open borders last.
 @export var duration: int = 30
+## Turns after peace before war can be declared again.
+@export var peace_turns: int = 10
 ## Turns a trade route lasts.
 @export var route_turns: int = 10
 ## A route earns this much gold a turn, plus a percent of the gold the cities at

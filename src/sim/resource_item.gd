@@ -46,7 +46,7 @@ func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> Str
 
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	state.diplomacy.add_agreement(Agreement.new(
-		Agreement.RESOURCE_PREFIX + resource_id, giver, receiver, amount, rules.trade.duration
+		Agreement.RESOURCE_PREFIX + resource_id, giver, receiver, amount, rules.trade.duration, paid_for
 	))
 
 
