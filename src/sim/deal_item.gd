@@ -4,6 +4,10 @@ extends RefCounted
 ## One thing that changes hands in a deal. A new kind is a new script registered
 ## in GameTypes; the deal rules and the trade dialog work from these methods.
 
+## Whether the other side of the deal gives something for this. Set as a deal is
+## carried out, and not saved.
+var paid_for: bool = false
+
 
 ## Stable name used in saved and transmitted data.
 @abstract func type_name() -> String

@@ -48,11 +48,14 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	var at_war: bool = state.diplomacy.at_war(viewer_id, other_id)
 	_title.text = other.name
 	_status.text = "At war" if at_war else "At peace"
+	var truce: int = state.diplomacy.truce_turns(viewer_id, other_id)
+	if truce > 0:
+		_status.text += "\n" + DeclareWarCommand.held_by_peace(truce)
 	if state.diplomacy.has_offered(other_id, viewer_id):
 		_status.text += "\n%s has made you an offer" % other.name
 	var waiting: bool = not state.turns.can_act(viewer_id)
 	_war.visible = not at_war
-	_war.disabled = waiting
+	_war.disabled = waiting or truce > 0
 	for child: Node in _agreements.get_children():
 		_agreements.remove_child(child)
 		child.queue_free()
@@ -65,6 +68,9 @@ func show_state(state: GameState, viewer_id: int) -> void:
 			cancel_agreement_pressed.emit(other_id, agreement.kind, agreement.from)
 		)
 		end.disabled = waiting
+		if agreement.paid and agreement.from == viewer_id:
+			end.disabled = true
+			label.text += "\n" + CancelAgreementCommand.PAID
 		row.add_child(label)
 		row.add_child(end)
 		_agreements.add_child(row)

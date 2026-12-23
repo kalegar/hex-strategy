@@ -1,6 +1,10 @@
 class_name CancelAgreementCommand
 extends Command
-## Ends open borders or gold per turn early. Either side may.
+## Ends open borders, gold per turn or a resource early. Either side may, except
+## that what was paid for is ended only by the one receiving it.
+
+## Why the giver cannot end what was paid for.
+const PAID: String = "They paid for this, so only they can end it"
 
 var target_id: int
 var kind: String
@@ -26,15 +30,19 @@ func type_name() -> String:
 func validate(state: GameState, _rules: Ruleset) -> String:
 	if not state.players.has(target_id) or target_id == player_id:
 		return "No such player"
+	var problem: String = "There is no such agreement"
 	for agreement: Agreement in state.diplomacy.agreements_between(player_id, target_id):
 		if agreement.kind == kind and agreement.from == giver_id:
-			return ""
-	return "There is no such agreement"
+			if not agreement.paid or agreement.to == player_id:
+				return ""
+			problem = PAID
+	return problem
 
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	var other: int = target_id if giver_id == player_id else player_id
-	state.diplomacy.end_agreements(kind, giver_id, other)
+	# The giver ends only what was not paid for.
+	state.diplomacy.end_agreements(kind, giver_id, other, player_id == giver_id)
 	return GameEvent.for_each(
 		[player_id, target_id], "agreement_cancelled",
 		{"player_id": player_id, "target_id": target_id, "kind": kind}

@@ -47,7 +47,7 @@ A **turn** ends when every living player has finished it.
 - **At peace:** all players act at the same time. The authority applies actions in the order it receives them.
 - **At war:** players who are at war act one after another. Everyone else keeps playing simultaneously.
 - **War chains:** if A is at war with B, and B with C, all three form one group and act in sequence. Separate wars run in parallel.
-- **Declaring war:** takes effect at once, and attacks are allowed immediately. Only a player you have met can be declared on.
+- **Declaring war:** takes effect at once, and attacks are allowed immediately. Only a player you have met can be declared on. After peace it cannot be declared again between the two for 10 turns, a number set in `data/rules/trade.tres`.
 - **Making peace:** through a deal holding a peace treaty (section 4.9). The turn order changes from the next turn.
 - **Rest of the declaring turn:** actions stay live, first come first served. Alternating order starts with the next turn.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
@@ -138,7 +138,7 @@ A move order is judged only on what the player knows. Routes go around an enemy 
 
 **Meeting.** Players start as strangers. Two meet when either has a unit or city of the other in sight, whether seen by a unit, a city or its land. Meeting is mutual and permanent, and both are told. A player's view holds nothing about those they have not met: no names, wars or news of them. The exception is a border in sight, which shows in its owner's color without naming them. Once the game is over, everyone is named.
 
-**Diplomacy.** A screen for one met player shows whether you are at war or peace, and offers to declare war or to trade, and lists the agreements between the two, each of which either side can end early. It opens from the Diplomacy list in the HUD or by clicking one of their cities.
+**Diplomacy.** A screen for one met player shows whether you are at war or peace, and offers to declare war or to trade, and lists the agreements between the two. While peace still holds, it says for how many turns. Either side can end open borders, or an agreement that was a gift, early. Gold per turn or a resource that was paid for, meaning the other side of the deal gave something for it (a peace treaty counts), can be ended early only by the one receiving it. War ends everything. It opens from the Diplomacy list in the HUD or by clicking one of their cities.
 
 ### 4.7 Workers and improvements
 

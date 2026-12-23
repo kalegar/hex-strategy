@@ -27,7 +27,7 @@ func public_problem(_state: GameState, _rules: Ruleset, _giver: int, _receiver: 
 
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	state.diplomacy.add_agreement(Agreement.new(
-		Agreement.GOLD_PER_TURN, giver, receiver, amount, rules.trade.duration
+		Agreement.GOLD_PER_TURN, giver, receiver, amount, rules.trade.duration, paid_for
 	))
 
 

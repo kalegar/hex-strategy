@@ -72,10 +72,10 @@ func test_bad_files_are_refused() -> void:
 
 
 func test_only_the_current_and_last_versions_load() -> void:
-	assert_eq(SaveGame.VERSION, 8)
+	assert_eq(SaveGame.VERSION, 9)
 	var data: Dictionary = _busy_game().state.to_dict()
 	assert_eq(_read_text(_file(SaveGame.VERSION, data)).error, "")
-	for version: int in [0, 1, 2, 3, 9]:
+	for version: int in [0, 1, 2, 3, 10]:
 		assert_eq(
 			_read_text(_file(version, data)).error,
 			"This save is from a different version of the game",

@@ -25,7 +25,15 @@ func validate(state: GameState, _rules: Ruleset) -> String:
 		return "You have not met that player"
 	if state.diplomacy.at_war(player_id, target_id):
 		return "You are already at war"
+	var truce: int = state.diplomacy.truce_turns(player_id, target_id)
+	if truce > 0:
+		return held_by_peace(truce)
 	return ""
+
+
+## Why war cannot be declared while peace still holds for this many turns.
+static func held_by_peace(turns: int) -> String:
+	return "War cannot be declared for %d more %s" % [turns, "turn" if turns == 1 else "turns"]
 
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
