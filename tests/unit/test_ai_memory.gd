@@ -26,7 +26,7 @@ func before_each() -> void:
 
 
 func test_the_games_data_says_how_long_units_are_remembered() -> void:
-	assert_eq(Ruleset.load_from("res://data").ai.memory_turns, 20)
+	assert_eq(Ruleset.load_from("res://data/").ai.memory_turns, 20)
 
 
 func test_an_enemy_soldier_in_sight_is_noted() -> void:

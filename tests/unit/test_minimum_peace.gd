@@ -39,7 +39,7 @@ func after_all() -> void:
 
 
 func test_the_games_data_gives_ten_turns() -> void:
-	assert_eq(Ruleset.load_from("res://data").trade.peace_turns, 10)
+	assert_eq(Ruleset.load_from("res://data/").trade.peace_turns, 10)
 
 
 func test_war_cannot_be_declared_just_after_peace() -> void:

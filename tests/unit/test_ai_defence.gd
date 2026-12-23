@@ -26,7 +26,7 @@ func before_each() -> void:
 
 
 func test_the_games_data_steers_defence() -> void:
-	var ai: AiSettings = Ruleset.load_from("res://data").ai
+	var ai: AiSettings = Ruleset.load_from("res://data/").ai
 	assert_eq(
 		[ai.threat_radius, ai.war_soldiers, ai.settler_danger, ai.attack_trade_percent],
 		[4, 4, 3, 75]
