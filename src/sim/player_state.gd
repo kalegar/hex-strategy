@@ -20,6 +20,8 @@ var research_points: Dictionary[String, int] = {}
 var science_stored: int = 0
 ## Out of the game.
 var eliminated: bool = false
+## Played by the computer.
+var ai: bool = false
 
 
 func _init(player_id: int = 0, player_name: String = "") -> void:
@@ -30,7 +32,7 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
-		"eliminated": eliminated, "researched": researched.duplicate(),
+		"eliminated": eliminated, "ai": ai, "researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
 	}
@@ -59,6 +61,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	player.trade_fraction = fraction
 	player.unpaid_turns = unpaid
 	player.eliminated = out
+	# Missing from saves made before there were AI players.
+	var computer: Variant = dictionary.get("ai", false)
+	if typeof(computer) != TYPE_BOOL:
+		return null
+	player.ai = computer
 	return player if player._read_research(dictionary) else null
 
 

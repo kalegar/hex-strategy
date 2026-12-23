@@ -23,7 +23,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 | Visuals | 2D top-down, with a 3D preview behind a setting |
 | Setting | Fantasy; magic is expressed through units, abilities and wonders, with no separate mana or spell system |
 | Players | Full game targets 2 to 12+ |
-| Turns | Hybrid: simultaneous at peace, alternating between players at war |
+| Turns | Hybrid: simultaneous at peace, alternating between players at war. AI players always go after the humans |
 | Online hosting | Player-hosted and dedicated server, running the same rules code |
 | Unit stacking | One military and one civilian unit per hex, and any number of trade units |
 | Combat | Instant, both sides take damage, small randomness |
@@ -52,8 +52,11 @@ A **turn** ends when every living player has finished it.
 - **Rest of the declaring turn:** actions stay live, first come first served. Alternating order starts with the next turn.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
+- **AI players:** act only after every human has finished the turn, at peace and at war, one at a time in player order. Only humans act simultaneously, and humans at war keep their alternating order among themselves (a war chain through an AI still joins them). An AI may attack on the turn it declares war.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
 - **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order.
+
+**AI players** (section 7.7) answer an offer the moment it is made, while the player who made it is still in their turn. This is the one thing an AI does out of turn. An offer from an AI waits for the human's turn like any other.
 
 **Unit orders**
 
@@ -329,6 +332,7 @@ The simulation has automated tests that run headless. Framework: GUT.
 
 ```
 src/sim/       rules and state
+src/ai/        what AI players choose to do
 src/session/   local and (later) network sessions
 src/view/      map rendering, camera
 src/ui/        HUD and menus
@@ -337,6 +341,14 @@ maps/          hand-made maps
 tests/
 docs/
 ```
+
+### 7.7 AI players
+
+An AI is a seat in the game, not part of the rules. It is given the same filtered view a human in that seat would get, and changes the game only through commands. `AiPlayer` (`src/ai/`) chooses; the session submits one command at a time and asks again with a fresh view. It gets no bonuses and sees nothing extra, and it uses no randomness, so the same game gives the same actions.
+
+A refused command is not tried again that turn. If an AI cannot finish its turn, or takes too many commands over it, the turn is ended for it, so that a fault cannot stall the game.
+
+So far an AI only does what ending a turn requires: it queues the cheapest thing each city can build, researches the cheapest technology and skips its units. It accepts a plain peace treaty and turns down every other offer.
 
 ## 8. MVP
 
@@ -359,7 +371,7 @@ docs/
 
 ## 9. After the MVP
 
-Rough order: online multiplayer, research tree, workers and improvements, wonders, unique civilizations, remaining victories, AI, map generation.
+Rough order: research tree, workers and improvements, AI opponents, online multiplayer, wonders, unique civilizations, remaining victories, map generation.
 
 ## 10. Open questions and risks
 

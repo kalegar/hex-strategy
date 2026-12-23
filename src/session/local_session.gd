@@ -1,14 +1,24 @@
 class_name LocalSession
 extends GameSession
-## A game run on this machine, with every player local (hotseat).
+## A game run on this machine. Every human player is local (hotseat), and the AI
+## players are played here too.
 ##
 ## Commands and events are copied through their plain-data form, as they would be
 ## over a network, so that nothing works only because objects are shared.
+
+## An AI turn that runs longer than this is taken to be going round in circles.
+const MAX_AI_COMMANDS: int = 1000
+
+## Decides for the AI players. Replaced by tests.
+var ai: AiPlayer = AiPlayer.new()
 
 var _simulation: Simulation
 var _entity_types: TypeRegistry
 var _pending: Array[Dictionary] = []
 var _processing: bool = false
+## Commands of the AI turn under way that were refused, so as not to try again.
+var _refused: Dictionary[String, bool] = {}
+var _ai_commands: int = 0
 
 
 func _init(simulation: Simulation, entity_types: TypeRegistry) -> void:
@@ -16,8 +26,12 @@ func _init(simulation: Simulation, entity_types: TypeRegistry) -> void:
 	_entity_types = entity_types
 
 
+## The human players. AI players are not local: nothing they see is shown.
 func local_player_ids() -> Array[int]:
-	var ids: Array[int] = _simulation.state.players.keys()
+	var ids: Array[int] = []
+	for id: int in _simulation.state.players:
+		if not _simulation.state.players[id].ai:
+			ids.append(id)
 	ids.sort()
 	return ids
 
@@ -31,25 +45,47 @@ func acting_player_ids() -> Array[int]:
 
 ## Commands are applied in the order received. One submitted from a signal
 ## handler waits until every player has been told about the current one.
+##
+## AI players answer offers as soon as they are made, and take their turns once
+## every human has finished, all before this returns.
 func submit(command: Command) -> void:
 	_pending.append(command.to_dict().duplicate(true))
 	if _processing:
 		return
 	_processing = true
-	while not _pending.is_empty():
-		_process(_pending.pop_front())
+	while true:
+		if not _pending.is_empty():
+			_process(_pending.pop_front())
+		elif not _answer_offers() and not (_human_is_playing() and _step_ai()):
+			break
+	_processing = false
+
+
+## Plays AI turns until the turn number changes or a human has to act. Only needed
+## in a game without humans, which submit() leaves alone so that it can return.
+func play_ai_turn() -> void:
+	var state: GameState = _simulation.state
+	var turn: int = state.turn
+	_processing = true
+	while state.turn == turn and (_answer_offers() or _step_ai()):
+		pass
 	_processing = false
 
 
 func get_view(player_id: int) -> GameState:
-	if not _simulation.state.players.has(player_id):
+	var state: GameState = _simulation.state
+	if not state.players.has(player_id) or state.players[player_id].ai:
 		return null
-	var data: Dictionary = Visibility.view_data(_simulation.state, _simulation.rules, player_id)
-	return GameState.from_dict(data, _entity_types)
+	return _view_of(player_id)
 
 
 func save_game(path: String) -> String:
 	return SaveGame.write(path, _simulation.state)
+
+
+func _view_of(player_id: int) -> GameState:
+	var data: Dictionary = Visibility.view_data(_simulation.state, _simulation.rules, player_id)
+	return GameState.from_dict(data, _entity_types)
 
 
 func _process(command_data: Dictionary) -> void:
@@ -58,9 +94,76 @@ func _process(command_data: Dictionary) -> void:
 		var sender: int = command_data["player_id"]
 		command_rejected.emit(sender, result.error)
 		return
+	_publish(result.events)
+
+
+func _publish(events: Array[GameEvent]) -> void:
 	for player_id: int in local_player_ids():
 		var copies: Array[GameEvent] = []
-		for event: GameEvent in result.events:
+		for event: GameEvent in events:
 			if event.audience == 0 or event.audience == player_id:
 				copies.append(GameEvent.from_dict(event.to_dict()))
 		events_received.emit(player_id, copies)
+
+
+func _human_is_playing() -> bool:
+	return local_player_ids().any(
+		func(id: int) -> bool: return not _simulation.state.players[id].eliminated
+	)
+
+
+## Has one AI answer one offer made to it. Returns false if none is waiting.
+func _answer_offers() -> bool:
+	var state: GameState = _simulation.state
+	if state.winner != 0:
+		return false
+	for player_id: int in state.living_player_ids():
+		if not state.players[player_id].ai:
+			continue
+		for other: int in state.living_player_ids():
+			var offer: Deal = state.diplomacy.offer_between(player_id, other)
+			if offer == null or offer.from != other:
+				continue
+			var chosen: Command = ai.answer(_view_of(player_id), _simulation.rules, player_id, other)
+			var fallback: Command = AnswerDealCommand.create(player_id, other, offer.id, false)
+			if _submit_first([chosen, fallback]):
+				return true
+	return false
+
+
+## Has the AI whose turn it is do one thing. Returns false if it is no AI's turn.
+func _step_ai() -> bool:
+	var state: GameState = _simulation.state
+	if state.winner != 0:
+		return false
+	for player_id: int in state.living_player_ids():
+		if not state.players[player_id].ai or not state.turns.can_act(player_id):
+			continue
+		_ai_commands += 1
+		var choices: Array[Command] = []
+		if _ai_commands <= MAX_AI_COMMANDS:
+			choices = ai.commands(_view_of(player_id), _simulation.rules, player_id)
+		if not _submit_first(choices):
+			push_warning("The AI could not finish its turn, which has been ended for it")
+			_publish(_simulation.force_end_turn(player_id).events)
+		if state.turns.has_finished(player_id) or not state.turns.can_act(player_id):
+			_refused.clear()
+			_ai_commands = 0
+		return true
+	return false
+
+
+## Submits the first command that is not refused. Refusals are not reported, as
+## they are the AI's own business.
+func _submit_first(choices: Array) -> bool:
+	for command: Command in choices:
+		var data: Dictionary = command.to_dict().duplicate(true)
+		var key: String = var_to_str(data)
+		if _refused.has(key):
+			continue
+		var result: CommandResult = _simulation.submit_data(data)
+		if result.is_ok():
+			_publish(result.events)
+			return true
+		_refused[key] = true
+	return false
