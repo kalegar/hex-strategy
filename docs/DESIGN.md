@@ -106,6 +106,7 @@ A **turn** ends when every living player has finished it.
 - A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.
 - A city can fire once a turn on an enemy military unit within its range (2) that its owner can see, without return fire. Its strength falls as it is wounded. It cannot fire on civilians or cities. Select the city and right-click the target; the damage is previewed. Range and strength are in `data/rules/combat.tres`. Cities do not fire on their own.
 - An attack uses up the unit's turn.
+- A player is told when they are attacked: what was hit and what they lost, with several attacks summed up for each attacker. The message never says where an attack came from. In hotseat it waits for their turn. A city losing a citizen to hunger is reported too.
 
 ### 4.5 Cities
 

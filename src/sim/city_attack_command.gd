@@ -35,8 +35,13 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		sight[player] = Visibility.visible_hexes(state, rules, player)
 	# Fighting takes back any offer to stop.
 	state.diplomacy.withdraw_offers(player_id, defender)
+	var named: Dictionary = AttackCommand.describe_hit(Combat.target_at(state, rules, target))
+	var stood: Array[Unit] = AttackCommand.defenders(state, target, defender)
 	var outcome: Dictionary = Combat.city_resolve(state, rules, city, target)
-	return AttackCommand.report(state, sight, player_id, defender, city.position, target, outcome)
+	return AttackCommand.report(
+		state, sight, player_id, defender, city.position, target, outcome,
+		AttackCommand.harm(state, named, stood, defender)
+	)
 
 
 func write_data(data: Dictionary) -> void:

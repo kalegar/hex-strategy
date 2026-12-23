@@ -15,6 +15,12 @@ var settings_path: String = UserSettings.PATH
 var _settings: UserSettings
 ## Per player, news of other players that they have yet to read.
 var _notices: Dictionary[int, String] = {}
+## Per player, attacks on them that they have yet to be told of.
+var _kept_attacks: Dictionary[int, Array] = {}
+## The message being shown: its words, and the attacks summed up after them, so
+## that later ones can be added.
+var _told: String = ""
+var _attacks: Array[Dictionary] = []
 ## Where games are saved. Changed only by tests, before the screen is added.
 var saves_dir: String = SaveGame.DIR
 ## Where the definitions come from. Changed only by tests, before the screen is added.
@@ -56,6 +62,7 @@ func _ready() -> void:
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
 	_map_view_3d.follow(_map_view, _camera)
+	_error.minimum_size_changed.connect(_place_forecast)
 	_settings.changed.connect(_apply_view)
 	_apply_view()
 	_start.settings_pressed.connect(_open_settings)
@@ -151,10 +158,11 @@ func _begin(session: GameSession) -> void:
 		_selection.use_session(_session)
 	_hotseat.forget_cameras()
 	_notices.clear()
+	_kept_attacks.clear()
+	_clear_message()
 	_diplomacy.hide()
 	_trade.hide()
 	_research.hide()
-	_error.text = ""
 	_forecast.text = ""
 	_outcome.hide()
 	_start.hide()
@@ -276,13 +284,23 @@ func _refresh() -> void:
 
 func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	var news: String = _news(player_id, events)
-	if player_id != _viewer_id or _handover.visible:
+	var attacks: Array[Dictionary] = _attacks_on(events)
+	# Players sharing the screen hear again, at their next turn, what happened after
+	# they finished.
+	var done: bool = player_id == _viewer_id and _view.turns.has_finished(_viewer_id)
+	var later: bool = player_id != _viewer_id or _handover.visible \
+			or (done and _session.local_player_ids().size() > 1)
+	if later:
 		_keep_news(player_id, news)
+		_keep_attacks(player_id, attacks)
 	if player_id != _viewer_id:
 		return
-	var told: String = _join(describe_events(events, _viewer_id), news)
 	# Others, such as an AI, may act after the viewer. Each batch adds to the last.
-	_error.text = _join(_error.text, told) if _view.turns.has_finished(_viewer_id) else told
+	if not done:
+		_clear_message()
+	_told = _join(_told, _join(describe_events(events, _viewer_id), news))
+	_attacks.append_array(attacks)
+	_show_message()
 	# Taken before the view is refreshed, to see what this changed.
 	var selected: int = _selection.selected_id
 	var was_waiting: bool = TurnFocus.needs_decision(_view, selected)
@@ -300,9 +318,16 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	_show_view()
 	_announce(events)
 	if _viewer_id != previous:
-		_keep_news(previous, news)
+		if not later:
+			_keep_news(previous, news)
+			_keep_attacks(previous, attacks)
 		_hand_over(previous)
-	elif not _focus_held(events) and (
+		return
+	if new_turn and not _handover.visible:
+		# Nobody else took the screen, so what was kept has been read.
+		_notices.erase(_viewer_id)
+		_kept_attacks.erase(_viewer_id)
+	if not _focus_held(events) and (
 		new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events)
 	):
 		_auto_focus()
@@ -321,7 +346,7 @@ func _focus_held(events: Array[GameEvent]) -> bool:
 func _hand_over(previous: int) -> void:
 	_hotseat.remember_camera(previous)
 	_map_view.select(null)
-	_error.text = ""
+	_clear_message()
 	_forecast.text = ""
 	_diplomacy.hide()
 	_trade.hide()
@@ -332,8 +357,11 @@ func _hand_over(previous: int) -> void:
 ## The player has taken the screen.
 func _begin_turn() -> void:
 	_hotseat.restore_camera(_viewer_id, _map_view.bounds(), _map_view.period())
-	_error.text = _notices.get(_viewer_id, "")
+	_told = _notices.get(_viewer_id, "")
+	_attacks.assign(_kept_attacks.get(_viewer_id, []))
 	_notices.erase(_viewer_id)
+	_kept_attacks.erase(_viewer_id)
+	_show_message()
 	_auto_focus()
 
 
@@ -414,6 +442,9 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		if event.type == "route_plundered":
 			lines.append(describe_plunder(event.data, player_id))
 			continue
+		if event.type == "city_starved":
+			lines.append("%s lost a citizen to hunger" % event.data["city"])
+			continue
 		if event.type not in NEWS_OF_OTHERS:
 			continue
 		if view == null:
@@ -453,6 +484,39 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 func _keep_news(player_id: int, news: String) -> void:
 	if not news.is_empty():
 		_notices[player_id] = _join(_notices.get(player_id, ""), news)
+
+
+## The attacks among these events that were made on the player they were sent to,
+## who alone is told what was hit.
+static func _attacks_on(events: Array[GameEvent]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for event: GameEvent in events:
+		if event.type == "combat" and event.data.has("hit"):
+			result.append(event.data)
+	return result
+
+
+func _keep_attacks(player_id: int, attacks: Array[Dictionary]) -> void:
+	if not attacks.is_empty():
+		_kept_attacks.get_or_add(player_id, []).append_array(attacks)
+
+
+func _clear_message() -> void:
+	_told = ""
+	_attacks.clear()
+	_error.text = ""
+
+
+func _show_message() -> void:
+	var names: Dictionary[int, String] = {}
+	for id: int in _view.players:
+		names[id] = _view.players[id].name
+	_error.text = _join(_told, AttackReport.summarize(_attacks, _rules, names))
+
+
+## Below the message, however many lines it takes.
+func _place_forecast() -> void:
+	_forecast.position.y = _error.position.y + maxf(23.0, _error.get_minimum_size().y) + 5.0
 
 
 static func _join(first: String, second: String) -> String:
