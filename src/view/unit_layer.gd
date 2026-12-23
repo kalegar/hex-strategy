@@ -21,12 +21,23 @@ var state: GameState
 var rules: Ruleset
 var _layout: HexLayout
 var _selected_id: int = 0
+## Where on its hex each unit is drawn, and how large, by unit ID. Worked out once
+## for each state shown, as it takes looking at every unit.
+var _places: Dictionary[int, Vector2] = {}
+var _scales: Dictionary[int, float] = {}
 
 
 func show_units(game: GameState, definitions: Ruleset, layout: HexLayout) -> void:
 	state = game
 	rules = definitions
 	_layout = layout
+	_places.clear()
+	_scales.clear()
+	for here: Array in stacks(game, definitions).values():
+		for i: int in here.size():
+			var unit: Unit = here[i]
+			_places[unit.id] = places(here.size())[i]
+			_scales[unit.id] = scale_for(here.size())
 	queue_redraw()
 
 
@@ -50,8 +61,8 @@ func _draw_units() -> void:
 			continue
 		var unit_type: UnitType = rules.units[unit.type_id]
 		var center: Vector2 = _layout.hex_to_pixel(unit.position)
-		center += place(state, rules, unit) * RADIUS
-		var size: float = scale_for(state.units_at(unit.position).size())
+		center += place_of(unit.id) * RADIUS
+		var size: float = scale_of(unit.id)
 		var radius: float = RADIUS * size
 		if looks_embarked(state, rules, unit):
 			_draw_hull(center)
@@ -124,10 +135,28 @@ static func stack(game: GameState, definitions: Ruleset, hex: Vector2i) -> Array
 	return units
 
 
-## Where on its hex to draw a unit, in radiuses from the middle.
-static func place(game: GameState, definitions: Ruleset, unit: Unit) -> Vector2:
-	var units: Array[Unit] = stack(game, definitions, unit.position)
-	return places(units.size())[units.find(unit)]
+## The units on each hex that has any, in order of rank, found in one pass.
+static func stacks(game: GameState, definitions: Ruleset) -> Dictionary[Vector2i, Array]:
+	var result: Dictionary[Vector2i, Array] = {}
+	for entity: SimEntity in game.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null:
+			result.get_or_add(unit.position, []).append(unit)
+	for here: Array in result.values():
+		here.sort_custom(func(a: Unit, b: Unit) -> bool:
+			return before(definitions, a, b)
+		)
+	return result
+
+
+## Where on its hex a shown unit is drawn, in radiuses from the middle.
+func place_of(unit_id: int) -> Vector2:
+	return _places[unit_id]
+
+
+## How large a shown unit is drawn.
+func scale_of(unit_id: int) -> float:
+	return _scales[unit_id]
 
 
 ## A mark for the unit's order, or for being dug in.

@@ -523,8 +523,7 @@ func test_every_unit_on_a_shared_tile_is_drawn_apart_and_can_be_selected() -> vo
 	var solid: Dictionary[Vector3, bool] = {}
 	var picked: Dictionary[int, bool] = {}
 	for unit: Unit in units:
-		var game: GameState = _map_view.units.state
-		flat[UnitLayer.place(game, _rules, game.get_entity(unit.id) as Unit)] = true
+		flat[_map_view.units.place_of(unit.id)] = true
 		solid[_view.unit_node(unit.id).position] = true
 		_controller.click(_at(4, 2))
 		picked[_controller.selected_id] = true
