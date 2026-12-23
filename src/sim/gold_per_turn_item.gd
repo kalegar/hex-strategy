@@ -25,6 +25,16 @@ func public_problem(_state: GameState, _rules: Ruleset, _giver: int, _receiver: 
 	return "" if amount > 0 else "The amount must be more than 0"
 
 
+## Only as much as the giver gains each turn can be promised. What they gain is
+## private, like their treasury.
+func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> String:
+	var shared: String = public_problem(state, rules, giver, receiver)
+	if not shared.is_empty():
+		return shared
+	var gained: int = Economy.gain(state, rules, giver)
+	return "" if amount <= gained else "You only gain %d gold a turn" % gained
+
+
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	state.diplomacy.add_agreement(Agreement.new(
 		Agreement.GOLD_PER_TURN, giver, receiver, amount, rules.trade.duration, paid_for

@@ -151,6 +151,8 @@ func _fill_side(mine: bool, heading: String, giver: int, receiver: int) -> void:
 			# A treasury the viewer can see cannot be overdrawn.
 			if mine and item is GoldItem and _state.players[giver].gold < 1:
 				continue
+			if mine and item is GoldPerTurnItem and Economy.gain(_state, _rules, _viewer) < 1:
+				continue
 			if mine and (item is ResourceItem or item is LuxuryItem) \
 					and Resources.spare(_state, _rules, _viewer, item.get("resource_id")) < 1:
 				continue
@@ -165,6 +167,8 @@ func _amount_box(item: DealItem, shown: Button, giver: int) -> SpinBox:
 	var limit: int = MAX_AMOUNT
 	if item is GoldItem and giver == _viewer:
 		limit = maxi(1, _state.players[giver].gold)
+	elif item is GoldPerTurnItem and giver == _viewer:
+		limit = maxi(1, Economy.gain(_state, _rules, _viewer))
 	elif item is ResourceItem and giver == _viewer:
 		limit = maxi(1, Resources.spare(_state, _rules, _viewer, item.get("resource_id")))
 	box.max_value = limit

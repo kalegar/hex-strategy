@@ -18,6 +18,15 @@ static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 	return maxi(0, extra) * rules.economy.military_upkeep
 
 
+## The whole gold a turn the player is better off by, after upkeep and what they
+## already pay and are paid. Nothing if they are losing gold.
+static func gain(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var whole: int = income(state, rules, player_id) + trade_balance(state, player_id) \
+			- upkeep(state, rules, player_id)
+	@warning_ignore("integer_division")
+	return maxi(0, whole * 100 + TradeRoutes.income(state, player_id)) / 100
+
+
 ## What a building costs to buy outright.
 static func price(rules: Ruleset, building_id: String) -> int:
 	return rules.item_cost(building_id) * rules.economy.building_price_multiple

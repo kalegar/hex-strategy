@@ -172,12 +172,12 @@ func test_plain_peace_is_accepted_at_once_though_the_ai_is_waiting() -> void:
 	assert_true(_state.turns.can_act(1))
 
 
-func test_peace_with_anything_else_attached_is_turned_down() -> void:
+func test_peace_that_would_cost_the_ai_is_turned_down() -> void:
 	_new_game([false, true])
 	_state.diplomacy.declare_war(1, 2)
-	_state.players[1].gold = 50
+	_state.players[2].gold = 50
 	_offer(
-		1, 2, [PeaceItem.new(), GoldItem.new()] as Array[DealItem], [PeaceItem.new()] as Array[DealItem]
+		1, 2, [PeaceItem.new()] as Array[DealItem], [PeaceItem.new(), GoldItem.new()] as Array[DealItem]
 	)
 	assert_true(_state.diplomacy.at_war(1, 2))
 	assert_null(_state.diplomacy.offer_between(1, 2))

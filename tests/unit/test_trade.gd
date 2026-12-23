@@ -130,6 +130,7 @@ func test_asking_for_more_than_they_have_does_not_reveal_their_treasury() -> voi
 
 
 func test_declaring_war_or_attacking_drops_offers_and_agreements() -> void:
+	_earn(_b, 2)
 	_start()
 	_agree(_a, _b, [OpenBordersItem.new()], [GoldPerTurnItem.new(2)])
 	_offer(_a, _b, [GoldItem.new(1)])
@@ -142,11 +143,12 @@ func test_declaring_war_or_attacking_drops_offers_and_agreements() -> void:
 
 func test_gold_per_turn_lasts_as_long_as_the_data_says() -> void:
 	_rules.trade.duration = 3
+	_earn(_a, 10)
 	_start()
 	_agree(_a, _b, [GoldPerTurnItem.new(10)], [])
 	for turn: int in 5:
 		_next_turn()
-	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [70, 80])
+	assert_eq([_state.players[_a].gold, _state.players[_b].gold], [120, 80])
 	assert_eq(_state.diplomacy.agreements_between(_a, _b).size(), 0)
 
 
@@ -154,8 +156,13 @@ func test_a_payer_short_of_gold_pays_what_they_have_before_upkeep() -> void:
 	_rules.economy.free_military_units = 0
 	_rules.economy.military_upkeep = 1
 	_state.players[_a].gold = 4
+	_earn(_a, 11)
 	_start()
 	_agree(_a, _b, [GoldPerTurnItem.new(10)], [])
+	# The income is lost once the promise is made.
+	_state.cities()[0].buildings.clear()
+	_rules.city = _rules.city.duplicate()
+	_rules.city.center_gold = 0
 	_next_turn()
 	assert_eq(_state.players[_a].gold, 0)
 	assert_eq(_state.players[_a].unpaid_turns, 1)
@@ -164,6 +171,7 @@ func test_a_payer_short_of_gold_pays_what_they_have_before_upkeep() -> void:
 
 
 func test_either_side_can_end_an_agreement_early() -> void:
+	_earn(_a, 2)
 	_start()
 	_agree(_a, _b, [OpenBordersItem.new(), GoldPerTurnItem.new(2)], [])
 	assert_eq(_simulation.submit(
@@ -224,6 +232,7 @@ func test_a_view_holds_no_deals_of_other_players() -> void:
 
 
 func test_offers_and_agreements_are_saved() -> void:
+	_earn(_b, 3)
 	_start()
 	_agree(_a, _b, [OpenBordersItem.new()], [GoldPerTurnItem.new(3)])
 	_offer(_a, _b, [GoldItem.new(7)])
@@ -333,3 +342,44 @@ func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:
 
 func _at(column: int, row: int) -> Vector2i:
 	return Hex.from_offset(Vector2i(column, row))
+
+
+func test_no_more_gold_a_turn_can_be_offered_than_is_gained() -> void:
+	_earn(_a, 3)
+	_start()
+	assert_eq(_offer(_a, _b, [GoldPerTurnItem.new(4)]), "You only gain 3 gold a turn")
+	assert_eq(_offer(_a, _b, [GoldPerTurnItem.new(3)]), "")
+
+
+func test_gold_a_turn_already_being_paid_cannot_be_offered_again() -> void:
+	_earn(_a, 3)
+	_start()
+	_agree(_a, _b, [GoldPerTurnItem.new(2)], [])
+	assert_eq(_offer(_a, _c, [GoldPerTurnItem.new(2)]), "You only gain 1 gold a turn")
+
+
+func test_more_can_be_asked_for_than_the_other_has_and_then_it_lapses() -> void:
+	_start()
+	assert_eq(_offer(_a, _b, [], [GoldPerTurnItem.new(5)]), "")
+	assert_eq(_answer(_b, _a, true), "")
+	assert_eq(_state.diplomacy.agreements_between(_a, _b).size(), 0)
+
+
+func test_the_trade_screen_stops_at_the_gold_you_gain_a_turn() -> void:
+	_earn(_a, 3)
+	_start()
+	var screen: TradeScreen = add_child_autofree(TradeScreen.new())
+	screen.open_for(_view(_a), _rules, _a, _b)
+	_find_button(screen.side(true), "Gold per turn").pressed.emit()
+	var box: SpinBox = screen.side(true).find_children("*", "SpinBox", true, false)[0]
+	assert_eq(box.max_value, 3.0)
+	screen.open_for(_view(_b), _rules, _b, _a)
+	assert_null(_find_button(screen.side(true), "Gold per turn"), "Bo gains nothing")
+
+
+## Gives a player a city that gains this much gold a turn.
+func _earn(player: int, gold: int) -> void:
+	_rules.buildings["market"] = _rules.buildings["market"].duplicate()
+	# The city itself gives some.
+	_rules.buildings["market"].gold = gold - _rules.city.center_gold
+	_city(player, _at(1 + player * 5, 2)).buildings.append("market")

@@ -31,6 +31,12 @@ func before_each() -> void:
 		_state.players[player].gold = 100
 	_state.diplomacy.meet(_a, _b)
 	_state.diplomacy.meet(_a, _c)
+	# Both earn enough to promise gold each turn.
+	_rules.buildings["market"] = _rules.buildings["market"].duplicate()
+	_rules.buildings["market"].gold = 10
+	for player: int in [_a, _b]:
+		var hex: Vector2i = Hex.from_offset(Vector2i(player * 7 - 6, 2))
+		CityRules.found(_state, _rules, player, hex).buildings.append("market")
 	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
 
 
