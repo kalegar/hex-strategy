@@ -71,7 +71,7 @@ A **turn** ends when every living player has finished it.
 - Military, civilian and trade classes. A hex holds at most one military and one civilian unit per owner, and units of different owners never share a hex, except during a capture. Trade units (section 4.10) are the exception to both: any number of them share a hex with anyone.
 - A unit can move through another player's units unless the two players are at war.
 - **Borders are closed.** A unit cannot enter another player's territory unless the two are at war, or the owner has opened their borders to it. Movement goes by the borders the player knows of, so one not yet seen stops the unit when it gets there. A unit caught inside, after peace is made, an agreement ends or borders grow over it, is moved to the nearest free tile it may be on, on land or water as it was if it can. A new unit never appears in closed territory, and a civilian cannot be captured inside a third player's borders.
-- Zone of control: entering a tile next to a military unit of a player at war with you uses up the rest of the unit's movement. Any unit is stopped, but only military units exert control. A unit that starts its turn there can leave freely. Previews and move orders use only the enemies you can see, so an unseen enemy is not revealed; the unit just stops when it gets there. A city does not exert control by itself, but a military unit stationed in it does.
+- Zone of control: entering a tile next to a military unit of a player at war with you uses up the rest of the unit's movement. Any unit is stopped, but only military units exert control. A unit that starts its turn there can leave freely. Previews and move orders use only the enemies you can see, and the enemy cities you remember, so an unseen enemy is not revealed; the unit just stops when it gets there. A city does not exert control by itself, but a military unit stationed in it does.
 - Stats: movement points, health, melee strength, ranged strength and range, sight.
 - Settlers found cities and are consumed.
 - Scouts move farther than they can see.
@@ -132,7 +132,7 @@ An explored tile out of sight shows what the player last saw there: the ground, 
 
 Units see in a straight line. Terrain and features have a height, and a tile can be seen but not seen past if its height is above the level the viewer stands at. Forests are height 1, hills and mountains height 2. A unit on hills stands at level 1, so it sees over forest, but not past other hills or mountains. Standing in forest raises nothing. A tile can hold both forest and hills; their yields, movement cost and defence add up.
 
-A move order is judged only on what the player knows. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
+A move order is judged only on what the player knows. Routes go around an enemy city the player remembers, judged by who held it when last seen. If something unseen is in the way, the unit stops on the last free tile before it and keeps its remaining movement.
 
 **Meeting.** Players start as strangers. Two meet when either has a unit or city of the other in sight, whether seen by a unit, a city or its land. Meeting is mutual and permanent, and both are told. A player's view holds nothing about those they have not met: no names, wars or news of them. The exception is a border in sight, which shows in its owner's color without naming them. Once the game is over, everyone is named.
 

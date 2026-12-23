@@ -90,6 +90,8 @@ static func route(
 			or _is_closed_as_known(state, unit, memory, visible, explored, destination)):
 		return null
 	var threats: Threats = _threats(state, rules, unit, visible)
+	if threats.held.has(destination):
+		return null
 	# Per hex, the turn it is reached on and the movement left then.
 	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
 	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
@@ -314,8 +316,8 @@ static func _spend(moves: float, cost: float) -> float:
 	return left if left > 0.001 else 0.0
 
 
-## Where the enemies of the unit's owner are. Only those on hexes in `seen`
-## count, if it is given.
+## Where the enemies of the unit's owner are. If `seen` is given, only those on
+## hexes in it count, along with the cities remembered elsewhere.
 static func _threats(
 	state: GameState, rules: Ruleset, unit: Unit, seen: Variant = null
 ) -> Threats:
@@ -343,7 +345,23 @@ static func _threats(
 			result.at_sea[hex] = true
 		elif not Embarking.is_embarked(state, rules, other):
 			result.on_land[hex] = true
+	if seen != null:
+		var visible: Dictionary[Vector2i, bool] = seen
+		_add_remembered_cities(state, unit, visible, result)
 	return result
+
+
+## Bars the enemy cities the unit's owner remembers out of sight, going by who
+## held them then. Units are not remembered.
+static func _add_remembered_cities(
+	state: GameState, unit: Unit, visible: Dictionary[Vector2i, bool], result: Threats
+) -> void:
+	# A player's view holds no memory: its cities out of sight already are as last seen.
+	var known: Array = state.memory[unit.owner_id].cities.values() \
+			if state.memory.has(unit.owner_id) else state.cities()
+	for city: City in known:
+		if not visible.has(city.position) and state.diplomacy.at_war(unit.owner_id, city.owner_id):
+			result.held[city.position] = true
 
 
 ## Whether a hex is next to a military unit of a player at war with this unit's
