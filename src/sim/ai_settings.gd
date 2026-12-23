@@ -34,6 +34,15 @@ extends Resource
 @export var site_distance_penalty: int = 2
 ## A settler stops looking once where it stands is worth this much of the best.
 @export var site_good_enough_percent: int = 100
+## An enemy this near a city of its own threatens it.
+@export var threat_radius: int = 4
+## Soldiers built beyond the guards while at war.
+@export var war_soldiers: int = 4
+## A settler keeps further than this from an enemy.
+@export var settler_danger: int = 3
+## An attack is worth making if the damage it is expected to deal is at least this
+## percent of the damage it is expected to take.
+@export var attack_trade_percent: int = 75
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.

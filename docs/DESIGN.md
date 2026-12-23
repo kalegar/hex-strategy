@@ -358,7 +358,9 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Units.** A settler founds a city where it stands if nowhere it knows of is better, and otherwise heads there. Tiles it has never seen are given a small guessed value, so that it will look before settling poor land. One military unit explores, one guards each city and any others explore too. A unit with nothing left to do rests.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, buy buildings, or go to war. It accepts a plain peace treaty and turns down every other offer.
+**At war.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
+
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, buy buildings, or start a war. It accepts a plain peace treaty and turns down every other offer.
 
 ## 8. MVP
 
