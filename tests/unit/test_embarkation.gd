@@ -353,6 +353,20 @@ func test_an_embarked_unit_is_saved_and_loaded() -> void:
 		assert_true(Embarking.is_embarked(result.state, _rules, loaded))
 
 
+func test_capturing_the_last_settler_under_a_ship_eliminates_its_owner() -> void:
+	var ship: Unit = _add("galley", _b, _hex(5, 4))
+	ship.health = 1
+	var settler: Unit = _add("settler", _b, ship.position)
+	var army: Unit = _add("warrior", _b, _hex(10, 4))
+	var raider: Unit = _add("trireme", _a, _hex(4, 4))
+	_state.diplomacy.declare_war(_a, _b)
+	assert_eq(_attack(raider, ship.position), "")
+	assert_eq(settler.owner_id, _a, "captured")
+	assert_true(_state.players[_b].eliminated)
+	assert_null(_state.get_entity(army.id))
+	assert_eq(_state.winner, _a)
+
+
 # Helpers
 
 func _add_ship(id: String, cost: int, strength: int, ranged: int, reach: int) -> void:

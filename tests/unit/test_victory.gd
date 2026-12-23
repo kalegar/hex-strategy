@@ -92,6 +92,47 @@ func test_capturing_the_last_settler_eliminates() -> void:
 	assert_true(_state.players[_b].eliminated)
 
 
+func test_capturing_an_escorted_last_settler_eliminates() -> void:
+	var other: Unit = _add("warrior", _b, _at(14, 4))
+	_add("settler", _c, _at(14, 8))
+	var events: Array[GameEvent] = _take_escorted_settler()
+	assert_true(_state.players[_b].eliminated)
+	assert_null(_state.get_entity(other.id))
+	assert_eq(events.filter(_of_type("player_eliminated"))[0].data["player_id"], _b)
+	assert_eq(_state.winner, 0, "C is still in")
+
+
+func test_capturing_an_escorted_last_settler_can_win_the_game() -> void:
+	_state.players[_c].eliminated = true
+	var events: Array[GameEvent] = _take_escorted_settler()
+	assert_eq(_state.winner, _a)
+	assert_eq(events.filter(_of_type("game_won")).size(), 1)
+
+
+func test_losing_an_escorted_settler_leaves_a_player_with_a_city_in() -> void:
+	_city(_b, _at(12, 4))
+	_take_escorted_settler()
+	assert_false(_state.players[_b].eliminated)
+
+
+func test_losing_an_escorted_settler_leaves_a_player_with_another_in() -> void:
+	_add("settler", _b, _at(14, 4))
+	_take_escorted_settler()
+	assert_false(_state.players[_b].eliminated)
+
+
+func test_shooting_an_escort_leaves_its_settler() -> void:
+	var settler: Unit = _add("settler", _b, _at(5, 4))
+	var escort: Unit = _add("warrior", _b, settler.position)
+	escort.health = 1
+	var archer: Unit = _add("archer", _a, _at(3, 4))
+	_war(_a, _b)
+	_simulation.submit(AttackCommand.create(_a, archer.id, settler.position))
+	assert_null(_state.get_entity(escort.id))
+	assert_eq(settler.owner_id, _b)
+	assert_false(_state.players[_b].eliminated)
+
+
 func test_the_last_player_left_wins_and_the_game_stops() -> void:
 	_state.players[_c].eliminated = true
 	var settler: Unit = _add("settler", _b, _at(5, 4))
@@ -193,6 +234,21 @@ func _take(player: int, city: City) -> Array[GameEvent]:
 	)
 	assert_eq(result.error, "")
 	_state.remove_entity(warrior.id)
+	return result.events
+
+
+## Has a warrior of A destroy the escort of B's settler, and take the settler.
+func _take_escorted_settler() -> Array[GameEvent]:
+	var settler: Unit = _add("settler", _b, _at(5, 4))
+	var escort: Unit = _add("warrior", _b, settler.position)
+	escort.health = 1
+	var warrior: Unit = _add("warrior", _a, _at(4, 4))
+	_war(_a, _b)
+	var result: CommandResult = _simulation.submit(
+		AttackCommand.create(_a, warrior.id, settler.position)
+	)
+	assert_eq(result.error, "")
+	assert_eq(settler.owner_id, _a, "captured")
 	return result.events
 
 

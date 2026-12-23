@@ -31,9 +31,11 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var origin: Vector2i = unit.position
 	var hit: SimEntity = Combat.target_at(state, rules, target)
 	var defender: int = hit.owner_id
-	var hit_unit: Unit = hit as Unit
-	# Taking either of these can end a player, or the game.
-	var decisive: bool = hit is City or (hit_unit != null and rules.units[hit_unit.type_id].founds_cities)
+	# Any settler here may be taken, even when something else is hit.
+	var settlers: Array[Unit] = state.units_at(target).filter(
+		func(other: Unit) -> bool:
+			return other.owner_id == defender and rules.units[other.type_id].founds_cities
+	)
 	# Who saw the attack, before it changes what anyone can see.
 	var sight: Dictionary[int, Dictionary] = {}
 	for player: int in state.living_player_ids():
@@ -46,7 +48,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var events: Array[GameEvent] = report(state, sight, player_id, defender, origin, target, outcome)
 	if hit is City and outcome["captured"]:
 		events.append_array(TradeRoutes.city_captured(state, rules, hit as City, player_id))
-	if decisive and outcome["captured"]:
+	# Losing a city or a settler can end a player, or the game.
+	var took_city: bool = hit is City and outcome["captured"]
+	if took_city or settlers.any(func(other: Unit) -> bool: return other.owner_id != defender):
 		events.append_array(Victory.update(state, rules, defender))
 	return events
 
