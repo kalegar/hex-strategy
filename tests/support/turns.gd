@@ -35,6 +35,12 @@ static func end(simulation: Simulation, player_id: int) -> CommandResult:
 	return result
 
 
+## Skips every unit still waiting, without going through a command.
+static func skip_units(state: GameState, player_id: int) -> void:
+	while Orders.waiting_unit(state, player_id) != null:
+		Orders.waiting_unit(state, player_id).order = Unit.Order.SKIP
+
+
 ## Skips, as a player would, each unit the end turn button leads to. Not for a
 ## player with a city that has nothing to build.
 static func skip_all(main: Node) -> void:

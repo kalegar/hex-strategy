@@ -2,11 +2,14 @@ class_name StartScreen
 extends OverlayScreen
 ## Where a new game is started.
 
-signal start_pressed(player_names: Array[String])
+## ai_seats holds the players, numbered from 1, the computer plays.
+signal start_pressed(player_names: Array[String], ai_seats: Array[int])
 signal settings_pressed
 signal load_pressed
 
 const DEFAULT_NAMES: Array[String] = ["Player 1", "Player 2"]
+## The opponent's name against the computer, if none is entered.
+const COMPUTER_NAME: String = "Computer"
 const BACKGROUND: Color = Color("14141c")
 
 var _names: Array[LineEdit] = []
@@ -25,6 +28,7 @@ func _ready() -> void:
 		_names.append(edit)
 		column.add_child(edit)
 	column.add_child(make_button("New two-player game", _start))
+	column.add_child(make_button("New game against the computer", _start_against_computer))
 	column.add_child(make_button("Load game", load_pressed.emit))
 	column.add_child(make_button("Settings", settings_pressed.emit))
 	column.add_child(make_button("Quit", func() -> void: get_tree().quit()))
@@ -50,4 +54,12 @@ func player_names() -> Array[String]:
 
 
 func _start() -> void:
-	start_pressed.emit(player_names())
+	start_pressed.emit(player_names(), [] as Array[int])
+
+
+## The person takes the first seat and the computer the second.
+func _start_against_computer() -> void:
+	var names: Array[String] = player_names()
+	if _names[1].text.strip_edges().is_empty():
+		names[1] = COMPUTER_NAME
+	start_pressed.emit(names, [2] as Array[int])

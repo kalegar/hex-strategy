@@ -290,6 +290,7 @@ func test_the_screen_stays_with_the_human() -> void:
 	var handover: HandoverScreen = main.get_node("Hud/Handover")
 	handover.dismiss()
 	TestTurns.press_end(main)
+	await _turn_two(main)
 	assert_eq(main.get("_session").get("_simulation").state.turn, 2)
 	assert_false(handover.visible)
 	assert_eq(main.get("_viewer_id"), 1)
@@ -318,6 +319,7 @@ func test_news_of_the_ai_turn_is_not_lost() -> void:
 		return [DeclareWarCommand.create(player_id, 1)]
 	session.ai = ai
 	TestTurns.press_end(main)
+	await _turn_two(main)
 	assert_string_contains((main.get_node("Hud/Error") as Label).text, "declared war on you")
 
 
@@ -330,6 +332,11 @@ func _main_against_ai() -> Node:
 	add_child_autofree(main)
 	main.call("start_game", ["Ada", "Bot"] as Array[String], [2] as Array[int])
 	return main
+
+
+func _turn_two(main: Node) -> void:
+	var state: GameState = main.get("_session").get("_simulation").state
+	await wait_until(func() -> bool: return state.turn == 2, 5.0)
 
 
 ## Two AIs, each with a city and units, for this many turns. Returns what they did.

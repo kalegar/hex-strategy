@@ -46,19 +46,45 @@ func acting_player_ids() -> Array[int]:
 ## Commands are applied in the order received. One submitted from a signal
 ## handler waits until every player has been told about the current one.
 ##
-## AI players answer offers as soon as they are made, and take their turns once
-## every human has finished, all before this returns.
+## AI players answer offers as soon as they are made. They take their turns once
+## every human has finished: before this returns, unless the session is paced.
 func submit(command: Command) -> void:
 	_pending.append(command.to_dict().duplicate(true))
 	if _processing:
 		return
 	_processing = true
+	_settle()
+	while not paced and is_ai_playing() and _step_ai():
+		_settle()
+	_processing = false
+
+
+func is_ai_playing() -> bool:
+	var state: GameState = _simulation.state
+	return state.winner == 0 and _human_is_playing() and state.living_player_ids().any(
+		func(id: int) -> bool: return state.players[id].ai and state.turns.can_act(id)
+	)
+
+
+func advance(budget_msec: int) -> void:
+	if _processing:
+		return
+	_processing = true
+	var until: int = Time.get_ticks_msec() + budget_msec
+	while is_ai_playing() and _step_ai():
+		_settle()
+		if Time.get_ticks_msec() >= until:
+			break
+	_processing = false
+
+
+## Applies the commands waiting, and has the AI answer the offers they leave.
+func _settle() -> void:
 	while true:
 		if not _pending.is_empty():
 			_process(_pending.pop_front())
-		elif not _answer_offers() and not (_human_is_playing() and _step_ai()):
-			break
-	_processing = false
+		elif not _answer_offers():
+			return
 
 
 ## Plays AI turns until the turn number changes or a human has to act. Only needed

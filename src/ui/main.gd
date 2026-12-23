@@ -20,6 +20,8 @@ var saves_dir: String = SaveGame.DIR
 ## Where the definitions come from. Changed only by tests, before the screen is added.
 var data_dir: String = Ruleset.DIR
 var mods_dir: String = Ruleset.MODS_DIR
+## How long each frame may spend on the AI's turn, so that the screen keeps up.
+const AI_FRAME_MSEC: int = 8
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera: MapCamera = $MapCamera
@@ -85,6 +87,11 @@ func _ready() -> void:
 	)
 
 
+func _process(_delta: float) -> void:
+	if _session != null:
+		_session.advance(AI_FRAME_MSEC)
+
+
 ## Sets up a new game and hands the screen to the first human player.
 func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES, ai_seats: Array[int] = []) -> void:
 	if not _rules.problems.is_empty():
@@ -129,6 +136,7 @@ func _begin(session: GameSession) -> void:
 		_session.events_received.disconnect(_on_events_received)
 		_session.command_rejected.disconnect(_on_command_rejected)
 	_session = session
+	_session.paced = true
 	_session.events_received.connect(_on_events_received)
 	_session.command_rejected.connect(_on_command_rejected)
 	_viewer_id = _session.local_player_ids()[0]
@@ -156,6 +164,10 @@ func _begin(session: GameSession) -> void:
 	if _view.winner != 0:
 		_handover.hide()
 		_outcome.show_victory(_view)
+	elif _session.local_player_ids().size() == 1:
+		# Nobody to hand over to.
+		_handover.hide()
+		_begin_turn()
 	else:
 		_handover.show_for(_view.players[_viewer_id].name, _view.turn)
 
@@ -201,6 +213,8 @@ func _open_load() -> void:
 
 ## Ends the turn, or goes to what is still waiting for orders.
 func _end_turn() -> void:
+	if _session.is_ai_playing():
+		return
 	# A city with nothing to build comes first, then research, then units.
 	if Orders.waiting_city(_view, _viewer_id) == null \
 			and Research.needs_choice(_view, _rules, _viewer_id):
@@ -482,7 +496,8 @@ func _show_view() -> void:
 	_trade.show_state(_view)
 	_turn_bar.show_waiting(
 		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id),
-		Research.needs_choice(_view, _rules, _viewer_id)
+		Research.needs_choice(_view, _rules, _viewer_id),
+		_session.is_ai_playing()
 	)
 	_update_tile_panel()
 
