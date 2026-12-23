@@ -8,9 +8,9 @@ class_name SaveGame
 const FORMAT: String = "hex-strategy-save"
 ## Raise this when the state's data changes. Only this version loads, and any
 ## older one that is still read.
-const VERSION: int = 9
+const VERSION: int = 10
 ## Older versions that the state can still be read from.
-const ALSO_LOADS: Array[int] = [4, 5, 6, 7, 8]
+const ALSO_LOADS: Array[int] = [4, 5, 6, 7, 8, 9]
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
 const MAX_BYTES: int = 16 * 1024 * 1024
@@ -112,6 +112,10 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 		return false
 	if state.map.tiles.is_empty() or not state.map.validate(rules.terrain).is_empty():
 		return false
+	for remembered: Dictionary in state.sightings.values():
+		for seen: Sighting in remembered.values():
+			if not rules.units.has(seen.type_id):
+				return false
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
 		var city: City = entity as City

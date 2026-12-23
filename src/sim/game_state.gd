@@ -12,6 +12,8 @@ var diplomacy: Diplomacy = Diplomacy.new()
 var explored: Dictionary[int, Dictionary] = {}
 ## Per player, what they last saw on the hexes they have explored.
 var memory: Dictionary[int, PlayerMemory] = {}
+## Per AI player, the soldiers of others they remember, by unit ID.
+var sightings: Dictionary[int, Dictionary] = {}
 ## Claimed hexes, each as (owning player, city). The city is 0 in a view that does
 ## not include it.
 var territory: Dictionary[Vector2i, Vector2i] = {}
@@ -85,6 +87,13 @@ func memory_of(player_id: int) -> PlayerMemory:
 	return memory[player_id]
 
 
+## The soldiers this player remembers, by unit ID, empty if none.
+func sightings_of(player_id: int) -> Dictionary:
+	if not sightings.has(player_id):
+		sightings[player_id] = {}
+	return sightings[player_id]
+
+
 ## The city on a hex, or null.
 func city_at(hex: Vector2i) -> City:
 	for city: City in cities():
@@ -153,6 +162,7 @@ func to_dict() -> Dictionary:
 		"explored": _explored_data(),
 		"territory": territory_to_data(territory),
 		"memory": _memory_data(),
+		"sightings": _sightings_data(),
 		"next_id": _next_id,
 		# Strings, because these use all 64 bits and JSON numbers cannot.
 		"rng_seed": str(rng.seed),
@@ -209,7 +219,9 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 		return null
 	var held: Variant = territory_from_data(dictionary.get("territory"), state.players)
 	if held == null or not state._read_explored(dictionary.get("explored")) \
-			or not state._read_memory(dictionary.get("memory"), entity_types):
+			or not state._read_memory(dictionary.get("memory"), entity_types) \
+			# Older saves have none.
+			or not state._read_sightings(dictionary.get("sightings", [])):
 		return null
 	state.territory = held
 	var entity_inputs: Array = entity_list
@@ -286,6 +298,40 @@ func _read_memory(input: Variant, entity_types: TypeRegistry) -> bool:
 		if remembered == null:
 			return false
 		memory[player_id] = remembered
+	return true
+
+
+func _sightings_data() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var player_ids: Array[int] = sightings.keys()
+	player_ids.sort()
+	for id: int in player_ids:
+		var unit_ids: Array = sightings[id].keys()
+		unit_ids.sort()
+		result.append({"player_id": id, "units": unit_ids.map(
+			func(unit_id: int) -> Array: return (sightings[id][unit_id] as Sighting).to_data()
+		)})
+	return result
+
+
+func _read_sightings(input: Variant) -> bool:
+	if typeof(input) != TYPE_ARRAY:
+		return false
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_DICTIONARY:
+			return false
+		var entry: Dictionary = entry_input
+		var id: Variant = PlainData.read_int(entry, "player_id")
+		var units: Variant = PlainData.read_array(entry, "units")
+		if id == null or units == null or not players.has(id):
+			return false
+		var unit_inputs: Array = units
+		for unit_input: Variant in unit_inputs:
+			var seen: Sighting = Sighting.from_data(unit_input)
+			if seen == null or not players.has(seen.owner_id):
+				return false
+			sightings_of(id)[seen.unit_id] = seen
 	return true
 
 
