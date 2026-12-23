@@ -263,6 +263,97 @@ func test_a_damaged_memory_is_refused() -> void:
 		assert_eq(loaded.error, "The save is damaged", "breakage %d" % i)
 
 
+func test_routes_go_around_a_remembered_enemy_city() -> void:
+	_approach()
+	_state.diplomacy.declare_war(_a, _b)
+	var way: Movement.Route = Movement.route(_state, _rules, _watcher, _at(0, 4))
+	assert_not_null(way)
+	assert_does_not_have(way.path, _city.position)
+
+	_watcher.moves_left = 10
+	var search: Movement.Search = Movement.search(_state, _rules, _watcher)
+	assert_does_not_have(search.destinations, _city.position)
+	for hex: Vector2i in search.destinations:
+		assert_does_not_have(search.path_to(hex), _city.position, str(hex))
+
+
+func test_a_move_cannot_be_queued_onto_a_remembered_enemy_city() -> void:
+	_approach()
+	_state.diplomacy.declare_war(_a, _b)
+	var result: CommandResult = _simulation().submit(
+		QueueMoveCommand.create(_b, _watcher.id, _city.position)
+	)
+	assert_eq(result.error, "There is no known way there")
+
+
+func test_a_queued_move_onto_a_remembered_enemy_city_is_dropped() -> void:
+	_approach()
+	_state.diplomacy.declare_war(_a, _b)
+	_watcher.goal = _city.position
+	var events: Array[GameEvent] = QueuedMoves.run(_state, _rules, _b)
+	assert_eq([_watcher.position, _watcher.goal], [_at(6, 4), null])
+	assert_eq(events.filter(
+		func(event: GameEvent) -> bool: return event.type == "queue_blocked"
+	).size(), 1)
+
+
+func test_a_remembered_city_still_blocks_after_changing_hands_unseen() -> void:
+	_approach()
+	_state.diplomacy.declare_war(_a, _b)
+	_give_city_to(_c)
+	_look()
+	assert_null(Movement.route(_state, _rules, _watcher, _city.position))
+
+
+func test_a_capture_unseen_by_an_enemy_does_not_block_the_way() -> void:
+	_approach()
+	_state.diplomacy.add_agreement(Agreement.new(Agreement.OPEN_BORDERS, _a, _b, 0, 30))
+	_state.diplomacy.declare_war(_b, _c)
+	_give_city_to(_c)
+	_look()
+	assert_not_null(Movement.route(_state, _rules, _watcher, _city.position))
+
+
+func test_the_preview_and_the_rules_agree_about_remembered_cities() -> void:
+	_approach()
+	_state.diplomacy.declare_war(_a, _b)
+	_watcher.moves_left = 10
+	for captured: bool in [false, true]:
+		if captured:
+			_give_city_to(_c)
+			_look()
+		var view: GameState = _view(_b)
+		var seen: Unit = view.get_entity(_watcher.id) as Unit
+		var real: Array[Vector2i] = Movement.search(_state, _rules, _watcher).destinations
+		var shown: Array[Vector2i] = Movement.search(view, _rules, seen).destinations
+		real.sort()
+		shown.sort()
+		assert_eq(shown, real, "captured: %s" % captured)
+		for hex: Vector2i in _state.map.tiles:
+			var way: Movement.Route = Movement.route(_state, _rules, _watcher, hex)
+			var preview: Movement.Route = Movement.route(view, _rules, seen, hex)
+			assert_eq(
+				preview.path if preview != null else [],
+				way.path if way != null else [],
+				"%s, captured: %s" % [hex, captured]
+			)
+
+
+func test_an_enemy_city_never_seen_only_stops_the_unit_when_it_gets_there() -> void:
+	var hidden: City = CityRules.found(_state, _rules, _c, _at(10, 4))
+	var short_sighted: UnitType = _rules.units["warrior"].duplicate()
+	short_sighted.sight = 1
+	_rules.units["warrior"] = short_sighted
+	_watcher.position = _far
+	_state.diplomacy.declare_war(_b, _c)
+	_watcher.moves_left = 10
+	var result: CommandResult = _simulation().submit(
+		QueueMoveCommand.create(_b, _watcher.id, _at(7, 4))
+	)
+	assert_eq(result.error, "")
+	assert_eq(_watcher.position, hidden.position + Vector2i(1, 0))
+
+
 func test_remembered_things_are_drawn_fogged() -> void:
 	var map_view: MapView = add_child_autofree(MapView.new())
 	map_view.show_map(_state.map)
@@ -292,6 +383,14 @@ func _leave() -> void:
 func _return() -> void:
 	_watcher.position = _near
 	_look()
+
+
+## The watcher, having seen the city, stands just out of sight of it.
+func _approach() -> void:
+	_leave()
+	_watcher.position = _at(6, 4)
+	_look()
+	assert_false(Visibility.visible_hexes(_state, _rules, _b).has(_city.position))
 
 
 func _give_city_to(player: int) -> void:
