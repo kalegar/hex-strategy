@@ -17,6 +17,19 @@ signal events_received(player_id: int, events: Array[GameEvent])
 signal command_rejected(player_id: int, reason: String)
 
 
+## Set by a screen that wants to keep drawing while the AI plays. Turns of AI
+## players then wait for advance(), in place of being played at once.
+var paced: bool = false
+
+
+## Whether an AI's turn is under way, or waiting for advance().
+@abstract func is_ai_playing() -> bool
+
+
+## Plays some of the AI's turn: at least one step, then more for up to this long.
+@abstract func advance(budget_msec: int) -> void
+
+
 ## The players controlled from this machine.
 @abstract func local_player_ids() -> Array[int]
 

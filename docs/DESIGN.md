@@ -53,7 +53,7 @@ A **turn** ends when every living player has finished it.
 - **Turn order:** the same every turn. At war, players act in player order; in hotseat, each turn starts with the first player.
 - **Turn timer:** needed for online play; not in the MVP.
 - **AI players:** act only after every human has finished the turn, at peace and at war, one at a time in player order. Only humans act simultaneously, and humans at war keep their alternating order among themselves (a war chain through an AI still joins them). An AI may attack on the turn it declares war.
-- **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them.
+- **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them. With only one human, as against the computer, there is none.
 - **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order.
 
 **AI players** (section 7.7) answer an offer the moment it is made, while the player who made it is still in their turn. This is the one thing an AI does out of turn. An offer from an AI waits for the human's turn like any other.
@@ -345,6 +345,8 @@ docs/
 ### 7.7 AI players
 
 An AI is a seat in the game, not part of the rules. It is given the same filtered view a human in that seat would get, and changes the game only through commands. `AiPlayer` (`src/ai/`) chooses; the session submits one command at a time and asks again with a fresh view. It gets no bonuses and sees nothing extra, and it uses no randomness, so the same game gives the same actions.
+
+The screen plays an AI turn a little each frame, so that it stays responsive, and the turn button says it is waiting. A headless session plays it all at once.
 
 A refused command is not tried again that turn. If an AI cannot finish its turn, or takes too many commands over it, the turn is ended for it, so that a fault cannot stall the game.
 

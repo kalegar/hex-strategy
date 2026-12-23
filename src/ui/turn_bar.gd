@@ -48,9 +48,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		end_turn_pressed.emit()
 
 
-## Names what the end turn button will do while something is still waiting.
-func show_waiting(city: City, unit: Unit, research: bool = false) -> void:
-	if city != null:
+## Names what the end turn button will do while something is still waiting. While
+## the computer plays it can do nothing.
+func show_waiting(city: City, unit: Unit, research: bool = false, computer: bool = false) -> void:
+	_end_turn.disabled = computer
+	if computer:
+		_end_turn.text = "Waiting for the computer…"
+	elif city != null:
 		_end_turn.text = "Choose production (Enter)"
 	elif research:
 		_end_turn.text = "Choose research (Enter)"
