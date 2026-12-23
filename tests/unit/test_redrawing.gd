@@ -148,3 +148,94 @@ func _map_view() -> MapView:
 	view.catalog = _rules.terrain
 	view.show_map(_map)
 	return view
+
+
+# Units (issue #138)
+
+## Counts how often a hex is searched for its units.
+class CountingState:
+	extends GameState
+	var lookups: int = 0
+
+	func units_at(hex: Vector2i) -> Array[Unit]:
+		lookups += 1
+		return super.units_at(hex)
+
+
+func test_the_flat_view_searches_no_hex_to_draw_units() -> void:
+	var state: CountingState = CountingState.new()
+	state.map = _map
+	var player: int = state.add_player("A").id
+	for column: int in [5, 5, 20, 40]:
+		_stand(state, "warrior", player, column)
+	var view: MapView = _map_view()
+	watch_signals(view.units)
+
+	view.units.show_units(state, _rules, view.layout)
+	await wait_process_frames(2)
+	view.units.select(state.entities.keys()[0])
+	await wait_process_frames(2)
+
+	assert_signal_emit_count(view.units, "draw", 2)
+	assert_eq(state.lookups, 0)
+
+
+func test_units_stand_and_shrink_by_how_many_share_their_hex() -> void:
+	var ship: UnitType = UnitType.new()
+	ship.id = "galley"
+	ship.naval = true
+	_rules.units["galley"] = ship
+	var state: GameState = GameState.new()
+	state.map = _map
+	var player: int = state.add_player("A").id
+	CityRules.found(state, _rules, player, Hex.from_offset(Vector2i(30, 4)))
+	# Each hex's units, listed in the order they are added.
+	var hexes: Array = [
+		[5, ["warrior"]],
+		[10, ["worker", "warrior"]],
+		[15, ["worker", "warrior", "galley"]],
+		[20, ["worker", "worker", "worker", "worker", "warrior", "worker"]],
+		[30, ["worker", "warrior"]],
+	]
+	var stacks: Array[Array] = []
+	for entry: Array in hexes:
+		var here: Array = []
+		for type_id: String in entry[1]:
+			here.append(_stand(state, type_id, player, entry[0]))
+		stacks.append(here)
+	var view: MapView = _map_view()
+	view.units.show_units(state, _rules, view.layout)
+
+	for here: Array in stacks:
+		# Ships, then military, then civilians, each in the order added.
+		var ranked: Array = []
+		for type_id: String in ["galley", "warrior", "worker"]:
+			ranked.append_array(here.filter(func(unit: Unit) -> bool: return unit.type_id == type_id))
+		for i: int in ranked.size():
+			var unit: Unit = ranked[i]
+			var at: String = "%s of %d" % [unit.type_id, ranked.size()]
+			assert_eq(view.units.place_of(unit.id), UnitLayer.places(ranked.size())[i], at)
+			assert_eq(view.units.scale_of(unit.id), UnitLayer.scale_for(ranked.size()), at)
+
+
+func test_units_are_grouped_again_for_each_new_state() -> void:
+	var state: GameState = GameState.new()
+	state.map = _map
+	var player: int = state.add_player("A").id
+	var stays: Unit = _stand(state, "warrior", player, 5)
+	var leaves: Unit = _stand(state, "worker", player, 5)
+	var view: MapView = _map_view()
+	view.units.show_units(state, _rules, view.layout)
+	assert_ne(view.units.place_of(stays.id), Vector2.ZERO)
+
+	leaves.position = Hex.from_offset(Vector2i(6, 4))
+	view.units.show_units(state, _rules, view.layout)
+
+	assert_eq(view.units.place_of(stays.id), Vector2.ZERO)
+	assert_eq(view.units.place_of(leaves.id), Vector2.ZERO)
+
+
+func _stand(state: GameState, type_id: String, player: int, column: int) -> Unit:
+	var unit: Unit = Unit.create(_rules.units[type_id], player, Hex.from_offset(Vector2i(column, 4)))
+	state.add_entity(unit)
+	return unit

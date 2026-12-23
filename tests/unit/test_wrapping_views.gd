@@ -183,6 +183,53 @@ func test_the_3d_view_asks_for_less_zooming_out() -> void:
 	assert_eq(camera.stretch, 1.0)
 
 
+# Moving everything round only when needed (issue #138)
+
+func test_in_3d_nothing_is_moved_while_the_camera_is_still() -> void:
+	var unit: Unit = _add("warrior", _at(0, 4))
+	var view: MapView = _map_view()
+	var camera: MapCamera = add_child_autofree(MapCamera.new())
+	var solid: MapView3D = _solid(view, camera)
+	camera.position = view.layout.hex_to_pixel(_at(59, 4))
+	solid.refresh()
+	var node: Node3D = solid.unit_node(unit.id)
+	var placed: float = node.position.x
+
+	node.position.x = placed + 5.0
+	solid.refresh()
+	assert_eq(node.position.x, placed + 5.0, "left alone")
+
+	camera.position = view.layout.hex_to_pixel(_at(58, 4))
+	solid.refresh()
+	assert_almost_eq(node.position.x, placed, 0.01, "the camera moved")
+
+
+func test_in_3d_what_is_rebuilt_is_placed_with_the_camera_still() -> void:
+	var unit: Unit = _add("warrior", _at(0, 4))
+	var view: MapView = _map_view()
+	var camera: MapCamera = add_child_autofree(MapCamera.new())
+	var solid: MapView3D = _solid(view, camera)
+	camera.position = view.layout.hex_to_pixel(_at(59, 4))
+	solid.refresh()
+	var node: Node3D = solid.unit_node(unit.id)
+	var placed: float = node.position.x
+
+	node.position.x = placed + 5.0
+	view.announce_world()
+	solid.refresh()
+	assert_almost_eq(node.position.x, placed, 0.01, "after the world changed")
+
+	# Markings alone, drawn on the far side of the seam from where they are made.
+	view.select(unit.position)
+	solid.refresh()
+	var marked: Array = solid.get_children().map(func(holder: Node) -> Array:
+		return holder.get_children().filter(func(child: Node) -> bool:
+			return child.get_meta(&"kind", "") == "selected"
+		)
+	).filter(func(found: Array) -> bool: return not found.is_empty())
+	assert_almost_eq((marked[0][0] as Node3D).position.x, placed, 0.01, "a new marking")
+
+
 # Helpers
 
 ## Every tile that fits, joined to the given one by tiles that fit.

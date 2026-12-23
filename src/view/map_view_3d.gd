@@ -53,6 +53,8 @@ var _borders: int = 0
 var _highlights: Dictionary[String, int] = {}
 var _world_dirty: bool = true
 var _markings_dirty: bool = true
+## The camera's x that everything was last placed around.
+var _placed_around: float = INF
 ## Where the right button went down on screen, or null.
 var _order_press: Variant = null
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
@@ -170,6 +172,8 @@ func refresh() -> void:
 	if _markings_dirty:
 		_markings_dirty = false
 		_build_markings()
+		# What is new has yet to be moved to the camera's side.
+		_placed_around = INF
 	_wrap_around()
 	overlay.queue_redraw()
 
@@ -185,8 +189,9 @@ func _shift(x: float) -> float:
 
 ## Keeps everything within half a map of the camera.
 func _wrap_around() -> void:
-	if not _map_view.shown_map().wraps:
+	if not _map_view.shown_map().wraps or _camera.position.x == _placed_around:
 		return
+	_placed_around = _camera.position.x
 	for node: Node3D in _world.get_children() + _pieces.get_children() \
 			+ _things.get_children() + _markings.get_children():
 		if not node.has_meta(&"home"):
@@ -436,18 +441,12 @@ func _update_units(state: GameState, rules: Ruleset) -> void:
 	var stacks: Dictionary[Vector2i, Array] = {}
 	var towns: Dictionary[Vector2i, bool] = {}
 	if state != null:
-		for entity: SimEntity in state.entities.values():
-			var unit: Unit = entity as Unit
-			if unit != null:
-				stacks.get_or_add(unit.position, []).append(unit)
-			elif entity is City:
-				towns[(entity as City).position] = true
+		stacks = UnitLayer.stacks(state, rules)
+		for city: City in state.cities():
+			towns[city.position] = true
 	var shown: Dictionary[int, bool] = {}
 	for hex: Vector2i in stacks:
 		var here: Array = stacks[hex]
-		here.sort_custom(func(a: Unit, b: Unit) -> bool:
-			return UnitLayer.before(rules, a, b)
-		)
 		for i: int in here.size():
 			var unit: Unit = here[i]
 			shown[unit.id] = true
