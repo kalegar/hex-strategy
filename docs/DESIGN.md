@@ -101,6 +101,7 @@ A **turn** ends when every living player has finished it.
 - Melee attackers take damage back. Ranged attackers do not.
 - Units heal when they do not act: 15 health a turn in their own territory, 10 in neutral land (including other players' land at peace) and 5 in the territory of a player they are at war with. The amounts are in `data/rules/combat.tres`.
 - Cities have health and defence and are captured by a melee unit. A city's maximum health is the base number in `data/rules/combat.tres` plus what its buildings add, and it heals back up to the new maximum. A captured city keeps its buildings and their bonuses.
+- Taking a city costs the attacker the damage it strikes back with, leaving at least 1 health. A city that is captured, or received in a deal, cannot fire until the next turn.
 - A melee winner advances and survives the fight. A civilian on its own is captured; ranged units cannot attack one.
 - Ranged units can fire on anything in range that their owner can see. They can weaken a city but not take it.
 - A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.

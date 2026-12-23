@@ -174,6 +174,60 @@ func test_capturing_a_city() -> void:
 		assert_eq(_state.owner_of(hex), _a)
 
 
+func test_taking_a_city_costs_what_the_preview_says() -> void:
+	# The capital is elsewhere, so that taking this city does not end the game.
+	_city(_b, _at(10, 7))
+	var city: City = _city(_b, _at(5, 4))
+	city.health = 1
+	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+	var expected: Combat.Forecast = Combat.forecast(_state, _rules, warrior, city.position)
+
+	var result: CommandResult = _simulation.submit(
+		AttackCommand.create(_a, warrior.id, city.position)
+	)
+
+	assert_eq(city.owner_id, _a)
+	assert_gt(expected.taken_min, 0)
+	assert_between(100 - warrior.health, expected.taken_min, expected.taken_max)
+	assert_eq(result.events[0].data["taken"], 100 - warrior.health)
+
+
+func test_the_unit_that_takes_a_city_survives_it() -> void:
+	# The capital is elsewhere, so that taking this city does not end the game.
+	_city(_b, _at(10, 7))
+	var city: City = _city(_b, _at(5, 4))
+	city.health = 1
+	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+	warrior.health = 1
+	_attack(warrior, city.position)
+	assert_eq(city.owner_id, _a)
+	assert_eq([warrior.health, warrior.position], [1, city.position])
+
+
+func test_a_captured_city_cannot_fire_until_the_next_turn() -> void:
+	# The capital is elsewhere, so that taking this city does not end the game.
+	_city(_b, _at(10, 7))
+	var city: City = _city(_b, _at(5, 4))
+	city.health = 1
+	var warrior: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+	var enemy: Unit = _add("warrior", _b, city.position + Vector2i(2, 0))
+	_attack(warrior, city.position)
+
+	var shot: CityAttackCommand = CityAttackCommand.create(_a, city.id, enemy.position)
+	assert_eq(_simulation.submit(shot).error, "The city has already fired")
+	_next_turn()
+	assert_eq(_simulation.submit(shot).error, "")
+
+
+func test_the_message_for_a_capture_tells_what_it_cost() -> void:
+	var outcome: Dictionary = {
+		"dealt": 1, "taken": 12, "destroyed": false, "lost": false, "captured": true,
+	}
+	assert_eq(load("res://src/ui/main.gd").describe_combat(outcome), "Captured! Took 12 damage.")
+	outcome["taken"] = 0
+	assert_eq(load("res://src/ui/main.gd").describe_combat(outcome), "Captured!")
+
+
 func test_resting_units_and_cities_heal() -> void:
 	var city: City = _city(_a, _at(2, 4))
 	city.health = 50

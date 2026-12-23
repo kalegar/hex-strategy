@@ -192,6 +192,9 @@ static func resolve(
 		outcome["dealt"] = dealt
 		if city.health <= 0:
 			_capture_city(state, rules, city, attacker.owner_id)
+			# Taking a city costs what the fight did, which the captor survives.
+			attacker.health = maxi(1, attacker.health - taken)
+			outcome["taken"] = taken
 			_advance(state, rules, attacker, hex)
 			outcome["captured"] = true
 			return outcome
@@ -409,6 +412,8 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 			state.remove_entity(unit.id)
 	var loser: int = city.owner_id
 	city.owner_id = captor
+	# Not turned on its former owner on the turn it falls.
+	city.has_fired = true
 	city.health = max_health(rules, city) / 2
 	city.population = maxi(1, city.population - 1)
 	city.queue.clear()
