@@ -1,0 +1,144 @@
+class_name AiCities
+## What an AI builds in its cities, and what it researches. Judged from the AI's
+## own view.
+
+
+## How many cities the AI wants on this map.
+static func target(view: GameState, rules: Ruleset) -> int:
+	@warning_ignore("integer_division")
+	var by_size: int = view.map.width * view.map.height / rules.ai.hexes_per_city
+	return clampi(by_size, rules.ai.min_cities, rules.ai.max_cities)
+
+
+## What to queue in an idle city, best first. Empty if nothing is worth building,
+## and the city is then left idle.
+static func production(
+	view: GameState, rules: Ruleset, player_id: int, city: City
+) -> Array[Command]:
+	var cities: int = 0
+	var soldiers: int = 0
+	var settlers: int = 0
+	var coming: Array[String] = []
+	for other: City in view.cities():
+		if other.owner_id == player_id:
+			cities += 1
+			coming.append_array(other.queue)
+	for entity: SimEntity in view.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.owner_id == player_id:
+			coming.append(unit.type_id)
+	for id: String in coming:
+		if not rules.units.has(id):
+			continue
+		if rules.units[id].founds_cities:
+			settlers += 1
+		elif is_soldier(rules.units[id]):
+			soldiers += 1
+
+	var guards: int = cities * rules.ai.defenders_per_city + rules.ai.explorers
+	var army: Array[String] = _soldiers(rules)
+	var affordable: bool = _can_pay_another(view, rules, player_id, soldiers)
+	var founders: Array[String] = _units(rules, func(type: UnitType) -> bool: return type.founds_cities)
+	var buildings: Array[String] = _buildings(view, rules, player_id)
+
+	var wanted: Array[String] = []
+	if affordable and soldiers < guards:
+		wanted.append_array(army)
+	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers:
+		wanted.append_array(founders)
+	wanted.append_array(buildings)
+	if affordable and soldiers < guards + rules.ai.spare_military:
+		wanted.append_array(army)
+
+	var result: Array[Command] = []
+	for id: String in wanted:
+		var command: SetProductionCommand = SetProductionCommand.create(
+			player_id, city.id, [id] as Array[String]
+		)
+		if command.validate(view, rules).is_empty():
+			result.append(command)
+	return result
+
+
+## Every technology still unknown: those the data asks for first, then the
+## cheapest. Choosing one also queues what it rests on.
+static func research(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var ids: Array[String] = _ordered(rules.technologies, rules.ai.research_order)
+	var result: Array[Command] = []
+	for id: String in ids:
+		if not view.players[player_id].researched.has(id):
+			result.append(ResearchCommand.create(player_id, id))
+	return result
+
+
+## A unit that fights on land. Ships are left out until the AI can use them.
+static func is_soldier(type: UnitType) -> bool:
+	return type.unit_class == UnitType.UnitClass.MILITARY and not type.naval
+
+
+## The strongest first.
+static func _soldiers(rules: Ruleset) -> Array[String]:
+	var result: Array[String] = _units(rules, is_soldier)
+	result.sort_custom(func(a: String, b: String) -> bool:
+		var first: UnitType = rules.units[a]
+		var second: UnitType = rules.units[b]
+		var strength_a: int = maxi(first.strength, first.ranged_strength)
+		var strength_b: int = maxi(second.strength, second.ranged_strength)
+		if strength_a != strength_b:
+			return strength_a > strength_b
+		return first.cost < second.cost if first.cost != second.cost else a < b
+	)
+	return result
+
+
+## The units that pass the test, cheapest first.
+static func _units(rules: Ruleset, wanted: Callable) -> Array[String]:
+	return _ordered(rules.units, []).filter(
+		func(id: String) -> bool: return wanted.call(rules.units[id])
+	)
+
+
+## Buildings in the order to build them. Those that earn gold go first while the
+## AI is losing it.
+static func _buildings(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
+	var result: Array[String] = _ordered(rules.buildings, rules.ai.build_order)
+	if _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id):
+		var earning: Callable = func(id: String) -> bool: return rules.buildings[id].gold > 0
+		return result.filter(earning) + result.filter(
+			func(id: String) -> bool: return not earning.call(id)
+		)
+	return result
+
+
+## The IDs named in `first` that exist, then the rest by cost and ID.
+static func _ordered(definitions: Dictionary, first: Array[String]) -> Array[String]:
+	var rest: Array[String] = []
+	rest.assign(definitions.keys())
+	rest.sort_custom(func(a: String, b: String) -> bool:
+		var cost_a: int = definitions[a].cost
+		var cost_b: int = definitions[b].cost
+		return cost_a < cost_b if cost_a != cost_b else a < b
+	)
+	var result: Array[String] = []
+	for id: String in first:
+		if definitions.has(id) and not result.has(id):
+			result.append(id)
+	for id: String in rest:
+		if not result.has(id):
+			result.append(id)
+	return result
+
+
+static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
+	return Economy.income(view, rules, player_id) + Economy.trade_balance(view, player_id)
+
+
+## Whether the treasury can carry one military unit more than `soldiers`.
+static func _can_pay_another(
+	view: GameState, rules: Ruleset, player_id: int, soldiers: int
+) -> bool:
+	var paid: int = soldiers + 1 - rules.economy.free_military_units
+	if paid <= 0:
+		return true
+	var left: int = _income(view, rules, player_id) - paid * rules.economy.military_upkeep
+	return left >= rules.ai.min_gold_per_turn

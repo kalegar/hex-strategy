@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AiSettings" format=3]
+
+[ext_resource type="Script" path="res://src/sim/ai_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+hexes_per_city = 200
+min_cities = 3
+max_cities = 8
+max_settlers = 1
+explorers = 1
+defenders_per_city = 1
+spare_military = 2
+min_gold_per_turn = 0
+settle_radius = 8
+first_city_radius = 2
+site_food_weight = 3
+site_production_weight = 2
+site_gold_weight = 1
+site_coast_bonus = 3
+site_unseen_value = 3
+site_distance_penalty = 2
+site_good_enough_percent = 100
+research_order = Array[String](["mining", "agriculture", "iron_working", "animal_husbandry", "sailing", "writing", "archery", "roads", "currency", "masonry"])
+build_order = Array[String](["monument", "granary", "workshop", "library", "market", "walls"])

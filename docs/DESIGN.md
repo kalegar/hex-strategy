@@ -54,7 +54,7 @@ A **turn** ends when every living player has finished it.
 - **Turn timer:** needed for online play; not in the MVP.
 - **AI players:** act only after every human has finished the turn, at peace and at war, one at a time in player order. Only humans act simultaneously, and humans at war keep their alternating order among themselves (a war chain through an AI still joins them). An AI may attack on the turn it declares war.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them. With only one human, as against the computer, there is none.
-- **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order.
+- **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order. For now an AI may leave a city with nothing to build (section 7.7).
 
 **AI players** (section 7.7) answer an offer the moment it is made, while the player who made it is still in their turn. This is the one thing an AI does out of turn. An offer from an AI waits for the human's turn like any other.
 
@@ -350,7 +350,13 @@ The screen plays an AI turn a little each frame, so that it stays responsive, an
 
 A refused command is not tried again that turn. If an AI cannot finish its turn, or takes too many commands over it, the turn is ended for it, so that a fault cannot stall the game.
 
-So far an AI only does what ending a turn requires: it queues the cheapest thing each city can build, researches the cheapest technology and skips its units. It accepts a plain peace treaty and turns down every other offer.
+**Cities.** In an idle city an AI builds, in this order: a defender, if it has too few; a settler, while it has fewer cities than it wants; buildings; and a few spare military units. The number of cities it wants grows with the map. It builds no military unit it cannot pay for, and puts buildings that earn gold first while losing it. Once nothing is worth building it leaves the city idle, which a human cannot do. That exception goes when cities can turn production into gold or science (#127).
+
+**Research.** An AI takes the technologies its data lists first, then the cheapest.
+
+**Units.** A settler founds a city where it stands if nowhere it knows of is better, and otherwise heads there. Tiles it has never seen are given a small guessed value, so that it will look before settling poor land. One military unit explores, one guards each city and any others explore too. A unit with nothing left to do rests.
+
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, buy buildings, or go to war. It accepts a plain peace treaty and turns down every other offer.
 
 ## 8. MVP
 

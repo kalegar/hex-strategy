@@ -78,6 +78,8 @@ func test_the_ai_plays_once_the_human_has_finished() -> void:
 func test_the_ai_decides_everything_its_turn_needs() -> void:
 	_new_game([false, true])
 	_add_technology()
+	# So that the warrior has nowhere to go but the city.
+	_rules.ai.explorers = 0
 	var city: City = CityRules.found(_state, _rules, 2, Vector2i(10, 2))
 	_unit(2, "warrior", Vector2i(10, 1))
 	_unit(2, "worker", Vector2i(11, 1))
