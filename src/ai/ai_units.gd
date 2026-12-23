@@ -2,8 +2,9 @@ class_name AiUnits
 ## What an AI does with a unit that is waiting for orders. Judged from the AI's
 ## own view.
 ##
-## Settlers go to the best site for a city. Some military units explore, one
-## guards each city, and any others explore too. A unit with nothing left to do
+## Settlers go to the best site for a city, keeping away from enemies. Some
+## military units explore, one guards each city, and any others explore too,
+## unless a city is under threat. A unit with nothing left to do
 ## is put to rest, so that it is not asked about again.
 
 ## How far around a site its land is counted, and how many of the best tiles.
@@ -18,24 +19,30 @@ static func commands(
 ) -> Array[Command]:
 	var type: UnitType = rules.units[unit.type_id]
 	var result: Array[Command] = []
+	# A soldier with no city to guard, while one is under threat.
+	var waiting: bool = false
 	if type.founds_cities:
 		result = _settle(view, rules, player_id, unit)
 	elif AiCities.is_soldier(type):
-		var post: City = _post(view, rules, player_id, unit)
-		if post == null:
-			result = _explore(view, rules, player_id, unit)
-		elif post.position == unit.position:
+		var guarded: City = post(view, rules, player_id, unit)
+		if guarded == null:
+			# With a city under threat, AiWar moves it, and it waits there.
+			waiting = not AiWar.threatened(view, rules, player_id).is_empty()
+			if not waiting:
+				result = _explore(view, rules, player_id, unit)
+		elif guarded.position == unit.position:
 			result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.FORTIFY))
 		else:
-			result = _go(view, rules, player_id, unit, func(hex: Vector2i) -> bool:
-				return hex == post.position
+			result = go(view, rules, player_id, unit, func(hex: Vector2i) -> bool:
+				return hex == guarded.position
 			)
 	if result.is_empty():
 		var rest: Unit.Order = Unit.Order.SLEEP
 		if AiCities.is_soldier(type):
 			rest = Unit.Order.FORTIFY
-		# A settler stays awake, as a place for it may yet be found.
-		if not type.founds_cities:
+		# A settler stays awake, as a place for it may yet be found, and so does a
+		# soldier waiting out a threat, to be asked again once it is over.
+		if not type.founds_cities and not waiting:
 			result.append(SetOrderCommand.create(player_id, unit.id, rest))
 	result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.SKIP))
 	return result
@@ -43,7 +50,7 @@ static func commands(
 
 ## The city this military unit is to guard, or null if it is to explore. The
 ## oldest units explore; each city then takes the nearest of the others.
-static func _post(view: GameState, rules: Ruleset, player_id: int, unit: Unit) -> City:
+static func post(view: GameState, rules: Ruleset, player_id: int, unit: Unit) -> City:
 	var free: Array[Unit] = Economy.military_units(view, rules, player_id).filter(
 		func(other: Unit) -> bool: return AiCities.is_soldier(rules.units[other.type_id])
 	)
@@ -63,12 +70,13 @@ static func _post(view: GameState, rules: Ruleset, player_id: int, unit: Unit) -
 	return null
 
 
-## Toward the closest hex never seen.
+## Toward the closest hex never seen, not stopping on a hex to avoid.
 static func _explore(
-	view: GameState, rules: Ruleset, player_id: int, unit: Unit
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, avoid: Dictionary = {}
 ) -> Array[Command]:
 	var seen: Dictionary = view.explored.get(player_id, {})
-	return _go(view, rules, player_id, unit, func(hex: Vector2i) -> bool: return not seen.has(hex))
+	return go(view, rules, player_id, unit, func(hex: Vector2i) -> bool: return not seen.has(hex),
+			avoid)
 
 
 ## Founds a city here if this is as good a place as any, and otherwise heads for
@@ -78,14 +86,27 @@ static func _settle(
 ) -> Array[Command]:
 	var has_city: bool = Research.has_city(view, player_id)
 	var radius: int = rules.ai.settle_radius if has_city else rules.ai.first_city_radius
-	var sites: Array[Array] = _sites(view, rules, player_id, unit, radius)
+	# The first city is not to be put off by an enemy, as there is nowhere to go.
+	var danger: Dictionary[Vector2i, bool] = {}
+	if has_city:
+		danger = AiWar.danger(view, rules, player_id)
+	if danger.has(unit.position):
+		var home: Array[Command] = go(view, rules, player_id, unit, func(at: Vector2i) -> bool:
+			var city: City = view.city_at(at)
+			return city != null and city.owner_id == player_id
+		)
+		if not home.is_empty():
+			return home
+	var sites: Array[Array] = _sites(view, rules, player_id, unit, radius, danger)
 	if sites.is_empty():
 		# Anywhere at all that is known.
-		sites = _sites(view, rules, player_id, unit, view.map.width + view.map.height)
+		sites = _sites(
+			view, rules, player_id, unit, view.map.width + view.map.height, danger
+		)
 	if sites.is_empty():
-		return _explore(view, rules, player_id, unit)
+		return _explore(view, rules, player_id, unit, danger)
 	var found: FoundCityCommand = FoundCityCommand.create(player_id, unit.id)
-	if found.validate(view, rules).is_empty():
+	if not danger.has(unit.position) and found.validate(view, rules).is_empty():
 		var here: int = _site_value(view, rules, player_id, unit.position)
 		if here * 100 >= sites[0][0] * rules.ai.site_good_enough_percent:
 			return [found]
@@ -93,25 +114,26 @@ static func _settle(
 		var hex: Vector2i = site[1]
 		if hex == unit.position:
 			return [found]
-		var way: Array[Command] = _go(view, rules, player_id, unit, func(at: Vector2i) -> bool:
+		var way: Array[Command] = go(view, rules, player_id, unit, func(at: Vector2i) -> bool:
 			return at == hex
-		)
+		, danger)
 		if not way.is_empty():
 			return way
-	return _explore(view, rules, player_id, unit)
+	return _explore(view, rules, player_id, unit, danger)
 
 
 ## Every known place a city could be founded within `radius` of the unit, as
-## [value, hex], best first.
+## [value, hex], best first. None in a hex to avoid.
 static func _sites(
-	view: GameState, rules: Ruleset, player_id: int, unit: Unit, radius: int
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, radius: int,
+	avoid: Dictionary
 ) -> Array[Array]:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var cities: Array[City] = view.cities()
 	var result: Array[Array] = []
 	for hex: Vector2i in view.map.hexes_in_range(unit.position, radius):
 		var tile: Tile = view.map.get_tile(hex)
-		if tile == null or not seen.has(hex) or rules.terrain.is_water(tile) \
+		if tile == null or not seen.has(hex) or avoid.has(hex) or rules.terrain.is_water(tile) \
 				or not rules.terrain.is_passable(tile) \
 				or view.owner_of(hex) not in [0, player_id]:
 			continue
@@ -165,9 +187,11 @@ static func _tile_value(rules: Ruleset, tile: Tile) -> int:
 
 
 ## A move as far as this turn allows along the shortest way to a hex that is a
-## goal. Empty if there is no way, or no step can be taken.
-static func _go(
-	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable
+## goal, not stopping on a hex to avoid. Empty if there is no way, or no step can
+## be taken.
+static func go(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
+	avoid: Dictionary = {}
 ) -> Array[Command]:
 	var path: Array[Vector2i] = _path(view, rules, player_id, unit, is_goal)
 	var result: Array[Command] = []
@@ -177,7 +201,7 @@ static func _go(
 	var reachable: Array[Vector2i] = Movement.search(view, rules, unit).destinations
 	for i: int in range(path.size() - 1, -1, -1):
 		# Not onto unseen ground, where water would stop the unit short for nothing.
-		if seen.has(path[i]) and reachable.has(path[i]):
+		if seen.has(path[i]) and reachable.has(path[i]) and not avoid.has(path[i]):
 			result.append(MoveUnitCommand.create(player_id, unit.id, path[i]))
 			break
 	return result

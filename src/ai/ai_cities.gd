@@ -44,6 +44,10 @@ static func production(
 	var wanted: Array[String] = []
 	if affordable and soldiers < guards:
 		wanted.append_array(army)
+	# At war, more soldiers come before growing.
+	if affordable and soldiers < guards + rules.ai.war_soldiers \
+			and AiWar.is_at_war(view, player_id):
+		wanted.append_array(army)
 	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers:
 		wanted.append_array(founders)
 	wanted.append_array(buildings)
