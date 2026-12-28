@@ -349,7 +349,7 @@ docs/
 
 An AI is a seat in the game, not part of the rules. It is given the same filtered view a human in that seat would get, and changes the game only through commands. `AiPlayer` (`src/ai/`) chooses; the session submits one command at a time and asks again with a fresh view. It gets no bonuses and sees nothing extra, and it uses no randomness, so the same game gives the same actions.
 
-The screen plays an AI turn a little each frame, so that it stays responsive, and the turn button says it is waiting. A headless session plays it all at once.
+The screen plays an AI turn a little each frame, so that it stays responsive, and the turn button says it is waiting. It is not redrawn for an AI command that changes nothing the player can tell. A headless session plays it all at once.
 
 A refused command is not tried again that turn. If an AI cannot finish its turn, or takes too many commands over it, the turn is ended for it, so that a fault cannot stall the game.
 
