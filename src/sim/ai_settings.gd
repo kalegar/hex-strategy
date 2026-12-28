@@ -78,6 +78,25 @@ extends Resource
 @export var peace_city_value: int = 200
 @export var peace_citizen_value: int = 50
 @export var peace_borders_value: int = 10
+## Workers wanted for each city, and the most in all.
+@export var workers_per_city: int = 1
+@export var max_workers: int = 6
+## What a job for a worker is worth: connecting a resource, each point of yield an
+## improvement adds (weighted as for a city's site, and double for what the city
+## is short of), more for a tile a citizen is on, and a stretch of road between
+## its cities. Each step to get there takes off the penalty.
+@export var worker_strategic_value: int = 100
+@export var worker_luxury_value: int = 40
+@export var worker_yield_value: int = 5
+@export var worker_worked_bonus: int = 10
+@export var worker_road_value: int = 24
+@export var worker_distance_penalty: int = 3
+## A city with less spare food than this is short of food, and otherwise of
+## production.
+@export var worker_food_surplus: int = 2
+## A worker keeps settler_danger from an enemy in sight, and from where one was
+## seen for this many turns after.
+@export var worker_caution_turns: int = 3
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.

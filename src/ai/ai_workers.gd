@@ -1,0 +1,257 @@
+class_name AiWorkers
+## What an AI does with the units that build improvements. Judged from the AI's
+## own view.
+##
+## Each takes the job worth most for the steps it takes to get there: connecting
+## a resource, improving a tile of a city, or laying road between its cities.
+## They fall back to a city from an enemy, and leave alone work near one. A
+## worker with nothing to do is left awake.
+##
+## Nothing is remembered between calls. The workers choose in the same order each
+## time, so each finds the same job as before, or a better one.
+
+
+## Something a worker could do.
+class Job:
+	var hex: Vector2i
+	var improvement: String
+	var value: int
+
+	func _init(at: Vector2i, built: String, worth: int) -> void:
+		hex = at
+		improvement = built
+		value = worth
+
+
+## What to tell the first builder that has something to do. Empty if none has.
+static func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var builders: Array[Unit] = units(view, rules, player_id)
+	var result: Array[Command] = []
+	if builders.is_empty():
+		return result
+	var danger: Dictionary[Vector2i, bool] = _danger(view, rules, player_id)
+	# Those at work keep their tiles.
+	var taken: Dictionary[Vector2i, bool] = {}
+	for unit: Unit in builders:
+		if unit.order == Unit.Order.BUILD and not danger.has(unit.position):
+			taken[unit.position] = true
+	var open: Array[Job] = []
+	var looked: bool = false
+	for unit: Unit in builders:
+		if unit.moves_left <= 0:
+			continue
+		if danger.has(unit.position):
+			result = _retreat(view, rules, player_id, unit, danger)
+		elif unit.order not in [Unit.Order.BUILD, Unit.Order.SKIP]:
+			# Looking for work is dear, so only once somebody is free for it.
+			if not looked:
+				open = jobs(view, rules, player_id)
+				looked = true
+			result = _work(view, rules, player_id, unit, open, taken, danger)
+		if not result.is_empty():
+			return result
+	return result
+
+
+## A civilian that builds improvements. A unit that also fights or founds cities
+## is used for that instead.
+static func is_worker(type: UnitType) -> bool:
+	return type.builds_improvements and not type.founds_cities and not AiCities.is_soldier(type)
+
+
+## The player's workers.
+static func units(view: GameState, rules: Ruleset, player_id: int) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for entity: SimEntity in view.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.owner_id == player_id and is_worker(rules.units[unit.type_id]):
+			result.append(unit)
+	return result
+
+
+## Every job there is, at most one a tile, the most valuable first.
+static func jobs(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
+	var best: Dictionary[Vector2i, Job] = {}
+	for city: City in view.cities():
+		if city.owner_id != player_id:
+			continue
+		var hungry: bool = CityRules.food_surplus(view, rules, city) < rules.ai.worker_food_surplus
+		for hex: Vector2i in view.tiles_of_city(city.id):
+			for id: String in rules.terrain.improvements:
+				if rules.terrain.improvements[id].road:
+					continue
+				var value: int = _value(view, rules, player_id, city, hex, id, hungry)
+				if value > 0 and (not best.has(hex) or value > best[hex].value):
+					best[hex] = Job.new(hex, id, value)
+	for job: Job in _roads(view, rules, player_id):
+		if not best.has(job.hex) or job.value > best[job.hex].value:
+			best[job.hex] = job
+	var result: Array[Job] = []
+	result.assign(best.values())
+	result.sort_custom(func(a: Job, b: Job) -> bool:
+		return a.value > b.value if a.value != b.value else a.hex < b.hex
+	)
+	return result
+
+
+## What building this on a tile of the city is worth. 0 if it cannot be done, or
+## would gain nothing.
+static func _value(
+	view: GameState, rules: Ruleset, player_id: int, city: City, hex: Vector2i, id: String,
+	hungry: bool
+) -> int:
+	if not BuildCommand.site_problem(view, rules, player_id, hex, id).is_empty():
+		return 0
+	var tile: Tile = Resources.known_tile(view, rules, view.map.get_tile(hex), player_id)
+	var resource: ResourceType = rules.terrain.resources.get(tile.resource_id)
+	if resource != null:
+		# One already connected keeps what connects it.
+		if tile.improvement_id == resource.improvement:
+			return 0
+		if resource.improvement == id and Resources.is_usable(view, rules, player_id, resource.id):
+			return rules.ai.worker_strategic_value if resource.kind == ResourceType.Kind.STRATEGIC \
+					else rules.ai.worker_luxury_value
+	# What is built is not replaced otherwise, or a city's changing needs would have
+	# its workers building over their own work.
+	if not tile.improvement_id.is_empty():
+		return 0
+	var after: Tile = tile.copy()
+	after.improvement_id = id
+	var old: Yields = rules.terrain.yields(tile)
+	var new: Yields = rules.terrain.yields(after)
+	var gain: int = rules.ai.site_food_weight * (2 if hungry else 1) * (new.food - old.food) \
+			+ rules.ai.site_production_weight * (1 if hungry else 2) \
+					* (new.production - old.production) \
+			+ rules.ai.site_gold_weight * (new.gold - old.gold)
+	if gain <= 0:
+		return 0
+	return rules.ai.worker_yield_value * gain \
+			+ (rules.ai.worker_worked_bonus if city.worked.has(hex) else 0)
+
+
+## The road still missing between each city and the nearest of those before it.
+static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
+	var seen: Dictionary = view.explored.get(player_id, {})
+	var result: Array[Job] = []
+	var roads: Array = rules.terrain.improvements.keys().filter(
+		func(id: String) -> bool: return rules.terrain.improvements[id].road
+	)
+	if roads.is_empty():
+		return result
+	var road: String = roads[0]
+	var joined: Array[City] = []
+	for city: City in view.cities():
+		if city.owner_id != player_id:
+			continue
+		var nearest: City = null
+		for other: City in joined:
+			if nearest == null or view.map.distance(city.position, other.position) \
+					< view.map.distance(city.position, nearest.position):
+				nearest = other
+		joined.append(city)
+		if nearest == null:
+			continue
+		for hex: Vector2i in _way(view, rules, player_id, city.position, nearest.position):
+			# A stretch not seen yet waits until it has been.
+			if seen.has(hex) \
+					and BuildCommand.site_problem(view, rules, player_id, hex, road).is_empty():
+				result.append(Job.new(hex, road, rules.ai.worker_road_value))
+	return result
+
+
+## The shortest way for a road, over land that is nobody else's. Unseen hexes
+## count as open, as in AiUnits.path.
+static func _way(
+	view: GameState, rules: Ruleset, player_id: int, from: Vector2i, to: Vector2i
+) -> Array[Vector2i]:
+	var seen: Dictionary = view.explored.get(player_id, {})
+	var previous: Dictionary[Vector2i, Vector2i] = {from: from}
+	var frontier: Array[Vector2i] = [from]
+	var next_index: int = 0
+	while next_index < frontier.size():
+		var at: Vector2i = frontier[next_index]
+		next_index += 1
+		for hex: Vector2i in view.map.neighbors(at):
+			var tile: Tile = view.map.get_tile(hex)
+			if tile == null or previous.has(hex) \
+					or (seen.has(hex) and (rules.terrain.is_water(tile) \
+							or not rules.terrain.is_passable(tile)
+							or view.owner_of(hex) not in [0, player_id])):
+				continue
+			previous[hex] = at
+			if hex == to:
+				var result: Array[Vector2i] = []
+				while hex != from:
+					result.append(hex)
+					hex = previous[hex]
+				return result
+			frontier.append(hex)
+	return []
+
+
+## The hexes too close to an enemy: one in sight, or one seen lately, or a worker
+## would walk back as soon as it had fled out of sight of it.
+static func _danger(
+	view: GameState, rules: Ruleset, player_id: int
+) -> Dictionary[Vector2i, bool]:
+	var result: Dictionary[Vector2i, bool] = AiWar.danger(view, rules, player_id)
+	for seen: Sighting in view.sightings_of(player_id).values():
+		if view.turn - seen.turn > rules.ai.worker_caution_turns \
+				or not view.diplomacy.at_war(player_id, seen.owner_id):
+			continue
+		for hex: Vector2i in view.map.hexes_in_range(seen.position, rules.ai.settler_danger):
+			result[hex] = true
+	return result
+
+
+## Toward the job worth most to this unit that no other has taken, or starting on
+## it. The job is added to the taken ones.
+static func _work(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, open: Array[Job],
+	taken: Dictionary[Vector2i, bool], danger: Dictionary[Vector2i, bool]
+) -> Array[Command]:
+	var choices: Array[Array] = []
+	for job: Job in open:
+		if taken.has(job.hex) or danger.has(job.hex):
+			continue
+		var score: int = job.value \
+				- rules.ai.worker_distance_penalty * view.map.distance(unit.position, job.hex)
+		choices.append([score, choices.size(), job])
+	choices.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] > b[0] if a[0] != b[0] else a[1] < b[1]
+	)
+	for choice: Array in choices:
+		var job: Job = choice[2]
+		if job.hex == unit.position:
+			taken[job.hex] = true
+			return [BuildCommand.create(player_id, unit.id, job.improvement)]
+		var way: Array[Vector2i] = AiUnits.path(view, rules, player_id, unit,
+			func(hex: Vector2i) -> bool: return hex == job.hex
+		)
+		if way.is_empty():
+			continue
+		taken[job.hex] = true
+		# It may be on its way, with no step to take until next turn.
+		return AiUnits.go(view, rules, player_id, unit,
+			func(hex: Vector2i) -> bool: return hex == job.hex, danger
+		)
+	return []
+
+
+## To a city, or failing that anywhere out of the enemy's reach. A unit already in
+## a city stays.
+static func _retreat(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit,
+	danger: Dictionary[Vector2i, bool]
+) -> Array[Command]:
+	var is_home: Callable = func(hex: Vector2i) -> bool:
+		var city: City = view.city_at(hex)
+		return city != null and city.owner_id == player_id
+	if is_home.call(unit.position):
+		return []
+	var way: Array[Command] = AiUnits.go(view, rules, player_id, unit, is_home)
+	if way.is_empty():
+		way = AiUnits.go(view, rules, player_id, unit,
+			func(hex: Vector2i) -> bool: return not danger.has(hex), danger
+		)
+	return way

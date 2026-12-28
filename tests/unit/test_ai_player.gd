@@ -88,10 +88,13 @@ func test_the_ai_decides_everything_its_turn_needs() -> void:
 	var sent: Array = _commands_of(2)
 	assert_has(sent, "set_production")
 	assert_has(sent, "research")
-	assert_eq(sent.count("set_order"), 2)
+	# The warrior is told to fortify, and the worker sets off to a tile.
+	assert_eq(sent.count("set_order"), 1)
 	assert_eq(sent.back(), "end_turn")
 	assert_false(city.queue.is_empty())
 	assert_false(_state.players[2].research_queue.is_empty())
+	_end(1)
+	assert_eq(_commands_of(2).count("build"), 1)
 
 
 func test_the_ai_keeps_playing_turn_after_turn() -> void:

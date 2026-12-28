@@ -42,8 +42,9 @@ static func commands(
 		if AiCities.is_soldier(type):
 			rest = Unit.Order.FORTIFY
 		# A settler stays awake, as a place for it may yet be found, and so does a
-		# soldier waiting out a threat, to be asked again once it is over.
-		if not type.founds_cities and not waiting:
+		# soldier waiting out a threat, to be asked again once it is over. So does a
+		# worker, which AiWorkers moves once there is work.
+		if not type.founds_cities and not waiting and not AiWorkers.is_worker(type):
 			result.append(SetOrderCommand.create(player_id, unit.id, rest))
 	result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.SKIP))
 	return result

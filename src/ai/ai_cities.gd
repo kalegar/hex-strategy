@@ -19,6 +19,7 @@ static func production(
 	var soldiers: int = 0
 	var settlers: int = 0
 	var ranged: int = 0
+	var workers: int = 0
 	var coming: Array[String] = []
 	for other: City in view.cities():
 		if other.owner_id == player_id:
@@ -33,6 +34,8 @@ static func production(
 			continue
 		if rules.units[id].founds_cities:
 			settlers += 1
+		elif AiWorkers.is_worker(rules.units[id]):
+			workers += 1
 		elif is_soldier(rules.units[id]):
 			soldiers += 1
 			if Combat.is_ranged(rules.units[id]):
@@ -58,6 +61,10 @@ static func production(
 			wanted.append_array(army)
 	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers:
 		wanted.append_array(founders)
+	# A worker only while there is a job that none of them could be doing.
+	if workers < mini(cities * rules.ai.workers_per_city, rules.ai.max_workers) \
+			and AiWorkers.jobs(view, rules, player_id).size() > workers:
+		wanted.append_array(_units(rules, AiWorkers.is_worker))
 	wanted.append_array(buildings)
 	if affordable and soldiers < guards + rules.ai.spare_military:
 		wanted.append_array(army)

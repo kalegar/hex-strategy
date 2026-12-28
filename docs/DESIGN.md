@@ -353,11 +353,13 @@ The screen plays an AI turn a little each frame, so that it stays responsive, an
 
 A refused command is not tried again that turn. If an AI cannot finish its turn, or takes too many commands over it, the turn is ended for it, so that a fault cannot stall the game.
 
-**Cities.** In an idle city an AI builds, in this order: a defender, if it has too few; a settler, while it has fewer cities than it wants; buildings; and a few spare military units. The number of cities it wants grows with the map. It builds no military unit it cannot pay for, and puts buildings that earn gold first while losing it. Once nothing is worth building it leaves the city idle, which a human cannot do. That exception goes when cities can turn production into gold or science (#127).
+**Cities.** In an idle city an AI builds, in this order: a defender, if it has too few; a settler, while it has fewer cities than it wants; a worker, while it has fewer than one a city (6 at most) and there is work waiting; buildings; and a few spare military units. The number of cities it wants grows with the map. It builds no military unit it cannot pay for, and puts buildings that earn gold first while losing it. Once nothing is worth building it leaves the city idle, which a human cannot do. That exception goes when cities can turn production into gold or science (#127).
 
 **Research.** An AI takes the technologies its data lists first, then the cheapest.
 
 **Units.** A settler founds a city where it stands if nowhere it knows of is better, and otherwise heads there. Tiles it has never seen are given a small guessed value, so that it will look before settling poor land. One military unit explores, one guards each city and any others explore too. A unit with nothing left to do rests.
+
+**Workers.** A worker takes the job worth most for the steps it takes to reach. A strategic resource comes first, then a luxury, then a better yield on a tile a citizen is on, then road joining each city to the nearest of the older ones, then other tiles. A city short of food gets food, and otherwise production. It does not replace an improvement except to connect a resource, and builds no Forts. A worker falls back to a city from an enemy, and takes no work near one, or near where one was seen in the last 3 turns. With nothing to do it stays awake.
 
 **Memory.** An AI remembers each soldier of another player that it has seen, where it saw it and how strong it was, for 20 turns, a number set in `data/rules/ai.tres`. It forgets one sooner if it watches it destroyed. This is saved with the game.
 
@@ -369,7 +371,7 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites are valued, and what to research and build first. It does not yet use workers, ships or trade units, or buy buildings. It turns down every offer but a peace it is willing to make.
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships or trade units, or buy buildings. It turns down every offer but a peace it is willing to make.
 
 ## 8. MVP
 
