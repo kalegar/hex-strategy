@@ -16,7 +16,7 @@ In the Godot project manager, choose **Import** and select `project.godot`. Pres
 
 The start screen offers a two-player game, with both players at this machine taking turns, or a game against the computer. Enter names first if you like.
 
-The computer opponent is still being built: it founds cities, builds, researches and explores, but does not yet go to war, and turns down every offer but a plain peace treaty.
+The computer opponent is still being built: it founds cities, builds, researches, improves its land, explores and goes to war, but does not yet use ships or trade units, and turns down every offer but a peace it is willing to make.
 
 ## Tests
 

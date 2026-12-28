@@ -4,9 +4,9 @@ extends RefCounted
 ##
 ## It only returns commands. The session submits them, one at a time, and asks
 ## again with a fresh view, until the turn has ended. AiCities chooses what to
-## build and research, AiUnits what units do, AiWar what is done about an enemy,
-## and AiPeace when to make peace. The numbers that steer them are in
-## data/rules/ai.tres. It uses no randomness, so the same view always gives the
+## build and research, AiUnits what units do, AiWorkers what workers do, AiWar
+## what is done about an enemy, and AiPeace when to make peace. The numbers that
+## steer them are in data/rules/ai.tres. It uses no randomness, so the same view always gives the
 ## same answer.
 
 
@@ -29,6 +29,8 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 	result.append_array(AiWar.attacks(view, rules, player_id))
 	result.append_array(AiWar.reinforcements(view, rules, player_id))
 	result.append_array(AiWar.march(view, rules, player_id))
+	# Workers at work or asleep too, as they may be in danger or have a new job.
+	result.append_array(AiWorkers.commands(view, rules, player_id))
 	var unit: Unit = Orders.waiting_unit(view, player_id)
 	if unit != null:
 		result.append_array(AiUnits.commands(view, rules, player_id, unit))
