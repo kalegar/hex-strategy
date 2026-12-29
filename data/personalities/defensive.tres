@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PersonalityType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/personality_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "defensive"
+name = "Defensive"
+overrides = {
+"starts_wars": false,
+"peace_outmatched_percent": 80,
+"peace_price": 200,
+"defenders_per_city": 2,
+"research_order": ["mining", "masonry", "archery", "agriculture", "writing", "roads", "currency", "engineering", "iron_working", "animal_husbandry", "sailing"],
+"build_order": ["monument", "walls", "castle", "granary", "library", "workshop", "market"]
+}

@@ -6,6 +6,9 @@ extends RefCounted
 const DIR: String = "res://data/"
 ## Each folder in here is one mod, laid out like the data folder.
 const MODS_DIR: String = "user://mods/"
+## AI settings that are read for every player alike, so no personality may set
+## them.
+const SHARED_AI: Array[String] = ["memory_turns"]
 
 var terrain: TerrainCatalog = TerrainCatalog.new()
 ## Unit and building IDs are all different, so an ID names one thing to build.
@@ -19,6 +22,8 @@ var embark: EmbarkSettings = EmbarkSettings.new()
 var trade: TradeSettings = TradeSettings.new()
 var setup: SetupSettings = SetupSettings.new()
 var ai: AiSettings = AiSettings.new()
+## The ways AI players differ, by ID.
+var personalities: Dictionary[String, PersonalityType] = {}
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
 
@@ -72,6 +77,7 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	) as TradeSettings
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
 	rules.ai = _load_settings(dir + "rules/ai.tres", rules.ai, found) as AiSettings
+	rules._load_personalities(dir, mods_dir, found)
 	found.append_array(rules.check())
 	return rules
 
@@ -158,20 +164,86 @@ func check() -> Array[String]:
 		"setup.tres: there is no map at '%s'" % setup.map_path, found
 	)
 	_require(not setup.player_colors.is_empty(), "setup.tres: there are no player colors", found)
-	_check_ai(found)
+	_check_ai(ai, "ai.tres", found)
 	return found
+
+
+## The rules as an AI with this personality judges by them: the same, but for the
+## numbers it changes. These rules, for no personality or an unknown one.
+func for_personality(id: String) -> Ruleset:
+	var personality: PersonalityType = personalities.get(id)
+	if personality == null or personality.overrides.is_empty():
+		return self
+	var copy: Ruleset = Ruleset.new()
+	for property: Dictionary in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var field: String = property["name"]
+			copy.set(field, get(field))
+	copy.ai = ai.duplicate()
+	for field: String in personality.overrides:
+		_override(copy.ai, field, personality.overrides[field])
+	return copy
+
+
+func _load_personalities(dir: String, mods_dir: String, found: Array[String]) -> void:
+	var gathered: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "personalities", PersonalityType, "personality", found
+	)
+	for label: String in gathered:
+		var personality: PersonalityType = gathered[label] as PersonalityType
+		_require(not personality.name.is_empty(), label + ": the name is missing", found)
+		var changed: AiSettings = ai.duplicate()
+		for field: Variant in personality.overrides:
+			var problem: String = _override(changed, str(field), personality.overrides[field])
+			_require(problem.is_empty(), "%s: %s %s" % [label, field, problem], found)
+		_check_ai(changed, label, found)
+		personalities[label.get_file().get_basename()] = personality
+
+
+## Sets one AI setting from plain data. Returns why the value will not do, or an
+## empty string.
+static func _override(settings: AiSettings, field: String, value: Variant) -> String:
+	if SHARED_AI.has(field):
+		return "cannot differ between personalities"
+	match typeof(settings.get(field)):
+		TYPE_BOOL:
+			if typeof(value) != TYPE_BOOL:
+				return "must be true or false"
+			settings.set(field, value)
+		TYPE_INT:
+			var number: Variant = PlainData.to_int_or_null(value)
+			if number == null:
+				return "must be a whole number"
+			settings.set(field, number)
+		TYPE_STRING:
+			if typeof(value) != TYPE_STRING:
+				return "must be text"
+			settings.set(field, value)
+		TYPE_ARRAY:
+			if typeof(value) != TYPE_ARRAY or not (value as Array).all(
+					func(item: Variant) -> bool: return typeof(item) == TYPE_STRING):
+				return "must be a list of text"
+			var list: Array[String] = []
+			list.assign(value)
+			settings.set(field, list)
+		_:
+			return "is not an AI setting"
+	return ""
 
 
 ## The IDs the AI is told to prefer are not checked, so that a mod may leave some
 ## of the game's definitions out.
-func _check_ai(found: Array[String]) -> void:
+static func _check_ai(settings: AiSettings, label: String, found: Array[String]) -> void:
 	for field: String in [
 		"hexes_per_city", "min_cities", "settle_radius", "first_city_radius", "peace_offer_interval",
 		"deal_offer_interval", "deal_receive_turns",
 	]:
-		var value: int = ai.get(field)
-		_require(value > 0, "ai.tres: %s must be more than 0" % field, found)
-	_require(ai.max_cities >= ai.min_cities, "ai.tres: max_cities cannot be under min_cities", found)
+		var value: int = settings.get(field)
+		_require(value > 0, "%s: %s must be more than 0" % [label, field], found)
+	_require(
+		settings.max_cities >= settings.min_cities, label + ": max_cities cannot be under min_cities",
+		found
+	)
 	for field: String in [
 		"max_settlers", "explorers", "defenders_per_city", "spare_military", "site_food_weight",
 		"site_production_weight", "site_gold_weight", "site_coast_bonus", "site_distance_penalty",
@@ -186,8 +258,8 @@ func _check_ai(found: Array[String]) -> void:
 		"worker_distance_penalty", "worker_caution_turns",
 		"deal_resource_wanted", "deal_spare_luxury_percent", "plunder_danger",
 	]:
-		var amount: int = ai.get(field)
-		_require(amount >= 0, "ai.tres: %s cannot be negative" % field, found)
+		var amount: int = settings.get(field)
+		_require(amount >= 0, "%s: %s cannot be negative" % [label, field], found)
 
 
 func _check_technologies(found: Array[String]) -> void:

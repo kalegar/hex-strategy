@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PersonalityType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/personality_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "aggressive"
+name = "Aggressive"
+overrides = {
+"war_turn": 15,
+"war_strength_percent": 110,
+"war_min_soldiers": 3,
+"peace_outmatched_percent": 50,
+"peace_price": 150,
+"research_order": ["mining", "iron_working", "animal_husbandry", "archery", "agriculture", "roads", "sailing", "writing", "currency", "masonry"],
+"build_order": ["monument", "workshop", "granary", "market", "library", "walls"]
+}

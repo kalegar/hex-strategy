@@ -7,13 +7,15 @@ extends RefCounted
 ## build and research, AiUnits what units do, AiWorkers what workers do, AiShips
 ## ships, AiWar what is done about an enemy, AiPeace when to make peace, AiDeals what is traded
 ## at peace, and AiTrade what trade routes are run and plundered. The numbers that
-## steer them are in data/rules/ai.tres. It uses no randomness, so the same view
+## steer them are in data/rules/ai.tres, some of them changed by the player's
+## personality. It uses no randomness, so the same view
 ## always gives the same answer.
 
 
 ## The commands to try, best first. The session submits the first that has not
 ## been refused this turn.
-func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+func commands(view: GameState, shared: Ruleset, player_id: int) -> Array[Command]:
+	var rules: Ruleset = _rules_of(view, shared, player_id)
 	var result: Array[Command] = []
 	# The first idle city with something worth building. Others may stay idle.
 	for city: City in view.cities():
@@ -50,8 +52,14 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 
 
 ## The answer to the offer another player has standing with this one.
-func answer(view: GameState, rules: Ruleset, player_id: int, other_id: int) -> Command:
+func answer(view: GameState, shared: Ruleset, player_id: int, other_id: int) -> Command:
+	var rules: Ruleset = _rules_of(view, shared, player_id)
 	var offer: Deal = view.diplomacy.offer_between(player_id, other_id)
 	return AnswerDealCommand.create(
 		player_id, other_id, offer.id, AiDeals.accepts(view, rules, player_id, offer)
 	)
+
+
+## The rules with the numbers the player's personality steers by.
+static func _rules_of(view: GameState, rules: Ruleset, player_id: int) -> Ruleset:
+	return rules.for_personality(view.players[player_id].personality)

@@ -370,6 +370,20 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Starting a war.** From turn 30, an AI that has met a player, has at least 4 soldiers beyond its city guards, and has 1.5 times the strength it reckons they have, declares war on them, if it can reach a city or land of theirs that it knows of. It reckons from the soldiers it remembers and a warrior for each city of theirs it knows of where it has seen no soldier. It fights one war at a time.
 
+**Personalities.** Each AI player has one, picked at random from the game's seed. The player is not told which. The numbers above and below on war, peace and guards are the Neutral ones; a personality (`data/personalities/`) changes any of them, apart from how long soldiers are remembered, and its own orders of research and building.
+
+| | Aggressive | Neutral | Wary | Defensive |
+| --- | --- | --- | --- | --- |
+| Starts wars | from turn 15 | from turn 30 | from turn 50 | never |
+| Strength it needs to | 1.1 times | 1.5 times | 2 times | - |
+| Soldiers beyond guards it needs to | 3 | 4 | 4 | - |
+| Outmatched below | 50% | 67% | 90% | 80% |
+| Gold it asks for peace at equal strength | 136 | 67 | 40 | 133 |
+| Guards in each city | 1 | 1 | 1 | 2 |
+| Leans towards | soldiers and production | the standard orders | food, science and gold | walls and castles |
+
+A Defensive AI still fights a war declared on it, and takes cities in it. Games saved before there were personalities carry on as Neutral.
+
 **Attacking.** Soldiers with no city to guard gather at its city nearest the enemy city, move on it once there are enough, and take the fights they survive and come out of well enough, or any they survive once several are by a city. Once it has a core of melee soldiers it builds ranged ones for sieges. Badly wounded soldiers fall back to heal. If it has found no city, they search for one.
 
 **Peace.** An AI is outmatched with less than two thirds of the strength it reckons an enemy has. It then offers a human a plain peace treaty on every fifth turn, leaving them be on that turn, and accepts any peace that costs it nothing on balance. Otherwise it can be bought: it asks 100 gold when 1.5 times as strong, and more the stronger it is. Gold each turn, resources and luxuries count for the 10 turns peace is sure to last, a city or open borders for a set sum, and what it is asked to give is taken off.
@@ -384,7 +398,7 @@ It offers a human a deal of its own on every fifth turn, taking these in turn: s
 
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet buy buildings. It does not remember how it has been treated.
+Its numbers are in `data/rules/ai.tres`, as changed by its personality: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet buy buildings. It does not remember how it has been treated.
 
 ## 8. MVP
 

@@ -9,6 +9,14 @@ func test_on_twin_shores() -> void:
 	_assert_the_ai_wins("res://maps/twin_shores.json")
 
 
+func test_an_aggressive_ai_on_twin_shores() -> void:
+	_assert_the_ai_wins("res://maps/twin_shores.json", -1, "aggressive")
+
+
+func test_a_wary_ai_on_twin_shores() -> void:
+	_assert_the_ai_wins("res://maps/twin_shores.json", -1, "wary")
+
+
 func test_on_wide_seas() -> void:
 	_assert_the_ai_wins("res://maps/wide_seas.json")
 
@@ -19,7 +27,8 @@ func test_on_wide_seas_with_roads_researched_sooner() -> void:
 
 
 ## With `roads_at`, the AI researches Roads in that place of its order.
-func _assert_the_ai_wins(map_path: String, roads_at: int = -1) -> void:
+func _assert_the_ai_wins(map_path: String, roads_at: int = -1, personality: String = "neutral") -> void:
+	# Against a player who never attacks, a defensive AI would do nothing.
 	# The game as shipped, with its technologies.
 	var rules: Ruleset = Ruleset.load_from("res://data/")
 	if roads_at >= 0:
@@ -33,6 +42,7 @@ func _assert_the_ai_wins(map_path: String, roads_at: int = -1) -> void:
 	assert_not_null(game.session, game.error)
 	var simulation: Simulation = game.session.get("_simulation")
 	var state: GameState = simulation.state
+	state.players[2].personality = personality
 	# The passive player founds a capital, and then only ends turns.
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit

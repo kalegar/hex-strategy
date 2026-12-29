@@ -25,9 +25,17 @@ static func new_local_game(
 	var state: GameState = GameState.new(rng_seed)
 	state.map = loaded.map
 	Resources.roll_amounts(state, rules)
+	var personalities: Array[String] = []
+	personalities.assign(rules.personalities.keys())
+	personalities.sort()
+	# Its own generator, so that the rest of the game rolls as it would without.
+	var picker: RandomNumberGenerator = RandomNumberGenerator.new()
+	picker.seed = hash(["personality", rng_seed])
 	for i: int in player_names.size():
 		var player: PlayerState = state.add_player(player_names[i])
 		player.ai = ai_seats.has(player.id)
+		if player.ai and not personalities.is_empty():
+			player.personality = personalities[picker.randi() % personalities.size()]
 		# On the start position, or next to it.
 		for type_id: String in rules.setup.starting_units:
 			if not _place_unit(state, rules, rules.units[type_id], player.id, state.map.starts[i]):
