@@ -19,6 +19,11 @@ var _processing: bool = false
 ## Commands of the AI turn under way that were refused, so as not to try again.
 var _refused: Dictionary[String, bool] = {}
 var _ai_commands: int = 0
+## The view each local player last asked for, as plain data.
+var _told: Dictionary[int, Dictionary] = {}
+## The view of a player being told of an AI command, so that it is not worked out
+## again when they ask for it.
+var _fresh: Dictionary[int, Dictionary] = {}
 
 
 func _init(simulation: Simulation, entity_types: TypeRegistry) -> void:
@@ -102,7 +107,10 @@ func get_view(player_id: int) -> GameState:
 	var state: GameState = _simulation.state
 	if not state.players.has(player_id) or state.players[player_id].ai:
 		return null
-	return _view_of(player_id)
+	var data: Dictionary = _fresh[player_id] if _fresh.has(player_id) \
+			else Visibility.view_data(state, _simulation.rules, player_id)
+	_told[player_id] = data
+	return GameState.from_dict(data, _entity_types)
 
 
 func save_game(path: String) -> String:
@@ -120,16 +128,30 @@ func _process(command_data: Dictionary) -> void:
 		var sender: int = command_data["player_id"]
 		command_rejected.emit(sender, result.error)
 		return
-	_publish(result.events)
+	_publish(result.events, command_data["player_id"])
 
 
-func _publish(events: Array[GameEvent]) -> void:
+## Tells each local player of a command, unless it was an AI's and they cannot
+## tell that anything happened: no events for them, and the same view as before.
+## Events alone would not do, as a unit that steps out of sight sends none.
+func _publish(events: Array[GameEvent], sender: int) -> void:
 	for player_id: int in local_player_ids():
 		var copies: Array[GameEvent] = []
 		for event: GameEvent in events:
 			if event.audience == 0 or event.audience == player_id:
 				copies.append(GameEvent.from_dict(event.to_dict()))
+		if _simulation.state.players[sender].ai:
+			var data: Dictionary = Visibility.view_data(
+				_simulation.state, _simulation.rules, player_id
+			)
+			if copies.is_empty() and data == _told.get(player_id, {}):
+				continue
+			_fresh[player_id] = data
+		else:
+			# Not worked out here, so only asking for the view tells what it is.
+			_told.erase(player_id)
 		events_received.emit(player_id, copies)
+		_fresh.erase(player_id)
 
 
 func _human_is_playing() -> bool:
@@ -171,7 +193,7 @@ func _step_ai() -> bool:
 			choices = ai.commands(_view_of(player_id), _simulation.rules, player_id)
 		if not _submit_first(choices):
 			push_warning("The AI could not finish its turn, which has been ended for it")
-			_publish(_simulation.force_end_turn(player_id).events)
+			_publish(_simulation.force_end_turn(player_id).events, player_id)
 		if state.turns.has_finished(player_id) or not state.turns.can_act(player_id):
 			_refused.clear()
 			_ai_commands = 0
@@ -189,7 +211,7 @@ func _submit_first(choices: Array) -> bool:
 			continue
 		var result: CommandResult = _simulation.submit_data(data)
 		if result.is_ok():
-			_publish(result.events)
+			_publish(result.events, data["player_id"])
 			return true
 		_refused[key] = true
 	return false

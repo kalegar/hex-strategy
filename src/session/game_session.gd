@@ -7,8 +7,10 @@ extends RefCounted
 ## command returns nothing: the outcome arrives by signal, possibly much later.
 ## Several players may act at once; a session has no "current player".
 
-## Sent once for each local player after a command is applied, with only the
-## events that player may know about, which can be none.
+## Sent to each local player after a command is applied, with only the events
+## that player may know about, which can be none. A session may leave it out for
+## another player's command that has no events for them and changes nothing they
+## know.
 @warning_ignore("unused_signal")
 signal events_received(player_id: int, events: Array[GameEvent])
 
