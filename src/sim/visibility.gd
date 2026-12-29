@@ -12,10 +12,14 @@ class_name Visibility
 ## Sight lines from (0, 0), by radius. See _sight_lines.
 static var _lines: Dictionary[int, Array] = {}
 
+## How often visible_hexes has run, so that tests can tell.
+static var times_worked_out: int = 0
+
 
 static func visible_hexes(
 	state: GameState, rules: Ruleset, player_id: int
 ) -> Dictionary[Vector2i, bool]:
+	times_worked_out += 1
 	var result: Dictionary[Vector2i, bool] = {}
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
