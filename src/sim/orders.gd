@@ -59,6 +59,15 @@ static func waiting_city(state: GameState, player_id: int) -> City:
 	return null
 
 
+## The offers other players have standing with this one, in player order.
+static func waiting_offers(state: GameState, player_id: int) -> Array[Deal]:
+	var result: Array[Deal] = []
+	for other: int in state.living_player_ids():
+		if other != player_id and state.diplomacy.has_offered(other, player_id):
+			result.append(state.diplomacy.offer_between(other, player_id))
+	return result
+
+
 static func _on_alert(state: GameState) -> Array[Unit]:
 	var result: Array[Unit] = []
 	for entity: SimEntity in state.entities.values():

@@ -285,15 +285,14 @@ func test_it_withdraws_an_offer_it_no_longer_agrees_to() -> void:
 	_play()
 	assert_not_null(_state.diplomacy.offer_between(1, 2))
 	_remember_soldiers(6)
-	_play()
-	assert_null(_state.diplomacy.offer_between(1, 2))
+	assert_eq(_endings().size(), 1)
 
 
 func test_it_lets_a_good_offer_stand() -> void:
 	_state.turn = 15
 	_play()
-	_play()
 	assert_not_null(_state.diplomacy.offer_between(1, 2))
+	assert_eq(_endings().size(), 0)
 
 
 func test_it_does_not_take_back_a_gift() -> void:

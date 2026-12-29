@@ -54,9 +54,9 @@ A **turn** ends when every living player has finished it.
 - **Turn timer:** needed for online play; not in the MVP.
 - **AI players:** act only after every human has finished the turn, at peace and at war, one at a time in player order. Only humans act simultaneously, and humans at war keep their alternating order among themselves (a war chain through an AI still joins them). An AI may attack on the turn it declares war.
 - **Hotseat:** simultaneous players simply take the device one after another, with a hand-over screen between them. With only one human, as against the computer, there is none.
-- **Ending your turn:** every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order. For now an AI may leave a city with nothing to build (section 7.7).
+- **Ending your turn:** no offer to you can be left unanswered (accept it, reject it or counter it), every city needs something to build, a player with a city needs something to research (section 4.8), and every unit needs to have used its movement or been given an order. For now an AI may leave a city with nothing to build (section 7.7).
 
-**AI players** (section 7.7) answer an offer the moment it is made, while the player who made it is still in their turn. This is the one thing an AI does out of turn. An offer from an AI waits for the human's turn like any other.
+**AI players** (section 7.7) answer an offer the moment it is made, while the player who made it is still in their turn. This is the one thing an AI does out of turn. An offer from an AI waits for the human's turn like any other, and then opens the deal screen by itself, one offer after another. The screen can be closed to decide later. An offer from a human does not open by itself. Every waiting offer is listed with the messages, with a button that opens it, and the end turn button leads to it. One that arrives after its recipient has finished the turn waits for their next.
 
 **Unit orders**
 

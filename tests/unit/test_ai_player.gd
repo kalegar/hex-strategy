@@ -101,6 +101,9 @@ func test_the_ai_keeps_playing_turn_after_turn() -> void:
 	_new_game([false, true])
 	CityRules.found(_state, _rules, 2, Vector2i(10, 2))
 	for i: int in 40:
+		# A turn cannot end on an offer left unanswered.
+		for offer: Deal in Orders.waiting_offers(_state, 1):
+			_session.submit(AnswerDealCommand.create(1, offer.from, offer.id, false))
 		_end(1)
 	assert_eq(_state.turn, 41)
 
