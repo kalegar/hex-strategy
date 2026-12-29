@@ -39,32 +39,43 @@ static func wanted(
 	return [ship]
 
 
-## A move by a ship: after enemies off the player's coasts first, then to the
-## coastal enemy city nearest its own, or failing that any it can get to. A badly
-## damaged one, or one with none of these, makes for home waters, where alone it
-## heals.
+## A move by a ship: after enemies off the player's coasts first, then to cover
+## the unit it escorts, then to the coastal enemy city nearest its own, or failing
+## that any it can get to. A badly damaged one, or one with none of these, makes
+## for home waters, where alone it heals.
 static func sail(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var fleet: Array[Unit] = ships(view, rules, player_id)
 	if fleet.is_empty():
 		return []
 	var raiders: Array[Vector2i] = _raiders(view, rules, player_id)
+	var escorted: Dictionary[int, Vector2i] = _escorts(view, rules, player_id)
 	var cities: Array[Vector2i] = []
 	for city: City in AiWar._nearest_first(
 		view, player_id, _coastal(view, rules, AiWar._enemy_cities(view, player_id))
 	):
 		cities.append(city.position)
-	# Each is searched for in turn, so there are only a few.
-	var goals: Array = [raiders, cities.slice(0, 1), cities.slice(1)].filter(
-		func(targets: Array) -> bool: return not targets.is_empty()
-	)
 	for unit: Unit in fleet:
 		if not AiWar._is_wounded(rules, unit):
 			var reach: int = maxi(1, rules.units[unit.type_id].attack_range)
+			# Where to be, and how near, best first. Each is searched for in turn, so
+			# there are only a few.
+			var goals: Array[Array] = [[raiders, reach]]
+			if escorted.has(unit.id):
+				var charge: Array[Vector2i] = [escorted[unit.id]]
+				# On top of it, which shields it, or else beside it.
+				goals.append([charge, 0])
+				goals.append([charge, 1])
+			goals.append([cities.slice(0, 1), reach])
+			goals.append([cities.slice(1), reach])
 			var busy: bool = false
-			for targets: Array in goals:
+			for goal: Array in goals:
+				var targets: Array[Vector2i] = goal[0]
+				var near: int = goal[1]
+				if targets.is_empty():
+					continue
 				var within: Callable = func(hex: Vector2i) -> bool:
 					return targets.any(
-						func(at: Vector2i) -> bool: return view.map.distance(hex, at) <= reach
+						func(at: Vector2i) -> bool: return view.map.distance(hex, at) <= near
 					)
 				busy = within.call(unit.position)
 				if busy:
@@ -86,6 +97,45 @@ static func sail(view: GameState, rules: Ruleset, player_id: int) -> Array[Comma
 		if not home.is_empty():
 			return home
 	return []
+
+
+## The hex each escorting ship is to cover, by the ship's ID: that of one of the
+## player's embarked units, settlers first and then soldiers, each taking the
+## nearest healthy ship left. Nothing at peace, as nobody can attack then.
+static func _escorts(
+	view: GameState, rules: Ruleset, player_id: int
+) -> Dictionary[int, Vector2i]:
+	var result: Dictionary[int, Vector2i] = {}
+	if not AiWar.is_at_war(view, player_id):
+		return result
+	var spare: Array = []
+	var afloat: Array[Array] = []
+	for entity: SimEntity in view.entities.values():
+		var unit: Unit = entity as Unit
+		if unit == null or unit.owner_id != player_id:
+			continue
+		var type: UnitType = rules.units[unit.type_id]
+		if is_ship(type):
+			if not AiWar._is_wounded(rules, unit):
+				spare.append(unit)
+		elif Embarking.is_embarked(view, rules, unit):
+			var rank: int = 0 if type.founds_cities else (1 if AiCities.is_soldier(type) else 2)
+			afloat.append([rank, unit.id, unit.position])
+	afloat.sort()
+	for charge: Array in afloat:
+		var at: Vector2i = charge[2]
+		# One ship covers all that share a hex.
+		if spare.is_empty() or result.values().has(at):
+			continue
+		var nearest: Unit = spare[0]
+		for ship: Unit in spare:
+			var nearer: int = view.map.distance(ship.position, at) \
+					- view.map.distance(nearest.position, at)
+			if nearer < 0 or (nearer == 0 and ship.id < nearest.id):
+				nearest = ship
+		result[nearest.id] = at
+		spare.erase(nearest)
+	return result
 
 
 ## The first ship of the fleet not among those coming, or an empty string. Entries
