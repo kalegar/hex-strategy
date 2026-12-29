@@ -10,6 +10,11 @@ class_name AiUnits
 ## How far around a site its land is counted, and how many of the best tiles.
 const SITE_RADIUS: int = 2
 const SITE_TILES: int = 6
+## How many of the best sites a settler tries to set out for.
+const SITE_TRIES: int = 3
+
+## How often a way has been searched for, so that tests can tell.
+static var paths_searched: int = 0
 
 
 ## What to tell the unit, best first. Resting and then skipping it are the last
@@ -82,7 +87,8 @@ static func explore(
 
 
 ## Founds a city here if this is as good a place as any, and otherwise heads for
-## a better one. With nowhere known to go, looks around.
+## a better one. With no site known, looks around, and with nothing left to look
+## at either, stays put until something changes.
 static func _settle(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit
 ) -> Array[Command]:
@@ -99,20 +105,26 @@ static func _settle(
 		)
 		if not home.is_empty():
 			return home
-	var sites: Array[Array] = _sites(view, rules, player_id, unit, radius, danger)
+	var reached: Array[Vector2i] = _reach(view, rules, player_id, unit)
+	var sites: Array[Array] = _sites(view, rules, player_id, unit, reached, danger)
+	# Those close by, and only with none of them one further off.
+	var near: Array[Array] = sites.filter(func(site: Array) -> bool:
+		return view.map.distance(unit.position, site[1]) <= radius
+	)
+	if not near.is_empty():
+		sites = near
 	if sites.is_empty():
-		# Anywhere at all that is known.
-		sites = _sites(
-			view, rules, player_id, unit, view.map.width + view.map.height, danger
-		)
-	if sites.is_empty():
+		var seen: Dictionary = view.explored.get(player_id, {})
+		if reached.all(func(hex: Vector2i) -> bool: return seen.has(hex)):
+			return []
 		return explore(view, rules, player_id, unit, danger)
 	var found: FoundCityCommand = FoundCityCommand.create(player_id, unit.id)
 	if not danger.has(unit.position) and found.validate(view, rules).is_empty():
 		var here: int = _site_value(view, rules, player_id, unit.position)
 		if here * 100 >= sites[0][0] * rules.ai.site_good_enough_percent:
 			return [found]
-	for site: Array in sites:
+	# A site may have no step to take toward it this turn, but not many will.
+	for site: Array in sites.slice(0, SITE_TRIES):
 		var hex: Vector2i = site[1]
 		if hex == unit.position:
 			return [found]
@@ -124,24 +136,56 @@ static func _settle(
 	return explore(view, rules, player_id, unit, danger)
 
 
-## Every known place a city could be founded within `radius` of the unit, as
-## [value, hex], best first. None in a hex to avoid.
-static func _sites(
-	view: GameState, rules: Ruleset, player_id: int, unit: Unit, radius: int,
-	avoid: Dictionary
-) -> Array[Array]:
+## Whether a settler of this type from this city would have anywhere to go: a site
+## to settle, or ground still to look at.
+static func has_room(
+	view: GameState, rules: Ruleset, player_id: int, type_id: String, city: City
+) -> bool:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var cities: Array[City] = view.cities()
+	var wanted: Callable = func(hex: Vector2i) -> bool:
+		return not seen.has(hex) or _can_settle(view, rules, player_id, hex, cities)
+	var settler: Unit = Unit.create(rules.units[type_id], player_id, city.position)
+	return not path(view, rules, player_id, settler, wanted).is_empty()
+
+
+## The unit's hex and every one it can get to, as far as the AI knows the ground.
+static func _reach(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit
+) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [unit.position]
+	# A search with no goal goes everywhere there is to go.
+	path(view, rules, player_id, unit, func(hex: Vector2i) -> bool:
+		result.append(hex)
+		return false
+	)
+	return result
+
+
+## Whether a city could be founded on this hex, going by what has been seen.
+static func _can_settle(
+	view: GameState, rules: Ruleset, player_id: int, hex: Vector2i, cities: Array[City]
+) -> bool:
+	var tile: Tile = view.map.get_tile(hex)
+	if tile == null or not view.explored.get(player_id, {}).has(hex) \
+			or rules.terrain.is_water(tile) or not rules.terrain.is_passable(tile) \
+			or view.owner_of(hex) not in [0, player_id]:
+		return false
+	return not cities.any(func(city: City) -> bool:
+		return view.map.distance(city.position, hex) < rules.city.min_distance
+	)
+
+
+## The places among these hexes where a city could be founded, as [value, hex],
+## best first. None in a hex to avoid.
+static func _sites(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, hexes: Array[Vector2i],
+	avoid: Dictionary
+) -> Array[Array]:
+	var cities: Array[City] = view.cities()
 	var result: Array[Array] = []
-	for hex: Vector2i in view.map.hexes_in_range(unit.position, radius):
-		var tile: Tile = view.map.get_tile(hex)
-		if tile == null or not seen.has(hex) or avoid.has(hex) or rules.terrain.is_water(tile) \
-				or not rules.terrain.is_passable(tile) \
-				or view.owner_of(hex) not in [0, player_id]:
-			continue
-		if cities.any(func(city: City) -> bool:
-			return view.map.distance(city.position, hex) < rules.city.min_distance
-		):
+	for hex: Vector2i in hexes:
+		if avoid.has(hex) or not _can_settle(view, rules, player_id, hex, cities):
 			continue
 		var value: int = _site_value(view, rules, player_id, hex) \
 				- rules.ai.site_distance_penalty * view.map.distance(unit.position, hex)
@@ -243,6 +287,7 @@ static func path(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
 	open_to: int = 0, round_units: bool = false
 ) -> Array[Vector2i]:
+	paths_searched += 1
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var type: UnitType = rules.units[unit.type_id]
 	var previous: Dictionary[Vector2i, Vector2i] = {unit.position: unit.position}
