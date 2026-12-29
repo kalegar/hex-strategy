@@ -218,6 +218,59 @@ func test_a_last_city_cannot_be_given_away() -> void:
 	assert_eq(_offer(_a, _b, [CityItem.new(only.id)]), "A last city cannot be traded")
 
 
+func test_a_deal_cannot_give_away_every_city() -> void:
+	var first: City = _town(_b, _at(10, 4))
+	var second: City = _town(_b, _at(15, 4))
+	_start()
+	var both: Array = [CityItem.new(first.id), CityItem.new(second.id)]
+	assert_eq(_offer(_b, _a, both), "A last city cannot be traded")
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+
+
+func test_asking_for_every_city_tells_nothing_and_then_lapses() -> void:
+	var first: City = _town(_b, _at(10, 4))
+	var second: City = _town(_b, _at(15, 4))
+	_reveal_to(_a)
+	_start()
+	assert_eq(_offer(_a, _b, [], [CityItem.new(first.id), CityItem.new(second.id)]), "")
+	assert_eq(_answer(_b, _a, true), "")
+	assert_eq([first.owner_id, second.owner_id], [_b, _b])
+	assert_null(_state.diplomacy.offer_between(_a, _b))
+
+
+func test_several_cities_can_go_while_one_is_kept() -> void:
+	var first: City = _town(_b, _at(5, 4))
+	var second: City = _town(_b, _at(10, 4))
+	var third: City = _town(_b, _at(15, 4))
+	_start()
+	_agree(_b, _a, [CityItem.new(first.id), CityItem.new(second.id)], [])
+	assert_eq([first.owner_id, second.owner_id, third.owner_id], [_a, _a, _b])
+
+
+func test_a_city_received_in_the_same_deal_does_not_count_as_kept() -> void:
+	var theirs: City = _town(_b, _at(10, 4))
+	var mine: City = _town(_a, _at(3, 4))
+	_town(_a, _at(18, 4))
+	_reveal_to(_a)
+	_start()
+	# The only city B has, for one of A's.
+	assert_eq(_offer(_b, _a, [CityItem.new(theirs.id)], [CityItem.new(mine.id)]), "A last city cannot be traded")
+	assert_eq(_offer(_a, _b, [CityItem.new(mine.id)], [CityItem.new(theirs.id)]), "")
+	assert_eq(_answer(_b, _a, true), "")
+	assert_eq([theirs.owner_id, mine.owner_id], [_b, _a], "lapsed")
+
+
+func test_an_ai_does_not_take_a_peace_that_costs_every_city() -> void:
+	var first: City = _town(_b, _at(10, 4))
+	var second: City = _town(_b, _at(15, 4))
+	_state.diplomacy.declare_war(_a, _b)
+	var offer: Deal = Deal.new(_a, _b)
+	offer.gives.assign([PeaceItem.new(), GoldItem.new(100000)])
+	offer.asks.assign([PeaceItem.new(), CityItem.new(first.id)])
+	assert_true(AiPeace.accepts(_state, _rules, _b, offer), "one for a fortune")
+	offer.asks.append(CityItem.new(second.id))
+	assert_false(AiPeace.accepts(_state, _rules, _b, offer))
+
 func test_a_view_holds_no_deals_of_other_players() -> void:
 	_state.diplomacy.meet(_b, _c)
 	_start()
@@ -328,6 +381,21 @@ func _next_turn() -> void:
 
 func _view(player: int) -> GameState:
 	return LocalSession.new(_simulation, GameTypes.entities()).get_view(player)
+
+
+## A city that is nobody's original capital, so that it can be traded.
+func _town(owner: int, hex: Vector2i) -> City:
+	var city: City = _city(owner, hex)
+	city.capital_of = 0
+	return city
+
+
+## Lets a player know of everything, so that they can ask for a city by name.
+func _reveal_to(player: int) -> void:
+	var all: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in _state.map.tiles:
+		all[hex] = true
+	_state.explored[player] = all
 
 
 func _city(owner: int, hex: Vector2i) -> City:

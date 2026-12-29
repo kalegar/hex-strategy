@@ -35,15 +35,17 @@ func public_problem(state: GameState, _rules: Ruleset, giver: int, _receiver: in
 	return ""
 
 
-## Whether the giver has another city is private.
-func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> String:
-	var shared: String = public_problem(state, rules, giver, receiver)
-	if not shared.is_empty():
-		return shared
-	var others: bool = state.cities().any(
-		func(city: City) -> bool: return city.owner_id == giver and city.id != city_id
+## Whether the giver has a city left is private. One received in the same deal does
+## not count.
+func side_problem(state: GameState, giver: int, side: Array[DealItem]) -> String:
+	var leaving: Dictionary[int, bool] = {}
+	for item: DealItem in side:
+		if item is CityItem:
+			leaving[(item as CityItem).city_id] = true
+	var keeps: bool = state.cities().any(
+		func(city: City) -> bool: return city.owner_id == giver and not leaving.has(city.id)
 	)
-	return "" if others else "A last city cannot be traded"
+	return "" if keeps else "A last city cannot be traded"
 
 
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:

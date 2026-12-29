@@ -29,7 +29,26 @@ func problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> Str
 	return public_problem(state, rules, giver, receiver)
 
 
-## Hands it over. Only called once every item of a deal has passed `problem`.
+## Why it cannot go along with the rest of what its giver hands over in the same
+## deal, which `side` lists, itself included. Empty if it can.
+func side_problem(_state: GameState, _giver: int, _side: Array[DealItem]) -> String:
+	return ""
+
+
+## Why the giver cannot hand over everything on their side of a deal, or empty.
+static func problem_with_side(
+	state: GameState, rules: Ruleset, giver: int, receiver: int, side: Array[DealItem]
+) -> String:
+	for item: DealItem in side:
+		var error: String = item.problem(state, rules, giver, receiver)
+		if error.is_empty():
+			error = item.side_problem(state, giver, side)
+		if not error.is_empty():
+			return error
+	return ""
+
+
+## Hands it over. Only called once each side has passed `problem_with_side`.
 @abstract func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void
 
 

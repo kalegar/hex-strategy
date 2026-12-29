@@ -45,12 +45,9 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	if not accept:
 		var ending: String = "deal_withdrawn" if offer.from == player_id else "deal_rejected"
 		return GameEvent.for_each([player_id, target_id], ending, data)
-	for item: DealItem in offer.gives:
-		if not item.problem(state, rules, offer.from, offer.to).is_empty():
-			return GameEvent.for_each([player_id, target_id], "deal_lapsed", data)
-	for item: DealItem in offer.asks:
-		if not item.problem(state, rules, offer.to, offer.from).is_empty():
-			return GameEvent.for_each([player_id, target_id], "deal_lapsed", data)
+	if not DealItem.problem_with_side(state, rules, offer.from, offer.to, offer.gives).is_empty() \
+			or not DealItem.problem_with_side(state, rules, offer.to, offer.from, offer.asks).is_empty():
+		return GameEvent.for_each([player_id, target_id], "deal_lapsed", data)
 	var was_at_war: bool = state.diplomacy.at_war(player_id, target_id)
 	# What one side gives is paid for if the other side gives anything.
 	for item: DealItem in offer.gives:
