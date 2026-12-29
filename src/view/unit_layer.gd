@@ -16,6 +16,8 @@ const PLACES: Array = [
 const RING: float = 1.35
 const CROWDED_SCALE: float = 0.6
 
+## How many units the last drawing drew, so that tests can tell.
+var drawn: int = 0
 ## What was last given to show.
 var state: GameState
 var rules: Ruleset
@@ -31,6 +33,7 @@ func show_units(game: GameState, definitions: Ruleset, layout: HexLayout) -> voi
 	state = game
 	rules = definitions
 	_layout = layout
+	MapView.repeat(self, layout.period(game.map))
 	_places.clear()
 	_scales.clear()
 	for here: Array in stacks(game, definitions).values():
@@ -49,9 +52,8 @@ func select(unit_id: int) -> void:
 func _draw() -> void:
 	if state == null:
 		return
-	for offset: float in _layout.copies(state.map):
-		draw_set_transform(Vector2(offset, 0.0))
-		_draw_units()
+	drawn = 0
+	_draw_units()
 
 
 func _draw_units() -> void:
@@ -59,6 +61,7 @@ func _draw_units() -> void:
 		var unit: Unit = entity as Unit
 		if unit == null:
 			continue
+		drawn += 1
 		var unit_type: UnitType = rules.units[unit.type_id]
 		var center: Vector2 = _layout.hex_to_pixel(unit.position)
 		center += place_of(unit.id) * RADIUS
