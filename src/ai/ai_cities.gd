@@ -20,6 +20,7 @@ static func production(
 	var settlers: int = 0
 	var ranged: int = 0
 	var workers: int = 0
+	var caravans: int = 0
 	var coming: Array[String] = []
 	for other: City in view.cities():
 		if other.owner_id == player_id:
@@ -36,6 +37,8 @@ static func production(
 			settlers += 1
 		elif AiWorkers.is_worker(rules.units[id]):
 			workers += 1
+		elif rules.units[id].unit_class == UnitType.UnitClass.TRADE:
+			caravans += 1
 		elif is_soldier(rules.units[id]):
 			soldiers += 1
 			if Combat.is_ranged(rules.units[id]):
@@ -65,6 +68,9 @@ static func production(
 	if workers < mini(cities * rules.ai.workers_per_city, rules.ai.max_workers) \
 			and AiWorkers.jobs(view, rules, player_id).size() > workers:
 		wanted.append_array(_units(rules, AiWorkers.is_worker))
+	# A caravan for each route it may run, once there is somebody to trade with.
+	if caravans < TradeRoutes.limit(view, rules, player_id):
+		wanted.append_array(_caravans(view, rules, player_id))
 	wanted.append_array(buildings)
 	if affordable and soldiers < guards + rules.ai.spare_military:
 		wanted.append_array(army)
@@ -77,6 +83,17 @@ static func production(
 		if command.validate(view, rules).is_empty():
 			result.append(command)
 	return result
+
+
+## The trade units it can build and has a route for, cheapest first.
+static func _caravans(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
+	var trade: Callable = func(type: UnitType) -> bool:
+		return type.unit_class == UnitType.UnitClass.TRADE
+	# Looking for a route is dear, so only for what has been researched.
+	return _units(rules, trade).filter(func(id: String) -> bool:
+		return Research.item_lock_problem(view, rules, player_id, id).is_empty() \
+				and AiTrade.has_partner(view, rules, player_id, id)
+	)
 
 
 ## Every technology still unknown: those the data asks for first, then the

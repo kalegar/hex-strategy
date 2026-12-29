@@ -374,9 +374,11 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 It offers a human a deal of its own on every fifth turn, taking these in turn: selling a resource or luxury it can spare for gold each turn, buying a strategic resource it has none of, swapping luxuries, and open borders both ways. It asks only for what it has seen in the human's land, and makes no offer while another stands between them. It takes back an offer it no longer agrees to. It closes its borders to a player who outmatches it, and stops gifts of gold while losing gold.
 
+**Trade routes.** An AI builds a caravan while it has fewer than the routes it may run and knows a city it could trade with, before any building. An idle caravan takes the route from its city that earns most, and if there is none moves to another of its cities that has one. It trades with anyone it is at peace with, however strong. A route is kept further than 3 hexes from any enemy soldier in sight when it starts. Its soldiers plunder an enemy caravan they can reach this turn if no enemy soldier is within 2 hexes of it, and those guarding a city only near home.
+
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships or trade units, or buy buildings. It does not remember how it has been treated.
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships, or buy buildings. It does not remember how it has been treated.
 
 ## 8. MVP
 
