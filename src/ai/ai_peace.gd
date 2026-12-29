@@ -39,8 +39,7 @@ static func accepts(view: GameState, rules: Ruleset, player_id: int, offer: Deal
 			or not offer.gives.any(func(item: DealItem) -> bool: return item is PeaceItem):
 		return false
 	# It cannot agree to give what it has not got.
-	if offer.asks.any(func(item: DealItem) -> bool:
-			return not item.problem(view, rules, player_id, other).is_empty()):
+	if not DealItem.problem_with_side(view, rules, player_id, other, offer.asks).is_empty():
 		return false
 	var balance: int = 0
 	for item: DealItem in offer.gives:

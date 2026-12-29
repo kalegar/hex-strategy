@@ -240,7 +240,7 @@ A **deal** is what each of two players who have met gives the other, put togethe
 - At most one offer stands between two players. The other player sees it on their turn and can accept it, reject it, or change it and send it back. The sender can withdraw it.
 - An offer lapses if it can no longer be honoured when accepted, or if either player attacks or declares war on the other.
 - At war, a deal must hold a peace treaty. It may also carry anything else, given or asked for.
-- No original capital can be traded, whoever holds it, and nor can a last city.
+- No original capital can be traded, whoever holds it. Nor can a deal leave its giver without a city: one received in the same deal does not count as kept.
 - A side cannot give what it does not have. Asking for more than the other has is allowed, so as to reveal nothing, and the offer lapses if accepted.
 - Nobody can offer more than they have: gold from the treasury, spare resources, and no more gold per turn than they gain each turn, after upkeep and what they already pay. More may be asked for than the other has, as it is not known, and the deal then lapses.
 - Gold per turn is paid before military upkeep. A payer who cannot cover it pays what they have.

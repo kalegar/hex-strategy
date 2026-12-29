@@ -36,10 +36,9 @@ func validate(state: GameState, rules: Ruleset) -> String:
 			if keys.has(item.key()):
 				return "Something is in the deal twice"
 			keys[item.key()] = true
-	for item: DealItem in gives:
-		var error: String = item.problem(state, rules, player_id, target_id)
-		if not error.is_empty():
-			return error
+	var ungivable: String = DealItem.problem_with_side(state, rules, player_id, target_id, gives)
+	if not ungivable.is_empty():
+		return ungivable
 	for item: DealItem in asks:
 		if item is CityItem and not _knows_city(state, (item as CityItem).city_id):
 			return "No such city"
