@@ -101,8 +101,9 @@ func to_dict() -> Dictionary:
 
 
 ## The decoded map, or null if the input is malformed. Does not check the IDs;
-## use validate for that.
-static func from_dict(input: Variant) -> GameMap:
+## use validate for that. `alike_as_one` gives tiles with the same data one object
+## between them, which is much quicker, but only for a map nothing will change.
+static func from_dict(input: Variant, alike_as_one: bool = false) -> GameMap:
 	if typeof(input) != TYPE_DICTIONARY:
 		return null
 	var dictionary: Dictionary = input
@@ -125,10 +126,19 @@ static func from_dict(input: Variant) -> GameMap:
 	if map.width < 0 or map.width > MAX_SIDE or map.height < 0 or map.height > MAX_SIDE \
 			or tile_inputs.size() != map.width * map.height:
 		return null
+	# The tiles made so far, by their data.
+	var made: Dictionary[Array, Tile] = {}
 	for i: int in tile_inputs.size():
-		var tile: Tile = Tile.from_data(tile_inputs[i])
+		var data: Variant = tile_inputs[i]
+		var tile: Tile = null
+		if alike_as_one and typeof(data) == TYPE_ARRAY:
+			tile = made.get(data)
 		if tile == null:
-			return null
+			tile = Tile.from_data(data)
+			if tile == null:
+				return null
+			if alike_as_one:
+				made[data] = tile
 		@warning_ignore("integer_division")
 		var offset: Vector2i = Vector2i(i % map.width, i / map.width)
 		map.tiles[Hex.from_offset(offset)] = tile
