@@ -70,12 +70,14 @@ func _apply(command: Command) -> CommandResult:
 	# War declared, or a guard gone, can leave a route beside an enemy.
 	events.append_array(TradeRoutes.sweep(state, rules))
 	events.append_array(Orders.wake_alerted(state, rules))
-	_reveal_all()
+	var sight: Dictionary[int, Dictionary] = _reveal_all()
 	for pair: Vector2i in strangers:
 		if state.diplomacy.has_met(pair.x, pair.y):
 			events.append(GameEvent.new("players_met", {"other_id": pair.y}, pair.x))
 			events.append(GameEvent.new("players_met", {"other_id": pair.x}, pair.y))
-	return CommandResult.new("", events)
+	var result: CommandResult = CommandResult.new("", events)
+	result.sight = sight
+	return result
 
 
 ## Decodes and submits a command received as plain data.
@@ -86,9 +88,12 @@ func submit_data(input: Variant) -> CommandResult:
 	return submit(command)
 
 
-func _reveal_all() -> void:
+## Returns what each player can see.
+func _reveal_all() -> Dictionary[int, Dictionary]:
+	var sight: Dictionary[int, Dictionary] = {}
 	for player_id: int in state.players:
-		Visibility.reveal(state, rules, player_id)
+		sight[player_id] = Visibility.reveal(state, rules, player_id)
+	return sight
 
 
 ## The pairs of players who have not met.

@@ -16,7 +16,21 @@ static var _lines: Dictionary[int, Array] = {}
 static var times_worked_out: int = 0
 
 
+## The hexes the player can see now. A state that keeps sight works it out once,
+## and gives the same read-only answer from then on.
 static func visible_hexes(
+	state: GameState, rules: Ruleset, player_id: int
+) -> Dictionary[Vector2i, bool]:
+	if state.kept_sight.has(player_id):
+		return state.kept_sight[player_id]
+	var result: Dictionary[Vector2i, bool] = _work_out_sight(state, rules, player_id)
+	if state.keeps_sight:
+		result.make_read_only()
+		state.kept_sight[player_id] = result
+	return result
+
+
+static func _work_out_sight(
 	state: GameState, rules: Ruleset, player_id: int
 ) -> Dictionary[Vector2i, bool]:
 	times_worked_out += 1
@@ -82,7 +96,10 @@ static func _look(
 
 
 ## Records everything the player can see now as explored, and remembers it.
-static func reveal(state: GameState, rules: Ruleset, player_id: int) -> void:
+## Returns what that was.
+static func reveal(
+	state: GameState, rules: Ruleset, player_id: int
+) -> Dictionary[Vector2i, bool]:
 	if not state.explored.has(player_id):
 		var empty: Dictionary[Vector2i, bool] = {}
 		state.explored[player_id] = empty
@@ -92,6 +109,7 @@ static func reveal(state: GameState, rules: Ruleset, player_id: int) -> void:
 	if state.players.has(player_id) and state.players[player_id].ai:
 		_note_units(state, rules, player_id, visible)
 	_meet(state, player_id, visible)
+	return visible
 
 
 ## Notes where the other players' soldiers in sight are. Those not seen for a
@@ -131,8 +149,13 @@ static func _meet(state: GameState, player_id: int, visible: Dictionary[Vector2i
 
 ## The state as plain data, holding only what this player may know. Anything not
 ## explicitly allowed through is left out.
-static func view_data(state: GameState, rules: Ruleset, player_id: int) -> Dictionary:
-	var visible: Dictionary[Vector2i, bool] = visible_hexes(state, rules, player_id)
+## `sight` is what they can see now, if that has just been worked out.
+static func view_data(
+	state: GameState, rules: Ruleset, player_id: int, sight: Dictionary[Vector2i, bool] = {}
+) -> Dictionary:
+	var visible: Dictionary[Vector2i, bool] = sight
+	if visible.is_empty():
+		visible = visible_hexes(state, rules, player_id)
 	var explored: Dictionary[Vector2i, bool] = visible.duplicate()
 	if state.explored.has(player_id):
 		explored.merge(state.explored[player_id])

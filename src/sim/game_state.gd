@@ -23,6 +23,12 @@ var entities: Dictionary[int, SimEntity] = {}
 ## The only source of randomness in the simulation.
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+## Set on a snapshot that nothing will change, such as a player's view, so that
+## what a player can see is worked out once. See Visibility.visible_hexes.
+var keeps_sight: bool = false
+## What has been worked out, by player.
+var kept_sight: Dictionary[int, Dictionary] = {}
+
 ## The next entity ID. IDs are never reused. 0 means "none".
 var _next_id: int = 1
 

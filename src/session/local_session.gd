@@ -24,6 +24,8 @@ var _told: Dictionary[int, Dictionary] = {}
 ## The view of a player being told of an AI command, so that it is not worked out
 ## again when they ask for it.
 var _fresh: Dictionary[int, Dictionary] = {}
+## What each player can see, as worked out by the command they are being told of.
+var _sight: Dictionary[int, Dictionary] = {}
 
 
 func _init(simulation: Simulation, entity_types: TypeRegistry) -> void:
@@ -108,9 +110,9 @@ func get_view(player_id: int) -> GameState:
 	if not state.players.has(player_id) or state.players[player_id].ai:
 		return null
 	var data: Dictionary = _fresh[player_id] if _fresh.has(player_id) \
-			else Visibility.view_data(state, _simulation.rules, player_id)
+			else _view_data(player_id)
 	_told[player_id] = data
-	return GameState.from_dict(data, _entity_types)
+	return _snapshot(data)
 
 
 func save_game(path: String) -> String:
@@ -118,8 +120,21 @@ func save_game(path: String) -> String:
 
 
 func _view_of(player_id: int) -> GameState:
-	var data: Dictionary = Visibility.view_data(_simulation.state, _simulation.rules, player_id)
-	return GameState.from_dict(data, _entity_types)
+	return _snapshot(_view_data(player_id))
+
+
+func _view_data(player_id: int) -> Dictionary:
+	var seen: Dictionary[Vector2i, bool] = {}
+	if _sight.has(player_id):
+		seen = _sight[player_id]
+	return Visibility.view_data(_simulation.state, _simulation.rules, player_id, seen)
+
+
+## A view is never changed, so what it shows its player is worked out only once.
+func _snapshot(data: Dictionary) -> GameState:
+	var view: GameState = GameState.from_dict(data, _entity_types)
+	view.keeps_sight = true
+	return view
 
 
 func _process(command_data: Dictionary) -> void:
@@ -128,7 +143,9 @@ func _process(command_data: Dictionary) -> void:
 		var sender: int = command_data["player_id"]
 		command_rejected.emit(sender, result.error)
 		return
+	_sight = result.sight
 	_publish(result.events, command_data["player_id"])
+	_sight = {}
 
 
 ## Tells each local player of a command, unless it was an AI's and they cannot
@@ -141,9 +158,7 @@ func _publish(events: Array[GameEvent], sender: int) -> void:
 			if event.audience == 0 or event.audience == player_id:
 				copies.append(GameEvent.from_dict(event.to_dict()))
 		if _simulation.state.players[sender].ai:
-			var data: Dictionary = Visibility.view_data(
-				_simulation.state, _simulation.rules, player_id
-			)
+			var data: Dictionary = _view_data(player_id)
 			if copies.is_empty() and data == _told.get(player_id, {}):
 				continue
 			_fresh[player_id] = data
@@ -211,7 +226,9 @@ func _submit_first(choices: Array) -> bool:
 			continue
 		var result: CommandResult = _simulation.submit_data(data)
 		if result.is_ok():
+			_sight = result.sight
 			_publish(result.events, data["player_id"])
+			_sight = {}
 			return true
 		_refused[key] = true
 	return false

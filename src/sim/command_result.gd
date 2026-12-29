@@ -7,6 +7,10 @@ var error: String
 var events: Array[GameEvent]
 
 
+## What each player can see once it is applied, by player.
+var sight: Dictionary[int, Dictionary] = {}
+
+
 func _init(result_error: String = "", result_events: Array[GameEvent] = []) -> void:
 	error = result_error
 	events = result_events
