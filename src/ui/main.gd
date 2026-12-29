@@ -62,6 +62,12 @@ func _ready() -> void:
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
 	_map_view_3d.follow(_map_view, _camera)
+	_map_view.can_aim_changed.connect(
+		func() -> void: _camera.right_drag_pans = not _map_view.can_aim
+	)
+	_map_view.aiming_changed.connect(
+		func() -> void: _camera.edge_pans = _map_view.aiming
+	)
 	_error.minimum_size_changed.connect(_place_forecast)
 	_settings.changed.connect(_apply_view)
 	_apply_view()

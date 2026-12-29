@@ -71,6 +71,31 @@ class Route:
 		return path.slice(0, turn_of.count(1))
 
 
+## The quickest ways from where a unit stands, over as many turns as it takes.
+class Routes:
+	var _turn: Dictionary[Vector2i, int] = {}
+	var _previous: Dictionary[Vector2i, Vector2i] = {}
+	var _start: Vector2i
+
+	## The way to a hex, or null if none is known.
+	func to(destination: Vector2i) -> Route:
+		if not _previous.has(destination):
+			return null
+		var result: Route = Route.new()
+		var step: Vector2i = destination
+		while step != _start:
+			result.path.append(step)
+			result.turn_of.append(_turn[step])
+			step = _previous[step]
+		result.path.reverse()
+		result.turn_of.reverse()
+		return result
+
+
+## How often a search over turns has run, so that tests can tell.
+static var routes_searched: int = 0
+
+
 ## The quickest way to a hex by what the unit's owner knows, or null if they know
 ## of none. Unexplored tiles count as open ground, and units the unit could pass
 ## are not avoided.
@@ -92,6 +117,27 @@ static func route(
 	var threats: Threats = _threats(state, rules, unit, visible)
 	if threats.held.has(destination):
 		return null
+	return _spread(state, rules, unit, visible, threats, destination).to(destination)
+
+
+## The ways to every hex, from one search. Much quicker than a search for each
+## when many are wanted, as when the mouse moves over the map.
+static func routes(state: GameState, rules: Ruleset, unit: Unit) -> Routes:
+	if TradeRoutes.is_trade(rules, unit):
+		return Routes.new()
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
+	return _spread(state, rules, unit, visible, _threats(state, rules, unit, visible))
+
+
+## Searches outward from the unit, stopping at `until` if a Vector2i is given.
+static func _spread(
+	state: GameState, rules: Ruleset, unit: Unit, visible: Dictionary[Vector2i, bool],
+	threats: Threats, until: Variant = null
+) -> Routes:
+	routes_searched += 1
+	var explored: Dictionary = state.explored.get(unit.owner_id, {})
+	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
+	var type: UnitType = rules.units[unit.type_id]
 	# Per hex, the turn it is reached on and the movement left then.
 	var turn: Dictionary[Vector2i, int] = {unit.position: 1}
 	var remaining: Dictionary[Vector2i, float] = {unit.position: unit.moves_left}
@@ -104,7 +150,7 @@ static func route(
 		# Passed over if a better way here has been found since.
 		if entry[0] != turn[hex] or entry[1] != remaining[hex]:
 			continue
-		if hex == destination:
+		if until != null and hex == until:
 			break
 		var moves: float = remaining[hex]
 		var at: int = turn[hex]
@@ -135,16 +181,10 @@ static func route(
 			remaining[next] = left
 			previous[next] = hex
 			frontier.push(next, at, left)
-	if not previous.has(destination):
-		return null
-	var result: Route = Route.new()
-	var step: Vector2i = destination
-	while step != unit.position:
-		result.path.append(step)
-		result.turn_of.append(turn[step])
-		step = previous[step]
-	result.path.reverse()
-	result.turn_of.reverse()
+	var result: Routes = Routes.new()
+	result._turn = turn
+	result._previous = previous
+	result._start = unit.position
 	return result
 
 

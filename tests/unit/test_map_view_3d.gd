@@ -216,6 +216,8 @@ func test_selection_highlights_and_paths_are_shown() -> void:
 	assert_eq(_view.highlight_count("target"), 1)
 	assert_eq(_view.highlight_count("selected"), 1)
 
+	# A move is only previewed while the button is held.
+	_map_view.press_order(Vector2.ZERO)
 	_view.hover(_view.screen_position(_at(3, 1)))
 	_view.refresh()
 	assert_eq(_view.highlight_count("hover"), 1)

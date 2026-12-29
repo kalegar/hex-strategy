@@ -19,6 +19,10 @@ signal city_label_clicked(city_id: int)
 signal hex_ordered(hex: Vector2i)
 ## The tiles, units or cities shown have changed.
 signal world_changed
+## The right button has begun or stopped aiming a move.
+signal aiming_changed
+## Whether pressing the right button would aim one has changed.
+signal can_aim_changed
 ## The highlights, paths or hovered and selected hexes have changed.
 signal markings_changed
 
@@ -71,6 +75,15 @@ var _highlights: Node2D = Node2D.new()
 var _reachable: Array[Vector2i] = []
 var _targets: Array[Vector2i] = []
 var _path: Array[Vector2i] = []
+## Set while a unit that can be ordered to move is selected. The right button
+## then aims the move for as long as it is held.
+var can_aim: bool = false:
+	set(value):
+		if value != can_aim:
+			can_aim = value
+			can_aim_changed.emit()
+## Whether the right button is held, aiming a move.
+var aiming: bool = false
 ## Where the right button went down on screen, or null.
 var _order_press: Variant = null
 
@@ -107,6 +120,8 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if gave_up_aim(event):
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
 		if click_city_label(get_global_mouse_position()):
@@ -116,17 +131,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		hex_clicked.emit(hex)
 	elif click and click.button_index == MOUSE_BUTTON_RIGHT:
 		if click.pressed:
-			_order_press = click.position
-		elif _order_press != null:
-			var start: Vector2 = _order_press
-			_order_press = null
-			var target: Variant = hex_at(get_global_mouse_position())
-			if target != null and start.distance_to(click.position) <= CLICK_SLOP:
-				var ordered: Vector2i = target
-				hex_ordered.emit(ordered)
+			press_order(click.position)
+		else:
+			release_order(click.position, hex_at(get_global_mouse_position()))
 	elif event.is_action_pressed("ui_cancel"):
 		select(null)
 		hex_clicked.emit(null)
+
+
+## The right button has gone down, at a position on screen.
+func press_order(screen: Vector2) -> void:
+	_order_press = screen
+	if can_aim:
+		aiming = true
+		aiming_changed.emit()
+
+
+## The right button has come up over `hex`, or over none. Orders whatever is
+## selected there. Without an aim, a drag was panning and orders nothing.
+func release_order(screen: Vector2, hex: Variant) -> void:
+	if _order_press == null:
+		return
+	var start: Vector2 = _order_press
+	var aimed: bool = aiming
+	stop_aiming()
+	var over_ui: bool = get_viewport().gui_get_hovered_control() != null
+	if hex != null and not over_ui and (aimed or start.distance_to(screen) <= CLICK_SLOP):
+		var ordered: Vector2i = hex
+		hex_ordered.emit(ordered)
+
+
+## Forgets the right button being down, so that letting go orders nothing.
+func stop_aiming() -> void:
+	_order_press = null
+	if aiming:
+		aiming = false
+		aiming_changed.emit()
+
+
+## Gives up an aim on Esc, or on finding the button is no longer down. True if
+## the event is used up.
+func gave_up_aim(event: InputEvent) -> bool:
+	if not aiming:
+		return false
+	if event.is_action_pressed("ui_cancel"):
+		stop_aiming()
+		get_viewport().set_input_as_handled()
+		return true
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	# The release can be missed, for example if the window loses the mouse.
+	if motion and not motion.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		stop_aiming()
+	return false
 
 
 ## Announces a click on a city's name. False if there is none there.
