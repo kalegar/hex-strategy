@@ -256,11 +256,14 @@ static func city_check(
 	return ""
 
 
-## The hexes this city can fire on now.
-static func city_targets(state: GameState, rules: Ruleset, city: City) -> Array[Vector2i]:
-	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(
-		state, rules, city.owner_id
-	)
+## The hexes this city can fire on now. A caller asking about several cities may
+## pass what their owner can see, so that it is worked out only once.
+static func city_targets(
+	state: GameState, rules: Ruleset, city: City, seen: Dictionary[Vector2i, bool] = {}
+) -> Array[Vector2i]:
+	var visible: Dictionary[Vector2i, bool] = seen
+	if visible.is_empty():
+		visible = Visibility.visible_hexes(state, rules, city.owner_id)
 	var result: Array[Vector2i] = []
 	for hex: Vector2i in state.map.hexes_in_range(city.position, rules.combat.city_range):
 		if city_check(state, rules, city, hex, visible).is_empty():

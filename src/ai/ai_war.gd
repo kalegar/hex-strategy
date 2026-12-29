@@ -48,14 +48,22 @@ static func danger(view: GameState, rules: Ruleset, player_id: int) -> Dictionar
 ## at what is weakest.
 static func city_shots(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var result: Array[Command] = []
-	if enemies(view, rules, player_id).is_empty():
+	var foes: Array[Unit] = enemies(view, rules, player_id)
+	if foes.is_empty():
 		return result
+	# Dear, so worked out only once a city has an enemy in range, and then shared.
+	var seen: Dictionary[Vector2i, bool] = {}
 	for city: City in view.cities():
-		if city.owner_id != player_id or city.has_fired:
+		if city.owner_id != player_id or city.has_fired or not foes.any(
+			func(foe: Unit) -> bool:
+				return view.map.distance(city.position, foe.position) <= rules.combat.city_range
+		):
 			continue
+		if seen.is_empty():
+			seen = Visibility.visible_hexes(view, rules, player_id)
 		var best: Vector2i
 		var best_score: int = -1000000
-		for hex: Vector2i in Combat.city_targets(view, rules, city):
+		for hex: Vector2i in Combat.city_targets(view, rules, city, seen):
 			var unit: Unit = Combat.target_at(view, rules, hex) as Unit
 			if AiPeace.suing(view, rules, player_id, unit.owner_id):
 				continue
