@@ -103,7 +103,8 @@ A **turn** ends when every living player has finished it.
 - Units heal when they do not act: 15 health a turn in their own territory, 10 in neutral land (including other players' land at peace) and 5 in the territory of a player they are at war with. The amounts are in `data/rules/combat.tres`.
 - Cities have health and defence and are captured by a melee unit. A city's maximum health is the base number in `data/rules/combat.tres` plus what its buildings add, and it heals back up to the new maximum. A captured city keeps its buildings and their bonuses.
 - Taking a city costs the attacker the damage it strikes back with, leaving at least 1 health. A city that is captured, or received in a deal, cannot fire until the next turn.
-- A melee winner advances and survives the fight. A civilian on its own is captured; ranged units cannot attack one.
+- A melee winner survives the fight and advances. A civilian on its own is captured; ranged units cannot attack one.
+- A unit attacking from its own city, or from a Fort on anyone's land, holds its post: it does not advance after destroying a unit, so a civilian left there is not captured, and it captures a lone civilian without moving. Taking a city is the exception: the captor moves in. A Fort here is any improvement that gives a defence bonus.
 - Ranged units can fire on anything in range that their owner can see. They can weaken a city but not take it.
 - A unit stationed in a city adds to its defence and is lost if the city falls. A captured city loses a citizen and its production queue, and keeps its buildings.
 - A city can fire once a turn on an enemy military unit within its range (2) that its owner can see, without return fire. Its strength falls as it is wounded. It cannot fire on civilians or cities. Select the city and right-click the target; the damage is previewed. Range and strength are in `data/rules/combat.tres`. Cities do not fire on their own.
