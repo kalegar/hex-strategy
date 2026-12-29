@@ -1,6 +1,7 @@
 class_name MapCamera
 extends Camera2D
-## Pans with WASD, the arrow keys or a right or middle drag. Zooms with the wheel,
+## Pans with WASD, the arrow keys or a middle drag, and a right drag while that
+## is not aiming a move. Zooms with the wheel,
 ## keeping the point under the mouse still. On a map that wraps, it pans east and
 ## west without end, and cannot zoom out far enough to show anything twice.
 
@@ -8,6 +9,8 @@ const PAN_SPEED: float = 900.0
 const ZOOM_STEP: float = 1.15
 const MIN_ZOOM: float = 0.25
 const MAX_ZOOM: float = 3.0
+## How near the edge of the screen, in pixels, the mouse pans while aiming a move.
+const EDGE: float = 48.0
 
 ## The camera's center stays inside this area. Unlimited while empty.
 var area: Rect2 = Rect2()
@@ -16,6 +19,11 @@ var period: float = 0.0
 ## How much wider the far edge of what is shown is than the middle.
 var stretch: float = 1.0
 
+## Cleared while the right button aims moves instead. See MapView.can_aim.
+var right_drag_pans: bool = true
+
+## Set while a move is aimed, so that one can be planned beyond the screen.
+var edge_pans: bool = false
 var _dragging: bool = false
 
 
@@ -56,6 +64,20 @@ func drag(by: Vector2) -> void:
 	_move_to(position + by)
 
 
+## Which way the mouse at this place on a screen of this size asks to pan.
+static func edge_direction(mouse: Vector2, size: Vector2) -> Vector2:
+	return Vector2(
+		float(mouse.x >= size.x - EDGE) - float(mouse.x <= EDGE),
+		float(mouse.y >= size.y - EDGE) - float(mouse.y <= EDGE)
+	)
+
+
+## Pans if edges do and the mouse is near one.
+func edge_pan(mouse: Vector2, delta: float) -> void:
+	if edge_pans:
+		_pan(edge_direction(mouse, get_viewport_rect().size), delta)
+
+
 func _process(delta: float) -> void:
 	# The window or the view may have changed.
 	limit_zoom()
@@ -63,6 +85,11 @@ func _process(delta: float) -> void:
 		_axis(KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT),
 		_axis(KEY_W, KEY_UP, KEY_S, KEY_DOWN)
 	)
+	_pan(direction, delta)
+	edge_pan(get_viewport().get_mouse_position(), delta)
+
+
+func _pan(direction: Vector2, delta: float) -> void:
 	if direction != Vector2.ZERO:
 		# Divided by zoom so that panning looks equally fast at every zoom level.
 		drag(direction.normalized() * PAN_SPEED * delta / zoom.x)
@@ -74,7 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button:
 		var from_center: Vector2 = button.position - get_viewport_rect().size / 2.0
 		match button.button_index:
-			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+			MOUSE_BUTTON_RIGHT:
+				_dragging = button.pressed and right_drag_pans
+			MOUSE_BUTTON_MIDDLE:
 				_dragging = button.pressed
 			MOUSE_BUTTON_WHEEL_UP:
 				if button.pressed:

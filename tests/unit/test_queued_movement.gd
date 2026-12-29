@@ -286,6 +286,8 @@ func test_right_click_hover_and_cancel_on_the_map() -> void:
 	controller.show_state(session.get_view(_a), _a)
 	controller.click(unit.position)
 
+	# A move is only previewed while the button is held.
+	map_view.press_order(Vector2.ZERO)
 	_hover(map_view, _at(4, 1))
 	assert_eq(map_view.turns_shown, 0, "within reach")
 	_hover(map_view, _at(8, 1))

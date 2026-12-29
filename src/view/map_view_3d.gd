@@ -55,8 +55,6 @@ var _world_dirty: bool = true
 var _markings_dirty: bool = true
 ## The camera's x that everything was last placed around.
 var _placed_around: float = INF
-## Where the right button went down on screen, or null.
-var _order_press: Variant = null
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 var _lit_materials: Dictionary[Color, StandardMaterial3D] = {}
 var _fog: StandardMaterial3D
@@ -245,10 +243,8 @@ func left_click(screen: Vector2) -> void:
 
 
 func right_click(screen: Vector2) -> void:
-	var hex: Variant = hex_at(screen)
-	if hex != null:
-		var ordered: Vector2i = hex
-		_map_view.hex_ordered.emit(ordered)
+	_map_view.press_order(screen)
+	_map_view.release_order(screen, hex_at(screen))
 
 
 func hover(screen: Variant) -> void:
@@ -269,17 +265,16 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _map_view.gave_up_aim(event):
+		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
 		left_click(click.position)
 	elif click and click.button_index == MOUSE_BUTTON_RIGHT:
 		if click.pressed:
-			_order_press = click.position
-		elif _order_press != null:
-			var start: Vector2 = _order_press
-			_order_press = null
-			if start.distance_to(click.position) <= MapView.CLICK_SLOP:
-				right_click(click.position)
+			_map_view.press_order(click.position)
+		else:
+			_map_view.release_order(click.position, hex_at(click.position))
 	elif event.is_action_pressed("ui_cancel"):
 		_map_view.select(null)
 		_map_view.hex_clicked.emit(null)

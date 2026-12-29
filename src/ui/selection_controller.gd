@@ -12,6 +12,8 @@ var _rules: Ruleset
 var _map_view: MapView
 var _state: GameState
 var _search: Movement.Search
+## The ways from the selected unit over several turns, once a preview needs them.
+var _routes: Movement.Routes
 ## The hexes the selected unit can attack.
 var _targets: Array[Vector2i] = []
 
@@ -31,12 +33,14 @@ func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
 	_map_view.hex_ordered.connect(order)
 	_map_view.city_label_clicked.connect(open_city)
 	_map_view.hover_changed.connect(_preview.unbind(1))
+	_map_view.aiming_changed.connect(_preview)
 
 
 ## Takes a new view of the game, after something has changed.
 ## A change of player clears the selection.
 func show_state(state: GameState, viewer_id: int) -> void:
 	if viewer_id != player_id:
+		_map_view.stop_aiming()
 		player_id = viewer_id
 		selected_id = 0
 	_state = state
@@ -239,8 +243,13 @@ func _wake(id: int) -> void:
 func _select(id: int) -> void:
 	var unit: Unit = _state.get_entity(id) as Unit
 	var city: City = _state.get_entity(id) as City
+	if id != selected_id:
+		# The button was aiming for what was selected before.
+		_map_view.stop_aiming()
 	selected_id = id if unit != null or city != null else 0
 	_search = Movement.search(_state, _rules, unit) if unit != null else null
+	_routes = null
+	_map_view.can_aim = unit != null and not TradeRoutes.is_trade(_rules, unit)
 	_targets.clear()
 	if unit != null:
 		_targets = Combat.targets(_state, _rules, unit)
@@ -279,13 +288,16 @@ func _queued_path(unit: Unit) -> Array[Vector2i]:
 func _preview() -> void:
 	var path: Array[Vector2i] = []
 	var turns: int = 0
-	if _search != null and _map_view.hovered != null:
+	if _search != null and _map_view.aiming and _map_view.hovered != null:
 		var hovered: Vector2i = _map_view.hovered
 		var unit: Unit = selected_unit()
 		path = _search.path_to(hovered)
 		# Beyond this turn's reach, show the way and how long it takes.
 		if path.is_empty() and not _targets.has(hovered):
-			var way: Movement.Route = Movement.route(_state, _rules, unit, hovered)
+			# One search, on first need, answers every hex until something changes.
+			if _routes == null:
+				_routes = Movement.routes(_state, _rules, unit)
+			var way: Movement.Route = _routes.to(hovered)
 			if way != null and way.turns() > 1:
 				path = way.path.duplicate()
 				turns = way.turns()
