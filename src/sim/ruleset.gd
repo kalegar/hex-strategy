@@ -167,6 +167,7 @@ func check() -> Array[String]:
 func _check_ai(found: Array[String]) -> void:
 	for field: String in [
 		"hexes_per_city", "min_cities", "settle_radius", "first_city_radius", "peace_offer_interval",
+		"deal_offer_interval", "deal_receive_turns",
 	]:
 		var value: int = ai.get(field)
 		_require(value > 0, "ai.tres: %s must be more than 0" % field, found)
@@ -183,6 +184,7 @@ func _check_ai(found: Array[String]) -> void:
 		"workers_per_city", "max_workers", "worker_strategic_value", "worker_luxury_value",
 		"worker_yield_value", "worker_worked_bonus", "worker_road_value",
 		"worker_distance_penalty", "worker_caution_turns",
+		"deal_resource_wanted", "deal_spare_luxury_percent",
 	]:
 		var amount: int = ai.get(field)
 		_require(amount >= 0, "ai.tres: %s cannot be negative" % field, found)

@@ -5,9 +5,9 @@ extends RefCounted
 ## It only returns commands. The session submits them, one at a time, and asks
 ## again with a fresh view, until the turn has ended. AiCities chooses what to
 ## build and research, AiUnits what units do, AiWorkers what workers do, AiWar
-## what is done about an enemy, and AiPeace when to make peace. The numbers that
-## steer them are in data/rules/ai.tres. It uses no randomness, so the same view always gives the
-## same answer.
+## what is done about an enemy, AiPeace when to make peace, and AiDeals what is
+## traded at peace. The numbers that steer them are in data/rules/ai.tres. It uses
+## no randomness, so the same view always gives the same answer.
 
 
 ## The commands to try, best first. The session submits the first that has not
@@ -35,14 +35,15 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 	if unit != null:
 		result.append_array(AiUnits.commands(view, rules, player_id, unit))
 	result.append_array(AiPeace.offers(view, rules, player_id))
+	result.append_array(AiDeals.endings(view, rules, player_id))
+	result.append_array(AiDeals.offers(view, rules, player_id))
 	result.append(EndTurnCommand.create(player_id))
 	return result
 
 
-## The answer to the offer another player has standing with this one. Only peace
-## is ever accepted, until the AI can judge other deals.
+## The answer to the offer another player has standing with this one.
 func answer(view: GameState, rules: Ruleset, player_id: int, other_id: int) -> Command:
 	var offer: Deal = view.diplomacy.offer_between(player_id, other_id)
 	return AnswerDealCommand.create(
-		player_id, other_id, offer.id, AiPeace.accepts(view, rules, player_id, offer)
+		player_id, other_id, offer.id, AiDeals.accepts(view, rules, player_id, offer)
 	)

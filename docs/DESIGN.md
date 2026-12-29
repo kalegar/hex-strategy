@@ -370,9 +370,13 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Peace.** An AI is outmatched with less than two thirds of the strength it reckons an enemy has. It then offers a human a plain peace treaty on every fifth turn, leaving them be on that turn, and accepts any peace that costs it nothing on balance. Otherwise it can be bought: it asks 100 gold when 1.5 times as strong, and more the stronger it is. Gold each turn, resources and luxuries count for the 10 turns peace is sure to last, a city or open borders for a set sum, and what it is asked to give is taken off.
 
+**Deals.** At peace an AI takes a deal that is worth at least what it gives up, judged by the values above, and never gives a city. What comes to it over time counts for 15 turns, as war can end it, and what it gives for all 30. A strategic resource is worth something only if it could use it, and only up to 2 to hand. A luxury is worth something only if it has none, and a spare copy costs it a quarter of its last one. Open borders are worth something to it only in return for its own, and it gives none while outmatched.
+
+It offers a human a deal of its own on every fifth turn, taking these in turn: selling a resource or luxury it can spare for gold each turn, buying a strategic resource it has none of, swapping luxuries, and open borders both ways. It asks only for what it has seen in the human's land, and makes no offer while another stands between them. It takes back an offer it no longer agrees to. It closes its borders to a player who outmatches it, and stops gifts of gold while losing gold.
+
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships or trade units, or buy buildings. It turns down every offer but a peace it is willing to make.
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships or trade units, or buy buildings. It does not remember how it has been treated.
 
 ## 8. MVP
 
