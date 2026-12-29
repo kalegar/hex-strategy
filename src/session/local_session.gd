@@ -30,6 +30,8 @@ var _sight: Dictionary[int, Dictionary] = {}
 
 func _init(simulation: Simulation, entity_types: TypeRegistry) -> void:
 	_simulation = simulation
+	# Nothing in a game being played changes the ground.
+	_simulation.state.map.keeps_sights = true
 	_entity_types = entity_types
 
 

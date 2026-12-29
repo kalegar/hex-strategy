@@ -12,6 +12,11 @@ var height: int = 0
 ## Whether the east edge joins the west edge.
 var wraps: bool = false
 var tiles: Dictionary[Vector2i, Tile] = {}
+## Set on the map of a game being played, where nothing changes the terrain or
+## features, so that what can be seen from a hex is traced only once.
+var keeps_sights: bool = false
+## What has been traced, by hex and range.
+var sights: Dictionary[Vector3i, Dictionary] = {}
 ## One starting hex per player the map supports, in player order.
 var starts: Array[Vector2i] = []
 
