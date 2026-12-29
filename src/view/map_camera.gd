@@ -38,6 +38,16 @@ func frame(new_area: Rect2, new_period: float = 0.0) -> void:
 		limit_zoom()
 
 
+## Centers on part of an area, zoomed so that all of that part is visible.
+func frame_part(new_area: Rect2, new_period: float, part: Rect2) -> void:
+	area = new_area
+	period = new_period
+	position = part.get_center()
+	var fit: Vector2 = get_viewport_rect().size / part.size
+	zoom = Vector2.ONE * minf(fit.x, fit.y)
+	limit_zoom()
+
+
 ## Zooms by a factor around a point given relative to the middle of the screen.
 func zoom_at(factor: float, from_center: Vector2) -> void:
 	var old_zoom: float = zoom.x

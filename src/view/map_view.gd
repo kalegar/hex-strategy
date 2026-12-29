@@ -27,6 +27,8 @@ signal can_aim_changed
 signal markings_changed
 
 const HEX_SIZE: float = 48.0
+## How many tiles across and down a new game opens on.
+const START_TILES: Vector2 = Vector2(9.0, 6.0)
 ## For terrain that has no definition.
 const UNKNOWN_COLOR: Color = Color.MAGENTA
 ## Tiles never seen have no terrain ID.
@@ -275,6 +277,22 @@ func bounds() -> Rect2:
 		result = tile_area if first else result.merge(tile_area)
 		first = false
 	return result
+
+
+## The area to open a game on: centered on a hex, at least START_TILES in size,
+## and large enough to hold all of `seen`.
+func start_area(center: Vector2i, seen: Array) -> Rect2:
+	var middle: Vector2 = layout.hex_to_pixel(center)
+	var tile_half: Vector2 = Vector2(sqrt(3.0) / 2.0 * HEX_SIZE, HEX_SIZE)
+	# Columns are a hex wide, and rows three quarters of a hex high.
+	var half: Vector2 = START_TILES * Vector2(tile_half.x, tile_half.y * 0.75)
+	var around: float = period()
+	for hex: Vector2i in seen:
+		var away: Vector2 = layout.hex_to_pixel(hex) - middle
+		if around > 0.0:
+			away.x = wrapf(away.x, -around / 2.0, around / 2.0)
+		half = half.max(away.abs() + tile_half)
+	return Rect2(middle - half, half * 2.0)
 
 
 func set_hovered(hex: Variant) -> void:

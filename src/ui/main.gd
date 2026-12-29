@@ -59,6 +59,7 @@ func _ready() -> void:
 		_start.show_problem("The game's data has problems:\n" + report)
 		push_error(report)
 	_hotseat = Hotseat.new(_camera)
+	_keep_the_wheel_off_the_map()
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
 	_map_view_3d.follow(_map_view, _camera)
@@ -98,6 +99,14 @@ func _ready() -> void:
 	_save_menu.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _save_menu.visible)
 	)
+
+
+## The wheel otherwise passes through panels to the camera, for example at the end
+## of a list.
+func _keep_the_wheel_off_the_map() -> void:
+	for element: Node in $Hud.get_children():
+		if element is Control:
+			(element as Control).mouse_force_pass_scroll_events = false
 
 
 func _process(_delta: float) -> void:
@@ -174,7 +183,7 @@ func _begin(session: GameSession) -> void:
 	_start.hide()
 	_map_view.show_map(_view.map)
 	_show_view()
-	_hotseat.restore_camera(_viewer_id, _map_view.bounds(), _map_view.period())
+	_restore_camera()
 	if _view.winner != 0:
 		_handover.hide()
 		_outcome.show_victory(_view)
@@ -384,13 +393,31 @@ func _hand_over(previous: int) -> void:
 
 ## The player has taken the screen.
 func _begin_turn() -> void:
-	_hotseat.restore_camera(_viewer_id, _map_view.bounds(), _map_view.period())
+	_restore_camera()
 	_told = _notices.get(_viewer_id, "")
 	_attacks.assign(_kept_attacks.get(_viewer_id, []))
 	_notices.erase(_viewer_id)
 	_kept_attacks.erase(_viewer_id)
 	_show_message()
 	_auto_focus()
+
+
+func _restore_camera() -> void:
+	_hotseat.restore_camera(
+		_viewer_id, _map_view.bounds(), _map_view.period(), _opening_area()
+	)
+
+
+## On the first turn, the surroundings of the viewer's settler. Otherwise empty.
+func _opening_area() -> Rect2:
+	if _view.turn != 1:
+		return Rect2()
+	for entity: SimEntity in _view.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.owner_id == _viewer_id and _rules.units[unit.type_id].founds_cities:
+			var seen: Array = Visibility.visible_hexes(_view, _rules, _viewer_id).keys()
+			return _map_view.start_area(unit.position, seen)
+	return Rect2()
 
 
 ## Selects whatever needs the player next, if they want that. On the first turn
