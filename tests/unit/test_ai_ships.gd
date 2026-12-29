@@ -155,6 +155,107 @@ func test_a_ship_with_no_enemy_to_sail_for_comes_home() -> void:
 	_assert_nearer(galley, city.position)
 
 
+func test_a_ship_covers_an_embarked_settler() -> void:
+	_coasts()
+	_war()
+	_unit(2, "galley", 6, 5)
+	var settler: Unit = _unit(2, "settler", 8, 6)
+
+	_assert_sails_to(settler.position)
+
+
+func test_a_ship_makes_its_way_to_a_unit_far_off() -> void:
+	_coasts()
+	_war()
+	var galley: Unit = _unit(2, "galley", 11, 4)
+	var soldier: Unit = _unit(2, "warrior", 3, 8)
+
+	_assert_nearer(galley, soldier.position)
+
+
+func test_a_settler_is_escorted_before_a_soldier() -> void:
+	_coasts()
+	_war()
+	_unit(2, "galley", 7, 5)
+	_unit(2, "warrior", 6, 5)
+	var settler: Unit = _unit(2, "settler", 9, 6)
+
+	_assert_sails_to(settler.position)
+
+
+func test_each_embarked_unit_gets_a_ship_of_its_own() -> void:
+	_coasts()
+	_war()
+	_unit(2, "galley", 7, 5)
+	_unit(2, "galley", 8, 5)
+	var first: Unit = _unit(2, "warrior", 6, 6)
+	var second: Unit = _unit(2, "warrior", 9, 6)
+
+	var covered: Array[Vector2i] = []
+	var view: GameState = _view()
+	for i: int in 2:
+		for command: Command in AiShips.sail(view, _rules, 2):
+			var move: MoveUnitCommand = command as MoveUnitCommand
+			covered.append(move.destination)
+			var ship: Unit = view.get_entity(move.unit_id) as Unit
+			ship.position = move.destination
+			ship.moves_left = 0
+	covered.sort()
+	var expected: Array[Vector2i] = [first.position, second.position]
+	expected.sort()
+	assert_eq(covered, expected)
+
+
+func test_an_escort_stays_with_its_unit() -> void:
+	_coasts()
+	_war()
+	_unit(2, "galley", 8, 6)
+	_unit(2, "warrior", 8, 6)
+
+	assert_eq(AiShips.sail(_view(), _rules, 2), [] as Array[Command])
+
+
+func test_no_ship_escorts_at_peace() -> void:
+	var city: City = _coasts()
+	var galley: Unit = _unit(2, "galley", 8, 5)
+	_unit(2, "settler", 12, 7)
+
+	_assert_nearer(galley, city.position)
+
+
+func test_raiders_come_before_escorting() -> void:
+	_coasts()
+	_war()
+	var galley: Unit = _unit(2, "galley", 8, 6)
+	var foe: Unit = _unit(1, "galley", 3, 6)
+	_unit(2, "warrior", 12, 7)
+
+	_assert_nearer(galley, foe.position)
+
+
+func test_a_badly_damaged_ship_does_not_escort() -> void:
+	var city: City = _coasts()
+	_war()
+	var galley: Unit = _unit(2, "galley", 9, 5)
+	galley.health = 30
+	_unit(2, "warrior", 12, 7)
+
+	_assert_nearer(galley, city.position)
+
+
+func test_an_escort_keeps_up_over_a_turn() -> void:
+	_coasts()
+	_war()
+	var galley: Unit = _unit(2, "galley", 7, 7)
+	var settler: Unit = _unit(2, "settler", 9, 8)
+	var from: Vector2i = settler.position
+
+	_play_turn()
+
+	assert_ne(settler.position, from, "the settler has moved on")
+	assert_eq(galley.position, settler.position, "and the ship with it")
+
+
 ## As with what to research, so that a mod may leave a ship out.
 func test_a_fleet_entry_that_is_no_ship_is_passed_over() -> void:
 	var city: City = _coasts()
@@ -248,6 +349,30 @@ func _assert_nearer(ship: Unit, goal: Vector2i) -> void:
 	assert_eq(move.unit_id, ship.id)
 	assert_eq(move.validate(view, _rules), "")
 	assert_lt(_state.map.distance(move.destination, goal), _state.map.distance(ship.position, goal))
+
+
+## Carries out the AI's turn, as a session would.
+func _play_turn() -> void:
+	var simulation: Simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+	TestTurns.end(simulation, 1)
+	Visibility.reveal(_state, _rules, 2)
+	var ai: AiPlayer = AiPlayer.new()
+	var turn: int = _state.turn
+	for i: int in 50:
+		var done: bool = true
+		for command: Command in ai.commands(_view(), _rules, 2):
+			if simulation.submit(command).is_ok():
+				done = command is EndTurnCommand
+				break
+		if done or _state.turn != turn:
+			return
+
+
+func _assert_sails_to(hex: Vector2i) -> void:
+	var moves: Array[Command] = AiShips.sail(_view(), _rules, 2)
+	assert_eq(moves.size(), 1, "it sails")
+	if moves.size() == 1:
+		assert_eq((moves[0] as MoveUnitCommand).destination, hex)
 
 
 func _city(owner: int, column: int, row: int) -> City:

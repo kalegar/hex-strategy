@@ -31,7 +31,6 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 	result.append_array(AiTrade.raids(view, rules, player_id))
 	result.append_array(AiWar.reinforcements(view, rules, player_id))
 	result.append_array(AiWar.march(view, rules, player_id))
-	result.append_array(AiShips.sail(view, rules, player_id))
 	# Workers at work or asleep too, as they may be in danger or have a new job.
 	result.append_array(AiWorkers.commands(view, rules, player_id))
 	# Before the unit orders, which would only put an idle caravan to sleep.
@@ -39,6 +38,10 @@ func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]
 	var unit: Unit = Orders.waiting_unit(view, player_id)
 	if unit != null:
 		result.append_array(AiUnits.commands(view, rules, player_id, unit))
+	# Only once no other unit is waiting, so that escorts follow where they went. It
+	# could not be chosen before, as a waiting unit can always be skipped.
+	else:
+		result.append_array(AiShips.sail(view, rules, player_id))
 	result.append_array(AiPeace.offers(view, rules, player_id))
 	result.append_array(AiDeals.endings(view, rules, player_id))
 	result.append_array(AiDeals.offers(view, rules, player_id))
