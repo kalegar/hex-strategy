@@ -9,6 +9,8 @@ const LINE_HEIGHT: float = FONT_SIZE + 3.0
 var _layout: HexLayout
 var _state: GameState
 var _rules: Ruleset
+## How many cities the last drawing drew, so that tests can tell.
+var drawn: int = 0
 var selected_id: int = 0
 ## Whose view this is. Only their cities show what they are building.
 var viewer_id: int = 0
@@ -28,6 +30,7 @@ func show_cities(
 	_state = state
 	_rules = rules
 	_layout = layout
+	MapView.repeat(self, layout.period(state.map))
 	_labels.clear()
 	for city: City in state.cities():
 		_labels[city.id] = label_rect(city)
@@ -113,15 +116,15 @@ func label_rect(city: City) -> Rect2:
 func _draw() -> void:
 	if _state == null:
 		return
-	for offset: float in _layout.copies(_state.map):
-		draw_set_transform(Vector2(offset, 0.0))
-		_draw_all()
+	drawn = 0
+	_draw_all()
 
 
 func _draw_all() -> void:
 	for hex: Vector2i in _state.territory:
 		_draw_border(hex, shade(_color(_state.owner_of(hex)), hex))
 	for city: City in _state.cities():
+		drawn += 1
 		var center: Vector2 = _layout.hex_to_pixel(city.position)
 		var half: float = _layout.size * 0.6
 		var color: Color = _color(city.owner_id)

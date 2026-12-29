@@ -75,6 +75,20 @@ var _path: Array[Vector2i] = []
 var _order_press: Variant = null
 
 
+## Has the engine repeat what a layer draws `apart` to each side, so that a
+## wrapping map's things are drawn only once. 0 repeats nothing.
+static func repeat(layer: CanvasItem, apart: float) -> void:
+	layer.set_meta(&"repeat", apart)
+	# Repeating twice gives one copy on each side.
+	RenderingServer.canvas_set_item_repeat(
+		layer.get_canvas_item(), Vector2(apart, 0.0), 2 if apart > 0.0 else 1
+	)
+
+
+static func repeated_every(layer: CanvasItem) -> float:
+	return layer.get_meta(&"repeat", 0.0)
+
+
 func _ready() -> void:
 	if catalog == null:
 		catalog = TerrainCatalog.load_default()
@@ -155,6 +169,7 @@ func show_turns(count: int) -> void:
 
 func show_map(map: GameMap) -> void:
 	_map = map
+	repeat(_highlights, period())
 	set_hovered(null)
 	select(null)
 	_build_strips()
@@ -165,6 +180,7 @@ func show_map(map: GameMap) -> void:
 ## holds the hexes in sight; other explored tiles are dimmed.
 func update_map(map: GameMap, visible_now: Dictionary[Vector2i, bool]) -> void:
 	_map = map
+	repeat(_highlights, period())
 	_visible = visible_now
 	_refresh_strips()
 	world_changed.emit()
@@ -409,12 +425,6 @@ func _draw_peak(canvas: CanvasItem, center: Vector2, radius: float, color: Color
 
 
 func _draw_highlights() -> void:
-	for offset: float in layout.copies(_map):
-		_highlights.draw_set_transform(Vector2(offset, 0.0))
-		_draw_marks()
-
-
-func _draw_marks() -> void:
 	for hex: Vector2i in _reachable:
 		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
 	for hex: Vector2i in _targets:
