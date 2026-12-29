@@ -182,7 +182,10 @@ func to_dict() -> Dictionary:
 
 
 ## The decoded state, or null if the input is malformed.
-static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
+## `of_view` is for a view, which nothing changes: see GameMap.from_dict.
+static func from_dict(
+	input: Variant, entity_types: TypeRegistry, of_view: bool = false
+) -> GameState:
 	if typeof(input) != TYPE_DICTIONARY:
 		return null
 	var dictionary: Dictionary = input
@@ -193,7 +196,7 @@ static func from_dict(input: Variant, entity_types: TypeRegistry) -> GameState:
 	var state_text: Variant = PlainData.read_string(dictionary, "rng_state")
 	var player_list: Variant = PlainData.read_array(dictionary, "players")
 	var entity_list: Variant = PlainData.read_array(dictionary, "entities")
-	var decoded_map: GameMap = GameMap.from_dict(dictionary.get("map"))
+	var decoded_map: GameMap = GameMap.from_dict(dictionary.get("map"), of_view)
 	if winner_id == null or turn_number == null or next_id == null or seed_text == null \
 			or state_text == null \
 			or player_list == null or entity_list == null or decoded_map == null:

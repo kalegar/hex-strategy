@@ -167,6 +167,8 @@ static func view_data(
 	view.map.width = state.map.width
 	view.map.height = state.map.height
 	view.map.wraps = state.map.wraps
+	# What has never been seen. One for them all, as this becomes plain data below.
+	var unseen: Tile = Tile.new()
 	# Start positions are left out, because they show where opponents began.
 	for hex: Vector2i in state.map.tiles:
 		if visible.has(hex):
@@ -176,7 +178,7 @@ static func view_data(
 			var last: Tile = memory.tiles.get(hex, state.map.tiles[hex])
 			view.map.tiles[hex] = Resources.known_tile(state, rules, last, player_id)
 		else:
-			view.map.tiles[hex] = Tile.new()
+			view.map.tiles[hex] = unseen
 	var highest_id: int = 0
 	for id: int in state.entities:
 		var entity: SimEntity = state.entities[id]

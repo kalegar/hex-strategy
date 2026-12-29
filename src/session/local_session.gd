@@ -130,9 +130,10 @@ func _view_data(player_id: int) -> Dictionary:
 	return Visibility.view_data(_simulation.state, _simulation.rules, player_id, seen)
 
 
-## A view is never changed, so what it shows its player is worked out only once.
+## A view is never changed, so what it shows its player is worked out only once,
+## and tiles that are alike can be one.
 func _snapshot(data: Dictionary) -> GameState:
-	var view: GameState = GameState.from_dict(data, _entity_types)
+	var view: GameState = GameState.from_dict(data, _entity_types, true)
 	view.keeps_sight = true
 	return view
 
