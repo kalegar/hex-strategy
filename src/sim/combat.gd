@@ -173,7 +173,10 @@ static func resolve(
 	var city: City = target as City
 	var unit: Unit = target as Unit
 	if unit != null and strengths.y <= 0.0:
-		_advance(state, rules, attacker, hex)
+		if _holds_post(state, rules, attacker):
+			_capture_units(state, rules, attacker.owner_id, hex)
+		else:
+			_advance(state, rules, attacker, hex)
 		outcome["captured"] = true
 		return outcome
 
@@ -208,7 +211,7 @@ static func resolve(
 			attacker.health = maxi(1, attacker.health - taken)
 			outcome["taken"] = taken
 			# Another military unit may still hold the tile.
-			if not ranged and not _is_held(state, rules, hex):
+			if not ranged and not _holds_post(state, rules, attacker) and not _is_held(state, rules, hex):
 				_advance(state, rules, attacker, hex)
 			return outcome
 
@@ -395,17 +398,31 @@ static func _is_held(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
 	)
 
 
+## Whether the unit is in its own city, or on an improvement that defends it,
+## such as a Fort, on anyone's land. It does not leave either by winning a fight.
+static func _holds_post(state: GameState, rules: Ruleset, unit: Unit) -> bool:
+	var city: City = state.city_at(unit.position)
+	if city != null and city.owner_id == unit.owner_id:
+		return true
+	return rules.terrain.improvement_defence(state.map.get_tile(unit.position)) > 0
+
+
 ## Moves the attacker into a hex it has cleared, capturing any civilian there.
 static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vector2i) -> void:
 	if Borders.is_closed(state, attacker.owner_id, state.owner_of(hex)):
 		return
-	for other: Unit in state.units_at(hex):
-		if other.owner_id != attacker.owner_id and not TradeRoutes.is_trade(rules, other):
-			other.owner_id = attacker.owner_id
-			other.moves_left = 0
-			other.stir()
+	_capture_units(state, rules, attacker.owner_id, hex)
 	attacker.position = hex
 	Visibility.reveal(state, rules, attacker.owner_id)
+
+
+## Hands the units on a cleared hex to the captor. Trade units are left.
+static func _capture_units(state: GameState, rules: Ruleset, captor: int, hex: Vector2i) -> void:
+	for other: Unit in state.units_at(hex):
+		if other.owner_id != captor and not TradeRoutes.is_trade(rules, other):
+			other.owner_id = captor
+			other.moves_left = 0
+			other.stir()
 
 
 ## The city and its land change hands. A unit stationed there is lost.

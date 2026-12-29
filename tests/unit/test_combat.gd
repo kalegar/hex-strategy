@@ -339,6 +339,80 @@ func _shorten_sight(type_id: String) -> void:
 	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
 
 
+func test_a_winner_attacking_from_its_city_stays() -> void:
+	var city: City = _city(_a, _at(4, 4))
+	var attacker: Unit = _add("warrior", _a, city.position)
+	var defender: Unit = _add("warrior", _b, _east(city.position))
+	defender.health = 1
+	assert_eq(_attack(attacker, defender.position), "")
+	assert_null(_state.get_entity(defender.id))
+	assert_eq(attacker.position, city.position)
+
+
+func test_a_winner_attacking_from_a_fort_stays_whoever_owns_the_land() -> void:
+	var land: City = _city(_b, _at(4, 4))
+	var attacker: Unit = _add("warrior", _a, _east(land.position))
+	_state.map.get_tile(attacker.position).improvement_id = "fort"
+	var post: Vector2i = attacker.position
+	var defender: Unit = _add("warrior", _b, _east(post))
+	defender.health = 1
+	_attack(attacker, defender.position)
+	assert_null(_state.get_entity(defender.id))
+	assert_eq(attacker.position, post)
+
+
+func test_holding_a_post_applies_to_every_player() -> void:
+	var attacker: Unit = _add("warrior", _b, _at(4, 4))
+	_state.map.get_tile(attacker.position).improvement_id = "fort"
+	var defender: Unit = _add("warrior", _a, _east(attacker.position))
+	defender.health = 1
+	TestTurns.end(_simulation, _a)
+	assert_eq(_attack(attacker, defender.position), "")
+	assert_null(_state.get_entity(defender.id))
+	assert_eq(attacker.position, _at(4, 4))
+
+
+func test_a_winner_attacking_from_an_ordinary_improvement_advances() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	_state.map.get_tile(attacker.position).improvement_id = "farm"
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	var hex: Vector2i = defender.position
+	defender.health = 1
+	_attack(attacker, hex)
+	assert_eq(attacker.position, hex)
+
+
+func test_a_civilian_left_on_a_won_hex_is_not_captured_from_a_post() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	_state.map.get_tile(attacker.position).improvement_id = "fort"
+	var defender: Unit = _add("warrior", _b, _east(attacker.position))
+	var settler: Unit = _add("settler", _b, defender.position)
+	defender.health = 1
+	_attack(attacker, defender.position)
+	assert_null(_state.get_entity(defender.id))
+	assert_eq(settler.owner_id, _b)
+
+
+func test_a_lone_civilian_is_captured_without_leaving_the_post() -> void:
+	var attacker: Unit = _add("warrior", _a, _at(4, 4))
+	_state.map.get_tile(attacker.position).improvement_id = "fort"
+	var settler: Unit = _add("settler", _b, _east(attacker.position))
+	assert_eq(_attack(attacker, settler.position), "")
+	assert_eq(settler.owner_id, _a)
+	assert_eq(settler.position, _east(attacker.position))
+	assert_eq(attacker.position, _at(4, 4))
+
+
+func test_taking_a_city_from_a_post_moves_in() -> void:
+	var city: City = _city(_b, _at(6, 4))
+	var attacker: Unit = _add("warrior", _a, city.position - Vector2i(1, 0))
+	_state.map.get_tile(attacker.position).improvement_id = "fort"
+	city.health = 1
+	_attack(attacker, city.position)
+	assert_eq(city.owner_id, _a)
+	assert_eq(attacker.position, city.position)
+
+
 func _attack(unit: Unit, hex: Vector2i) -> String:
 	return _simulation.submit(AttackCommand.create(unit.owner_id, unit.id, hex)).error
 
