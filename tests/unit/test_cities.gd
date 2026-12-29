@@ -271,6 +271,42 @@ func test_controller_founds_a_city_and_locks_tiles() -> void:
 	assert_eq(city.locked, [tile] as Array[Vector2i])
 
 
+func test_a_new_city_does_not_reuse_the_name_of_a_lost_one() -> void:
+	var first: City = _city(_a, _at(1, 1))
+	var second: City = _city(_a, _at(6, 1))
+	var third: City = _city(_a, _at(11, 1))
+	second.owner_id = _b
+	var fourth: City = _city(_a, _at(1, 6))
+	assert_eq(
+		[first.name, second.name, third.name, fourth.name],
+		["A city 1", "A city 2", "A city 3", "A city 4"]
+	)
+
+
+func test_a_name_says_nothing_of_other_players_cities() -> void:
+	_city(_a, _at(1, 1))
+	_city(_a, _at(6, 1))
+	assert_eq(_city(_b, _at(11, 1)).name, "B city 1")
+
+
+func test_players_with_the_same_name_do_not_share_city_names() -> void:
+	_state.players[_b].name = "A"
+	var first: City = _city(_a, _at(1, 1))
+	var second: City = _city(_b, _at(6, 1))
+	assert_ne(second.name, first.name)
+
+
+func test_a_saved_game_keeps_its_names_and_goes_on_numbering() -> void:
+	_city(_a, _at(1, 1))
+	_city(_a, _at(6, 1)).owner_id = _b
+	var path: String = "user://test_city_names.json"
+	assert_eq(SaveGame.write(path, _state), "")
+	_state = SaveGame.read(path, _rules, GameTypes.entities()).state
+	DirAccess.remove_absolute(path)
+	assert_eq(_state.city_at(_at(6, 1)).name, "A city 2")
+	assert_eq(_city(_a, _at(11, 1)).name, "A city 3")
+
+
 func _add(type_id: String, owner: int, hex: Vector2i) -> Unit:
 	var unit: Unit = Unit.create(_rules.units[type_id], owner, hex)
 	_state.add_entity(unit)
