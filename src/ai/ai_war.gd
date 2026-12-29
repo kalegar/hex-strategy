@@ -154,7 +154,7 @@ static func reinforcements(view: GameState, rules: Ruleset, player_id: int) -> A
 ## War on a player it has met and is much stronger than, if it is not at war
 ## already. Of those, the one with the city nearest its own.
 static func declaration(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
-	if view.turn < rules.ai.war_turn or is_at_war(view, player_id) \
+	if not rules.ai.starts_wars or view.turn < rules.ai.war_turn or is_at_war(view, player_id) \
 			or _free_soldiers(view, rules, player_id).size() < rules.ai.war_min_soldiers:
 		return []
 	var own: float = strength(view, rules, player_id)
@@ -170,7 +170,7 @@ static func declaration(view: GameState, rules: Ruleset, player_id: int) -> Arra
 ## Whether to build an army: at war, or old enough to start one with somebody.
 static func wants_army(view: GameState, rules: Ruleset, player_id: int) -> bool:
 	return is_at_war(view, player_id) or (
-		view.turn >= rules.ai.war_turn and not _prospects(view, player_id).is_empty()
+		rules.ai.starts_wars and view.turn >= rules.ai.war_turn and not _prospects(view, player_id).is_empty()
 	)
 
 

@@ -22,6 +22,8 @@ var science_stored: int = 0
 var eliminated: bool = false
 ## Played by the computer.
 var ai: bool = false
+## The ID of the personality an AI player has, or none. Private to it.
+var personality: String = ""
 
 
 func _init(player_id: int = 0, player_name: String = "") -> void:
@@ -32,7 +34,7 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
-		"eliminated": eliminated, "ai": ai, "researched": researched.duplicate(),
+		"eliminated": eliminated, "ai": ai, "personality": personality, "researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
 	}
@@ -66,6 +68,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	if typeof(computer) != TYPE_BOOL:
 		return null
 	player.ai = computer
+	# Missing from saves made before AI players had personalities.
+	var character: Variant = dictionary.get("personality", "")
+	if typeof(character) != TYPE_STRING:
+		return null
+	player.personality = character
 	return player if player._read_research(dictionary) else null
 
 

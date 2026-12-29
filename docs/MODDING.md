@@ -12,11 +12,12 @@ mods/
     improvements/
     technologies/
     resources/
+    personalities/
 ```
 
 Mods use JSON only. A mod can add new definitions, but not replace existing ones. Mistakes are listed on the start screen with the mod and file, and no game starts until they are fixed.
 
-Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `resource_type.gd`); the files in `data/` are examples.
+Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `resource_type.gd`, `personality_type.gd`); the files in `data/` are examples.
 
 ```json
 {"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
@@ -27,6 +28,13 @@ Choices such as `unit_class` are written by name (`"military"`, `"civilian"`, `"
 A unit with `naval` set is a ship, which moves on terrain that has `water` set. Other units cross it embarked, unless `can_embark` is false; the numbers for that are in `rules/embark.tres`.
 
 Terrain and features have a `height` (what stands on them hides what is behind it from anyone looking from a lower level) and an `elevation` (the level a unit standing there looks from). In a map, a tile is its terrain's letter followed by one for each feature.
+
+A personality is a way for an AI player to behave. Its `overrides` change any of the settings in `src/sim/ai_settings.gd` but `memory_turns`, by name, and an AI seat picks among all personalities at random:
+
+```json
+{"id": "raider", "name": "Raider",
+ "overrides": {"war_turn": 10, "build_order": ["monument", "walls"]}}
+```
 
 An improvement is something workers build. It goes on any passable land with `anywhere`, and otherwise on the `terrains` listed (when the tile has no feature) and on the `features` listed. `bonuses` adds yields on some ground:
 

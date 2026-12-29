@@ -45,6 +45,8 @@ extends Resource
 @export var attack_trade_percent: int = 75
 ## Turns a soldier of another player is remembered after it was last seen.
 @export var memory_turns: int = 20
+## Whether it ever declares war. It fights one declared on it either way.
+@export var starts_wars: bool = true
 ## The first turn on which an AI may start a war.
 @export var war_turn: int = 30
 ## It does so only with an army this percent of what it reckons the other has.
