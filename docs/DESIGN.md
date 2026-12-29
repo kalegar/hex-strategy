@@ -231,6 +231,8 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 
 A **deal** is what each of two players who have met gives the other, put together in a dialog with theirs on the left and yours on the right. It happens all at once, and only when both have agreed.
 
+After an offer to an AI player the dialog stays open and shows the answer. An accepted deal is shown as it was made until the dialog is closed. One that is refused, or has lapsed, keeps its terms, which must be changed before they can be offered again. An offer to a human closes the dialog, as they answer later.
+
 | Item | What it does |
 | --- | --- |
 | Gold | A sum, paid once |

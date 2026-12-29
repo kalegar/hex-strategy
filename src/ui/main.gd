@@ -256,8 +256,12 @@ func _open_trade(target_id: int) -> void:
 	_trade.open_for(_view, _rules, _viewer_id, target_id)
 
 
+## An AI answers at once, so the screen stays open to show what it says.
 func _offer_deal(target_id: int, gives: Array[DealItem], asks: Array[DealItem]) -> void:
-	_close_trade(target_id)
+	# The view holds nobody the viewer has not met.
+	var other: PlayerState = _view.players.get(target_id)
+	if other == null or not other.ai:
+		_close_trade(target_id)
 	_session.submit(OfferDealCommand.create(_viewer_id, target_id, gives, asks))
 
 
@@ -322,6 +326,7 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 			_viewer_id = next
 			_view = _session.get_view(next)
 	_show_view()
+	_show_deal_answer(events)
 	_announce(events)
 	if _viewer_id != previous:
 		if not later:
@@ -337,6 +342,23 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 		new_turn or TurnFocus.finished(_view, _viewer_id, selected, was_waiting, events)
 	):
 		_auto_focus()
+
+
+## Puts an answer to the viewer's offer in the deal screen, if it is open.
+func _show_deal_answer(events: Array[GameEvent]) -> void:
+	if not _trade.visible:
+		return
+	for event: GameEvent in events:
+		if event.type not in ["deal_accepted", "deal_rejected", "deal_lapsed"] \
+				or event.data["player_id"] != _trade.other_id or event.data["target_id"] != _viewer_id:
+			continue
+		var who: String = _view.players[_trade.other_id].name
+		var text: String = "%s turned down your offer" % who
+		if event.type == "deal_accepted":
+			text = "%s accepted your offer" % who
+		elif event.type == "deal_lapsed":
+			text = "The deal with %s could not be honoured and has lapsed" % who
+		_trade.show_answer(event.type == "deal_accepted", text)
 
 
 ## A queued move that stopped the turn is shown, whatever the settings say.
@@ -558,6 +580,7 @@ func _show_forecast(text: String) -> void:
 
 func _on_command_rejected(_player_id: int, reason: String) -> void:
 	_error.text = reason
+	_trade.show_rejection(reason)
 
 
 func _show_view() -> void:

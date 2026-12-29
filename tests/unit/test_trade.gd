@@ -338,6 +338,122 @@ func test_a_deal_is_made_on_screen() -> void:
 
 	assert_true(state.diplomacy.has_offered(1, 2))
 	assert_eq(state.diplomacy.offer_between(1, 2).gives.size(), 2)
+	assert_false(trade.visible, "a human answers later")
+	assert_true(diplomacy.visible)
+
+
+func test_an_ai_acceptance_shows_in_the_deal_screen() -> void:
+	var main: Node = _open_ai_game()
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	_find_button(trade.side(true), "Gold").pressed.emit()
+	_find_button(trade, "Offer").pressed.emit()
+
+	assert_eq(_ai_state(main).players[2].gold, 1, "the gift was taken")
+	assert_true(trade.visible)
+	assert_not_null(_find_label(trade, "Computer accepted your offer"))
+	assert_eq(trade.draft_of(true).size(), 1)
+	assert_null(_find_button(trade, "Offer"))
+	assert_null(_find_button(trade.side(false), "Gold"), "nothing more can be added")
+	assert_true(_find_button(trade.side(true), "Gold").disabled, "nor taken out")
+	var box: SpinBox = trade.side(true).find_children("*", "SpinBox", true, false)[0]
+	assert_false(box.editable)
+	assert_string_contains(main.get("_error").text, "accepted your offer")
+
+	_find_button(trade, "Close").pressed.emit()
+	assert_false(trade.visible)
+	main.call("_open_trade", 2)
+	assert_null(_find_label(trade, "accepted your offer"), "a new deal starts clean")
+	assert_eq(trade.draft_of(true).size(), 0)
+	assert_not_null(_find_button(trade, "Offer"))
+
+
+func test_an_ai_refusal_leaves_the_terms_to_change() -> void:
+	var main: Node = _open_ai_game()
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	_find_button(trade.side(false), "Gold").pressed.emit()
+	_find_button(trade, "Offer").pressed.emit()
+
+	assert_true(trade.visible)
+	assert_not_null(_find_label(trade, "Computer turned down your offer"))
+	assert_eq(trade.draft_of(false).size(), 1)
+	assert_true(_find_button(trade, "Offer").disabled, "not the same deal again")
+	main.call("_refresh")
+	assert_eq(trade.draft_of(false).size(), 1, "a redraw keeps the terms")
+
+	var box: SpinBox = trade.side(false).find_children("*", "SpinBox", true, false)[0]
+	box.value = 2
+	assert_false(_find_button(trade, "Offer").disabled)
+	assert_null(_find_label(trade, "turned down your offer"))
+	_find_button(trade, "Offer").pressed.emit()
+	assert_not_null(_find_label(trade, "turned down your offer"))
+	assert_eq(trade.draft_of(false)[0].get("amount"), 2)
+
+
+func test_a_deal_an_ai_cannot_honour_leaves_the_terms_to_change() -> void:
+	var main: Node = _open_ai_game()
+	# The real AI never takes what it cannot honour, so this one takes anything.
+	main.get("_session").ai = AcceptingAi.new()
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	_find_button(trade.side(true), "Gold").pressed.emit()
+	(trade.side(true).find_children("*", "SpinBox", true, false)[0] as SpinBox).value = 40
+	_find_button(trade.side(false), "Gold").pressed.emit()
+	(trade.side(false).find_children("*", "SpinBox", true, false)[0] as SpinBox).value = 30
+	_find_button(trade, "Offer").pressed.emit()
+
+	assert_true(trade.visible)
+	assert_not_null(_find_label(trade, "has lapsed"))
+	assert_eq(trade.draft_of(true).size(), 1)
+	assert_eq(trade.draft_of(false).size(), 1)
+
+
+func test_an_offer_that_cannot_be_made_says_why_in_the_deal_screen() -> void:
+	var main: Node = _open_ai_game()
+	_ai_state(main).diplomacy.declare_war(1, 2)
+	main.call("_refresh")
+	var trade: TradeScreen = main.get_node("Hud/Trade")
+	_find_button(trade.side(true), "Gold").pressed.emit()
+	_find_button(trade, "Offer").pressed.emit()
+
+	assert_true(trade.visible)
+	assert_not_null(_find_label(trade, "a deal must include a peace treaty"))
+	assert_eq(trade.draft_of(true).size(), 1)
+
+
+class AcceptingAi:
+	extends AiPlayer
+
+	func answer(view: GameState, _rules: Ruleset, player_id: int, other_id: int) -> Command:
+		var offer: Deal = view.diplomacy.offer_between(player_id, other_id)
+		return AnswerDealCommand.create(player_id, other_id, offer.id, true)
+
+
+## A game against the computer, met and at peace, with the deal screen open.
+func _open_ai_game() -> Node:
+	var main: Node = MAIN_SCENE.instantiate()
+	DirAccess.remove_absolute(SETTINGS_PATH)
+	main.set("settings_path", SETTINGS_PATH)
+	main.set("data_dir", TestRules.DIR)
+	main.set("mods_dir", "")
+	add_child_autofree(main)
+	main.start_game(["Ada", "Computer"] as Array[String], [2] as Array[int])
+	main.get_node("Hud/Handover").dismiss()
+	var state: GameState = _ai_state(main)
+	state.diplomacy.meet(1, 2)
+	state.players[1].gold = 40
+	main.call("_refresh")
+	main.call("_open_trade", 2)
+	return main
+
+
+func _ai_state(main: Node) -> GameState:
+	return main.get("_session").get("_simulation").state
+
+
+func _find_label(under: Node, text: String) -> Label:
+	for label: Label in under.find_children("*", "Label", true, false):
+		if not label.is_queued_for_deletion() and label.visible and label.text.contains(text):
+			return label
+	return null
 
 
 func _find_button(under: Node, text: String) -> Button:
