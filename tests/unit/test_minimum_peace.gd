@@ -115,6 +115,18 @@ func test_ending_a_gift_leaves_what_was_paid_for() -> void:
 	assert_eq(left.map(func(agreement: Agreement) -> int: return agreement.amount), [3])
 
 
+func test_a_luxury_that_was_paid_for_cannot_be_taken_back() -> void:
+	var city: City = _state.cities()[0]
+	var tile: Tile = _state.map.get_tile(_state.map.neighbors(city.position)[0])
+	tile.resource_id = "wine"
+	tile.improvement_id = "mine"
+	_agree([LuxuryItem.new("wine")], [GoldItem.new(10)])
+	assert_eq(
+		_cancel(_a, _b, Agreement.RESOURCE_PREFIX + "wine", _a),
+		"They paid for this, so only they can end it"
+	)
+
+
 func test_either_side_can_still_end_open_borders_that_were_paid_for() -> void:
 	_agree([OpenBordersItem.new()], [GoldItem.new(10)])
 	assert_eq(_cancel(_a, _b, Agreement.OPEN_BORDERS, _a), "")

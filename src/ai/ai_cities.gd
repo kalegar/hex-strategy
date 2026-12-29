@@ -121,7 +121,7 @@ static func _units(rules: Ruleset, wanted: Callable) -> Array[String]:
 ## AI is losing it.
 static func _buildings(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
 	var result: Array[String] = _ordered(rules.buildings, rules.ai.build_order)
-	if _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id):
+	if is_losing_gold(view, rules, player_id):
 		var earning: Callable = func(id: String) -> bool: return rules.buildings[id].gold > 0
 		return result.filter(earning) + result.filter(
 			func(id: String) -> bool: return not earning.call(id)
@@ -146,6 +146,11 @@ static func _ordered(definitions: Dictionary, first: Array[String]) -> Array[Str
 		if not result.has(id):
 			result.append(id)
 	return result
+
+
+## Whether the player's upkeep is more than what comes in.
+static func is_losing_gold(view: GameState, rules: Ruleset, player_id: int) -> bool:
+	return _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id)
 
 
 static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:

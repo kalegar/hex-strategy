@@ -157,12 +157,13 @@ func test_an_eliminated_human_does_not_hold_up_the_ai() -> void:
 func test_a_poor_offer_is_turned_down_at_once() -> void:
 	_new_game([false, true])
 	_state.players[1].gold = 50
-	_offer(1, 2, [GoldItem.new()] as Array[DealItem], [])
+	_state.players[2].gold = 50
+	_offer(1, 2, [] as Array[DealItem], [GoldItem.new(10)])
 	assert_null(_state.diplomacy.offer_between(1, 2))
 	assert_eq(_state.turn, 1)
 	assert_true(_state.turns.can_act(1), "still the human's turn")
 	assert_has(_event_types(1), "deal_rejected")
-	assert_eq(_state.players[1].gold, 50)
+	assert_eq([_state.players[1].gold, _state.players[2].gold], [50, 50])
 
 
 func test_plain_peace_is_accepted_at_once_though_the_ai_is_waiting() -> void:
@@ -306,8 +307,8 @@ func test_the_human_is_shown_the_answer_to_an_offer() -> void:
 	(main.get_node("Hud/Handover") as HandoverScreen).dismiss()
 	var state: GameState = main.get("_session").get("_simulation").state
 	state.diplomacy.meet(1, 2)
-	state.players[1].gold = 10
-	main.call("_offer_deal", 2, [GoldItem.new()] as Array[DealItem], [] as Array[DealItem])
+	state.players[2].gold = 10
+	main.call("_offer_deal", 2, [] as Array[DealItem], [GoldItem.new()] as Array[DealItem])
 	assert_string_contains((main.get_node("Hud/Error") as Label).text, "turned down your offer")
 
 

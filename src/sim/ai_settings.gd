@@ -78,6 +78,16 @@ extends Resource
 @export var peace_city_value: int = 200
 @export var peace_citizen_value: int = 50
 @export var peace_borders_value: int = 10
+## Deals at peace are judged by the values above. What comes to it over time counts
+## for this many turns, as war can end it, and what it gives for all of them.
+@export var deal_receive_turns: int = 15
+## It offers deals of its own on every turn that is a multiple of this.
+@export var deal_offer_interval: int = 5
+## It pays for a strategic resource only up to this much to hand, and sells only
+## what is beyond it.
+@export var deal_resource_wanted: int = 2
+## What a spare copy of a luxury costs it, as a percent of what its last one does.
+@export var deal_spare_luxury_percent: int = 25
 ## Workers wanted for each city, and the most in all.
 @export var workers_per_city: int = 1
 @export var max_workers: int = 6
