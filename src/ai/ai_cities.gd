@@ -21,6 +21,7 @@ static func production(
 	var ranged: int = 0
 	var workers: int = 0
 	var caravans: int = 0
+	var ships: int = 0
 	var coming: Array[String] = []
 	for other: City in view.cities():
 		if other.owner_id == player_id:
@@ -39,6 +40,8 @@ static func production(
 			workers += 1
 		elif rules.units[id].unit_class == UnitType.UnitClass.TRADE:
 			caravans += 1
+		elif AiShips.is_ship(rules.units[id]):
+			ships += 1
 		elif is_soldier(rules.units[id]):
 			soldiers += 1
 			if Combat.is_ranged(rules.units[id]):
@@ -46,7 +49,7 @@ static func production(
 
 	var guards: int = cities * rules.ai.defenders_per_city + rules.ai.explorers
 	var army: Array[String] = _soldiers(rules)
-	var affordable: bool = _can_pay_another(view, rules, player_id, soldiers)
+	var affordable: bool = _can_pay_another(view, rules, player_id, soldiers + ships)
 	var founders: Array[String] = _units(rules, func(type: UnitType) -> bool: return type.founds_cities)
 	var buildings: Array[String] = _buildings(view, rules, player_id)
 
@@ -62,6 +65,8 @@ static func production(
 			))
 		if soldiers < guards + rules.ai.war_soldiers:
 			wanted.append_array(army)
+	if affordable:
+		wanted.append_array(AiShips.wanted(view, rules, player_id, city, coming))
 	# A settler only with somewhere for it to go.
 	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers \
 			and not founders.is_empty() \
@@ -128,7 +133,7 @@ static func _is_boxed_in(view: GameState, rules: Ruleset, player_id: int) -> boo
 	)
 
 
-## A unit that fights on land. Ships are left out until the AI can use them.
+## A unit that fights on land. Ships are AiShips' concern.
 static func is_soldier(type: UnitType) -> bool:
 	return type.unit_class == UnitType.UnitClass.MILITARY and not type.naval
 
@@ -195,11 +200,11 @@ static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
 	return Economy.income(view, rules, player_id) + Economy.trade_balance(view, player_id)
 
 
-## Whether the treasury can carry one military unit more than `soldiers`.
+## Whether the treasury can carry one military unit more than `military`.
 static func _can_pay_another(
-	view: GameState, rules: Ruleset, player_id: int, soldiers: int
+	view: GameState, rules: Ruleset, player_id: int, military: int
 ) -> bool:
-	var paid: int = soldiers + 1 - rules.economy.free_military_units
+	var paid: int = military + 1 - rules.economy.free_military_units
 	if paid <= 0:
 		return true
 	var left: int = _income(view, rules, player_id) - paid * rules.economy.military_upkeep

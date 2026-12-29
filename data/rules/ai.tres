@@ -60,3 +60,4 @@ worker_food_surplus = 2
 worker_caution_turns = 3
 research_order = Array[String](["mining", "agriculture", "iron_working", "animal_husbandry", "roads", "sailing", "writing", "archery", "currency", "masonry"])
 build_order = Array[String](["monument", "granary", "workshop", "library", "market", "walls"])
+fleet = Array[String](["galley", "galley", "trireme"])

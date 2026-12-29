@@ -91,7 +91,9 @@ static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Co
 	)
 	var enemy_cities: Array[City] = _enemy_cities(view, player_id)
 	var found: Array[Array] = []
+	# Ships attack as soldiers do.
 	var soldiers: Array[Unit] = _soldiers(view, rules, player_id)
+	soldiers.append_array(AiShips.ships(view, rules, player_id))
 	if foes.is_empty() and enemy_cities.is_empty():
 		soldiers.clear()
 	for unit: Unit in soldiers:
