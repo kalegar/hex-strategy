@@ -75,18 +75,28 @@ static func rate(state: GameState, rules: Ruleset, home: City, target: City) -> 
 	return rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold
 
 
+## The hexes a route of this unit to the city would take, from the city it is in
+## to the other, both included. Only for a city it has a way to.
+static func path(
+	state: GameState, rules: Ruleset, unit: Unit, target: City
+) -> Array[Vector2i]:
+	var previous: Dictionary[Vector2i, Vector2i] = _search(state, rules, unit)
+	var result: Array[Vector2i] = []
+	var hex: Vector2i = target.position
+	while hex != unit.position:
+		result.push_front(hex)
+		hex = previous[hex]
+	result.push_front(unit.position)
+	return result
+
+
 ## Puts a unit on a route to one of its targets.
 static func assign(state: GameState, rules: Ruleset, unit: Unit, target: City) -> void:
 	var home: City = home_of(state, unit)
-	var previous: Dictionary[Vector2i, Vector2i] = _search(state, rules, unit)
 	var route: TradeRoute = TradeRoute.new()
 	route.home_id = home.id
 	route.target_id = target.id
-	var hex: Vector2i = target.position
-	while hex != home.position:
-		route.path.push_front(hex)
-		hex = previous[hex]
-	route.path.push_front(home.position)
+	route.path = path(state, rules, unit, target)
 	route.turns = rules.trade.route_turns
 	route.turns_left = route.turns
 	route.rate = rate(state, rules, home, target)

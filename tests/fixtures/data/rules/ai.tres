@@ -41,6 +41,7 @@ deal_receive_turns = 15
 deal_offer_interval = 5
 deal_resource_wanted = 2
 deal_spare_luxury_percent = 25
+plunder_danger = 2
 peace_price = 100
 peace_resource_value = 3
 peace_luxury_value = 2

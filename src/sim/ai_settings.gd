@@ -88,6 +88,8 @@ extends Resource
 @export var deal_resource_wanted: int = 2
 ## What a spare copy of a luxury costs it, as a percent of what its last one does.
 @export var deal_spare_luxury_percent: int = 25
+## A soldier plunders a caravan only with no enemy soldier this near it.
+@export var plunder_danger: int = 2
 ## Workers wanted for each city, and the most in all.
 @export var workers_per_city: int = 1
 @export var max_workers: int = 6
