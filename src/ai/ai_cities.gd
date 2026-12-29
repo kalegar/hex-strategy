@@ -62,7 +62,10 @@ static func production(
 			))
 		if soldiers < guards + rules.ai.war_soldiers:
 			wanted.append_array(army)
-	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers:
+	# A settler only with somewhere for it to go.
+	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers \
+			and not founders.is_empty() \
+			and AiUnits.has_room(view, rules, player_id, founders[0], city):
 		wanted.append_array(founders)
 	# A worker only while there is a job that none of them could be doing.
 	if workers < mini(cities * rules.ai.workers_per_city, rules.ai.max_workers) \
@@ -97,14 +100,32 @@ static func _caravans(view: GameState, rules: Ruleset, player_id: int) -> Array[
 
 
 ## Every technology still unknown: those the data asks for first, then the
-## cheapest. Choosing one also queues what it rests on.
+## cheapest. Choosing one also queues what it rests on. With cities still wanted
+## and nowhere to settle them, the one that lets units cross water goes first.
 static func research(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var ids: Array[String] = _ordered(rules.technologies, rules.ai.research_order)
+	var crossing: String = rules.embark.requires_technology
+	if rules.embark.enabled and ids.has(crossing) and _is_boxed_in(view, rules, player_id):
+		ids.erase(crossing)
+		ids.push_front(crossing)
 	var result: Array[Command] = []
 	for id: String in ids:
 		if not view.players[player_id].researched.has(id):
 			result.append(ResearchCommand.create(player_id, id))
 	return result
+
+
+## Whether it wants more cities and none it has could send a settler anywhere.
+static func _is_boxed_in(view: GameState, rules: Ruleset, player_id: int) -> bool:
+	var founders: Array[String] = _units(rules, func(type: UnitType) -> bool: return type.founds_cities)
+	var own: Array = view.cities().filter(
+		func(city: City) -> bool: return city.owner_id == player_id
+	)
+	if founders.is_empty() or own.is_empty() or own.size() >= target(view, rules):
+		return false
+	return not own.any(func(city: City) -> bool:
+		return AiUnits.has_room(view, rules, player_id, founders[0], city)
+	)
 
 
 ## A unit that fights on land. Ships are left out until the AI can use them.
