@@ -189,8 +189,9 @@ static func _tile_value(rules: Ruleset, tile: Tile) -> int:
 
 
 ## A move as far as this turn allows along the shortest way to a hex that is a
-## goal, not stopping on a hex to avoid. Empty if there is no way, or no step can
-## be taken.
+## goal, not stopping on a hex to avoid. If units in the way leave no step to take
+## on it, the shortest way round them is tried. Empty if there is no way, or no
+## step can be taken.
 static func go(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
 	avoid: Dictionary = {}
@@ -201,19 +202,46 @@ static func go(
 		return result
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var reachable: Array[Vector2i] = Movement.search(view, rules, unit).destinations
-	for i: int in range(way.size() - 1, -1, -1):
-		# Not onto unseen ground, where water would stop the unit short for nothing.
-		if seen.has(way[i]) and reachable.has(way[i]) and not avoid.has(way[i]):
-			result.append(MoveUnitCommand.create(player_id, unit.id, way[i]))
-			break
+	# Not onto unseen ground, where water would stop the unit short for nothing.
+	var can_stop: Callable = func(hex: Vector2i) -> bool:
+		return seen.has(hex) and reachable.has(hex) and not avoid.has(hex)
+	var step: int = _last(way, can_stop)
+	if step < 0:
+		way = path(view, rules, player_id, unit, is_goal, 0, true)
+		step = _last(way, can_stop)
+	if step >= 0:
+		result.append(MoveUnitCommand.create(player_id, unit.id, way[step]))
 	return result
 
 
+## The index of the last hex that passes the test, or -1.
+static func _last(hexes: Array[Vector2i], passes: Callable) -> int:
+	for i: int in range(hexes.size() - 1, -1, -1):
+		if passes.call(hexes[i]):
+			return i
+	return -1
+
+
+static func _is_enemy_city(view: GameState, player_id: int, hex: Vector2i, open_to: int) -> bool:
+	var city: City = view.city_at(hex)
+	return city != null and city.owner_id != player_id \
+			and (city.owner_id == open_to or view.diplomacy.at_war(player_id, city.owner_id))
+
+
+## Whether a unit stands there that another may have to stop short of.
+static func _is_occupied(view: GameState, rules: Ruleset, hex: Vector2i) -> bool:
+	return view.units_at(hex).any(
+		func(unit: Unit) -> bool: return not TradeRoutes.is_trade(rules, unit)
+	)
+
+
 ## The hexes from the unit to the closest goal, as far as the AI knows the ground.
-## Unseen hexes count as open, and so does the land of `open_to`.
+## Unseen hexes count as open, and so does the land of `open_to`. No way leads
+## through the city of an enemy, or of `open_to` as it will be one. With
+## `round_units`, nor through any unit.
 static func path(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
-	open_to: int = 0
+	open_to: int = 0, round_units: bool = false
 ) -> Array[Vector2i]:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var type: UnitType = rules.units[unit.type_id]
@@ -225,7 +253,9 @@ static func path(
 		next_index += 1
 		for hex: Vector2i in view.map.neighbors(from):
 			var tile: Tile = view.map.get_tile(hex)
-			if tile == null or previous.has(hex):
+			if tile == null or previous.has(hex) \
+					or _is_enemy_city(view, player_id, hex, open_to) \
+					or (round_units and _is_occupied(view, rules, hex)):
 				continue
 			if seen.has(hex) and (
 				not Movement.can_enter(view, rules, type, player_id, hex, tile)

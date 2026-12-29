@@ -13,9 +13,20 @@ func test_on_wide_seas() -> void:
 	_assert_the_ai_wins("res://maps/wide_seas.json")
 
 
-func _assert_the_ai_wins(map_path: String) -> void:
+## The order in which the siege used to stall (#179).
+func test_on_wide_seas_with_roads_researched_sooner() -> void:
+	_assert_the_ai_wins("res://maps/wide_seas.json", 3)
+
+
+## With `roads_at`, the AI researches Roads in that place of its order.
+func _assert_the_ai_wins(map_path: String, roads_at: int = -1) -> void:
 	# The game as shipped, with its technologies.
 	var rules: Ruleset = Ruleset.load_from("res://data/")
+	if roads_at >= 0:
+		# A copy, as loaded resources are shared.
+		rules.ai = rules.ai.duplicate(true)
+		rules.ai.research_order.erase("roads")
+		rules.ai.research_order.insert(roads_at, "roads")
 	var game: GameSetup.Result = GameSetup.new_local_game(
 		map_path, ["Passive", "Computer"] as Array[String], 3, rules, [2] as Array[int]
 	)
