@@ -14,6 +14,8 @@ static var _lines: Dictionary[int, Array] = {}
 
 ## How often visible_hexes has run, so that tests can tell.
 static var times_worked_out: int = 0
+## How often the sight lines from a hex have been traced, for the same.
+static var sights_traced: int = 0
 
 
 ## The hexes the player can see now. A state that keeps sight works it out once,
@@ -50,15 +52,28 @@ static func _work_out_sight(
 	return result
 
 
-## What one unit can see from where it stands.
+## What one unit can see from where it stands. Read-only if the map keeps it.
 static func unit_sight(
 	state: GameState, rules: Ruleset, unit: Unit
 ) -> Dictionary[Vector2i, bool]:
+	var reach: int = rules.units[unit.type_id].sight
+	if not state.map.keeps_sights:
+		return _trace(state.map, rules, unit.position, reach)
+	var key: Vector3i = Vector3i(unit.position.x, unit.position.y, reach)
+	if not state.map.sights.has(key):
+		var traced: Dictionary[Vector2i, bool] = _trace(state.map, rules, unit.position, reach)
+		traced.make_read_only()
+		state.map.sights[key] = traced
+	return state.map.sights[key]
+
+
+static func _trace(
+	map: GameMap, rules: Ruleset, from: Vector2i, reach: int
+) -> Dictionary[Vector2i, bool]:
+	sights_traced += 1
 	var result: Dictionary[Vector2i, bool] = {}
-	var map: GameMap = state.map
-	var from: Vector2i = unit.position
 	var level: int = rules.terrain.elevation(map.get_tile(from))
-	for lines: Array in _sight_lines(rules.units[unit.type_id].sight):
+	for lines: Array in _sight_lines(reach):
 		var target: Vector2i = map.wrapped(from + lines[0])
 		if map.get_tile(target) == null:
 			continue
