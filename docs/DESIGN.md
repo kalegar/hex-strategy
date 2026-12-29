@@ -124,6 +124,7 @@ A **turn** ends when every living player has finished it.
 - Defensive buildings (section 4.4): Walls add 50% to a city's maximum health. A Castle requires Walls and adds another 50% health and 50% to the damage of the city's ranged attack. The bonuses add together. They are set in each building's data file (`city_health_percent`, `city_attack_percent`, `requires`).
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates growth toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
+- A new city is named after its founder and numbered, taking the first number that gives a name no city has, so no two cities ever share one.
 - Cities are at least 4 tiles apart. A city the player has seen, even if it is now out of sight, counts: "Found city" is disabled and the rules refuse the order without costing the turn. A city the player has never seen still counts, but only trying reveals it, and that costs the settler its turn.
 - A player sees their own territory and the tiles next to it.
 
