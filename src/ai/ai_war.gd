@@ -242,11 +242,14 @@ static func march(view: GameState, rules: Ruleset, player_id: int) -> Array[Comm
 				continue
 			goal = rally.position
 			near = rules.ai.muster_radius
-		if view.map.distance(unit.position, goal) <= near:
+		# At sea it has not arrived: it cannot shoot from there, nor heal.
+		if view.map.distance(unit.position, goal) <= near \
+				and not Embarking.is_embarked(view, rules, unit):
 			continue
 		var way: Array[Command] = AiUnits.go(view, rules, player_id, unit,
 			func(hex: Vector2i) -> bool:
-				return view.map.distance(hex, goal) <= near and not _has_soldier(view, rules, hex)
+				return view.map.distance(hex, goal) <= near and not _has_soldier(view, rules, hex) \
+						and not rules.terrain.is_water(view.map.get_tile(hex))
 		)
 		if not way.is_empty():
 			return way
