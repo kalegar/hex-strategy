@@ -21,6 +21,10 @@ var _kept_attacks: Dictionary[int, Array] = {}
 ## that later ones can be added.
 var _told: String = ""
 var _attacks: Array[Dictionary] = []
+## Offers, by ID, that have been put in front of their player.
+var _presented: Dictionary[int, bool] = {}
+## Whether closing an answered deal goes back to the diplomacy screen.
+var _trade_from_diplomacy: bool = false
 ## Where games are saved. Changed only by tests, before the screen is added.
 var saves_dir: String = SaveGame.DIR
 ## Where the definitions come from. Changed only by tests, before the screen is added.
@@ -48,6 +52,7 @@ const AI_FRAME_MSEC: int = 8
 @onready var _load_button: Button = $Hud/LoadButton
 @onready var _diplomacy: DiplomacyScreen = $Hud/Diplomacy
 @onready var _trade: TradeScreen = $Hud/Trade
+@onready var _offers: OfferList = $Hud/Offers
 @onready var _research: ResearchScreen = $Hud/Research
 
 
@@ -60,6 +65,9 @@ func _ready() -> void:
 		push_error(report)
 	_hotseat = Hotseat.new(_camera)
 	_keep_the_wheel_off_the_map()
+	# An offer waits for whatever covers the screen to go.
+	for screen: Control in [_trade, _diplomacy, _research, _settings_menu, _save_menu]:
+		screen.visibility_changed.connect(_present_offer_soon)
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
 	_map_view_3d.follow(_map_view, _camera)
@@ -174,6 +182,7 @@ func _begin(session: GameSession) -> void:
 	_hotseat.forget_cameras()
 	_notices.clear()
 	_kept_attacks.clear()
+	_presented.clear()
 	_clear_message()
 	_diplomacy.hide()
 	_trade.hide()
@@ -205,6 +214,7 @@ func _connect_game_ui() -> void:
 	_turn_bar.diplomacy_pressed.connect(_open_diplomacy)
 	_diplomacy.declare_war_pressed.connect(_declare_war)
 	_diplomacy.trade_pressed.connect(_open_trade)
+	_offers.view_pressed.connect(_open_offer)
 	_diplomacy.cancel_agreement_pressed.connect(_cancel_agreement)
 	_trade.offer_pressed.connect(_offer_deal)
 	_trade.answer_pressed.connect(_answer_deal)
@@ -238,7 +248,11 @@ func _open_load() -> void:
 func _end_turn() -> void:
 	if _session.is_ai_playing():
 		return
-	# A city with nothing to build comes first, then research, then units.
+	# An offer comes first, then a city with nothing to build, research and units.
+	var offers: Array[Deal] = Orders.waiting_offers(_view, _viewer_id)
+	if not offers.is_empty():
+		_open_offer(offers[0].from)
+		return
 	if Orders.waiting_city(_view, _viewer_id) == null \
 			and Research.needs_choice(_view, _rules, _viewer_id):
 		_open_research()
@@ -260,7 +274,22 @@ func _declare_war(target_id: int) -> void:
 	_session.submit(DeclareWarCommand.create(_viewer_id, target_id))
 
 
+## From the diplomacy screen.
 func _open_trade(target_id: int) -> void:
+	_trade_from_diplomacy = true
+	_show_trade(target_id)
+
+
+## Straight to an offer, from its message or because it has just arrived.
+func _open_offer(other_id: int) -> void:
+	_trade_from_diplomacy = false
+	_show_trade(other_id)
+
+
+func _show_trade(target_id: int) -> void:
+	var offer: Deal = _view.diplomacy.offer_between(_viewer_id, target_id)
+	if offer != null:
+		_presented[offer.id] = true
 	_diplomacy.hide()
 	_trade.open_for(_view, _rules, _viewer_id, target_id)
 
@@ -279,10 +308,12 @@ func _answer_deal(target_id: int, offer_id: int, accept: bool) -> void:
 	_session.submit(AnswerDealCommand.create(_viewer_id, target_id, offer_id, accept))
 
 
-## Back to the diplomacy screen, which shows what comes of it.
+## Back to the diplomacy screen if that is where the deal was opened from, to
+## show what comes of it.
 func _close_trade(target_id: int) -> void:
 	_trade.hide()
-	_open_diplomacy(target_id)
+	if _trade_from_diplomacy:
+		_open_diplomacy(target_id)
 
 
 func _cancel_agreement(target_id: int, kind: String, giver_id: int) -> void:
@@ -293,6 +324,28 @@ func _open_diplomacy(other_id: int) -> void:
 	var met: bool = _view.diplomacy.has_met(_viewer_id, other_id)
 	if met and not _view.players[other_id].eliminated and _view.winner == 0:
 		_diplomacy.open_for(_view, _viewer_id, other_id)
+
+
+func _present_offer_soon() -> void:
+	# Deferred, as one screen may be closing only for another to open.
+	_present_offer.call_deferred()
+
+
+## Opens an AI player's offer that the viewer has yet to see. A human's waits to be
+## opened from its message.
+func _present_offer() -> void:
+	if _session == null or _view.winner != 0 or _session.is_ai_playing() \
+			or not _view.turns.can_act(_viewer_id):
+		return
+	for screen: Control in [
+		_start, _handover, _outcome, _trade, _diplomacy, _research, _settings_menu, _save_menu
+	]:
+		if screen.visible:
+			return
+	for offer: Deal in Orders.waiting_offers(_view, _viewer_id):
+		if _view.players[offer.from].ai and not _presented.has(offer.id):
+			_open_offer(offer.from)
+			return
 
 
 ## Takes a fresh view of the game and shows it.
@@ -314,6 +367,7 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 		_keep_attacks(player_id, attacks)
 	if player_id != _viewer_id:
 		return
+	_present_offer_soon()
 	# Others, such as an AI, may act after the viewer. Each batch adds to the last.
 	if not done:
 		_clear_message()
@@ -400,6 +454,7 @@ func _begin_turn() -> void:
 	_kept_attacks.erase(_viewer_id)
 	_show_message()
 	_auto_focus()
+	_present_offer_soon()
 
 
 func _restore_camera() -> void:
@@ -451,7 +506,7 @@ func _announce(events: Array[GameEvent]) -> void:
 
 
 const NEWS_OF_OTHERS: Array[String] = [
-	"players_met", "war_declared", "peace_made", "deal_offered", "deal_accepted", "deal_rejected",
+	"players_met", "war_declared", "peace_made", "deal_accepted", "deal_rejected",
 	"deal_withdrawn", "deal_lapsed", "agreement_cancelled",
 ]
 
@@ -519,8 +574,6 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 		match event.type:
 			"war_declared":
 				lines.append("%s declared war on %s" % [who, whom])
-			"deal_offered":
-				lines.append("%s makes you an offer" % who)
 			"deal_accepted":
 				lines.append("%s accepted your offer" % who)
 			"deal_rejected":
@@ -533,7 +586,7 @@ func _news(player_id: int, events: Array[GameEvent]) -> String:
 				lines.append("%s ended an agreement with you" % who)
 			"peace_made":
 				lines.append("%s made peace with %s" % [who, whom])
-	return ". ".join(lines)
+	return "\n".join(lines)
 
 
 func _keep_news(player_id: int, news: String) -> void:
@@ -569,15 +622,19 @@ func _show_message() -> void:
 	_error.text = _join(_told, AttackReport.summarize(_attacks, _rules, names))
 
 
-## Below the message, however many lines it takes.
+## Below the message, however many lines it takes: the offers, then the forecast.
 func _place_forecast() -> void:
-	_forecast.position.y = _error.position.y + maxf(23.0, _error.get_minimum_size().y) + 5.0
+	var below: float = _error.position.y + maxf(23.0, _error.get_minimum_size().y) + 5.0
+	_offers.position.y = below
+	if _offers.visible:
+		below += _offers.get_combined_minimum_size().y + 5.0
+	_forecast.position.y = below
 
 
 static func _join(first: String, second: String) -> String:
 	if first.is_empty() or second.is_empty():
 		return first + second
-	return first + ". " + second
+	return first + "\n" + second
 
 
 static func describe_plunder(data: Dictionary, player_id: int) -> String:
@@ -614,12 +671,14 @@ func _show_view() -> void:
 	_map_view.update_map(_view.map, Visibility.visible_hexes(_view, _rules, _viewer_id))
 	_selection.show_state(_view, _viewer_id)
 	_turn_bar.show_state(_view, _rules, _viewer_id)
+	_offers.show_state(_view, _viewer_id)
+	_place_forecast()
 	_diplomacy.show_state(_view, _viewer_id)
 	_trade.show_state(_view)
 	_turn_bar.show_waiting(
 		Orders.waiting_city(_view, _viewer_id), Orders.waiting_unit(_view, _viewer_id),
 		Research.needs_choice(_view, _rules, _viewer_id),
-		_session.is_ai_playing()
+		_session.is_ai_playing(), not Orders.waiting_offers(_view, _viewer_id).is_empty()
 	)
 	_update_tile_panel()
 

@@ -15,6 +15,11 @@ func type_name() -> String:
 
 ## Whether the player may act at all is checked for every command by Simulation.
 func validate(state: GameState, rules: Ruleset) -> String:
+	# An AI answers at once, so has none waiting.
+	if not state.players[player_id].ai:
+		var offers: Array[Deal] = Orders.waiting_offers(state, player_id)
+		if not offers.is_empty():
+			return "Answer the offer from %s" % state.players[offers[0].from].name
 	var city: City = Orders.waiting_city(state, player_id)
 	# For now an AI may leave a city idle, as there is not always something worth
 	# building. To go once cities can turn production into gold or science (#127).

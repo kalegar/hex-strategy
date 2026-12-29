@@ -50,10 +50,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 ## Names what the end turn button will do while something is still waiting. While
 ## the computer plays it can do nothing.
-func show_waiting(city: City, unit: Unit, research: bool = false, computer: bool = false) -> void:
+func show_waiting(
+	city: City, unit: Unit, research: bool = false, computer: bool = false, offer: bool = false
+) -> void:
 	_end_turn.disabled = computer
 	if computer:
 		_end_turn.text = "Waiting for the computer…"
+	elif offer:
+		_end_turn.text = "Answer offer (Enter)"
 	elif city != null:
 		_end_turn.text = "Choose production (Enter)"
 	elif research:
@@ -81,7 +85,6 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 func _show_met(state: GameState, viewer_id: int) -> void:
 	for child: Node in _met.get_children():
 		child.queue_free()
-	var offers: bool = false
 	var others: int = 0
 	for other: int in state.living_player_ids():
 		if other == viewer_id or not state.diplomacy.has_met(viewer_id, other):
@@ -92,13 +95,12 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 		button.text = state.players[other].name
 		if state.diplomacy.has_offered(other, viewer_id):
 			button.text += " (offers a deal)"
-			offers = true
 		elif state.diplomacy.at_war(viewer_id, other):
 			button.text += " (at war)"
 		button.pressed.connect(diplomacy_pressed.emit.bind(other))
 		_met.add_child(button)
 	_diplomacy.visible = others > 0
-	_diplomacy.text = "Diplomacy (offer waiting)" if offers else "Diplomacy"
+	_diplomacy.text = "Diplomacy"
 	if others == 0:
 		_diplomacy.button_pressed = false
 

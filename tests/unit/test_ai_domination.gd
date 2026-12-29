@@ -56,7 +56,10 @@ func _assert_the_ai_wins(map_path: String, roads_at: int = -1, personality: Stri
 	while state.winner == 0 and state.turn <= TURN_LIMIT:
 		var turn: int = state.turn
 		if state.turns.can_act(1):
-			TestTurns.end(simulation, 1)
+			# A turn cannot end on an offer left unanswered.
+			for offer: Deal in Orders.waiting_offers(state, 1):
+				simulation.submit(AnswerDealCommand.create(1, offer.from, offer.id, false))
+			assert_eq(TestTurns.end(simulation, 1).error, "")
 		game.session.play_ai_turn()
 		if state.turn == turn and state.winner == 0:
 			break
