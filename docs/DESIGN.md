@@ -376,9 +376,11 @@ It offers a human a deal of its own on every fifth turn, taking these in turn: s
 
 **Trade routes.** An AI builds a caravan while it has fewer than the routes it may run and knows a city it could trade with, before any building. An idle caravan takes the route from its city that earns most, and if there is none moves to another of its cities that has one. It trades with anyone it is at peace with, however strong. A route is kept further than 3 hexes from any enemy soldier in sight when it starts. Its soldiers plunder an enemy caravan they can reach this turn if no enemy soldier is within 2 hexes of it, and those guarding a city only near home.
 
+**Ships.** An AI builds up to three ships, two Galleys and then a Trireme (`fleet` in `data/rules/ai.tres`), in coastal cities, while there is an enemy on the water near its coast, or a coastal city it is at war with or arming against that a ship could sail to. Ships take the attacks worth making, as soldiers do. They go after enemies off its own coast first, then the coastal enemy city nearest its own, and return to home waters when badly damaged or with nothing to do. They do not count towards starting a war, and do not yet escort embarked units.
+
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits there. Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. It does not yet use ships, or buy buildings. It does not remember how it has been treated.
+Its numbers are in `data/rules/ai.tres`: how many cities, guards and explorers, how sites and workers' jobs are valued, and what to research and build first. Its ships do not yet escort anyone, and it does not yet buy buildings. It does not remember how it has been treated.
 
 ## 8. MVP
 

@@ -113,3 +113,5 @@ extends Resource
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.
 @export var build_order: Array[String] = []
+## Ships wanted, by unit ID, in the order to build them. An ID may be repeated.
+@export var fleet: Array[String] = []
