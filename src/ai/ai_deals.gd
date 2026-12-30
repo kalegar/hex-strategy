@@ -32,7 +32,7 @@ static func agrees(
 			return false
 		if item is OpenBordersItem and AiPeace.outmatched(view, rules, player_id, other):
 			return false
-		balance -= _cost(view, rules, player_id, item)
+		balance -= cost(view, rules, player_id, item)
 	return balance >= 0
 
 
@@ -110,7 +110,7 @@ static func _worth(
 
 
 ## What giving an item up costs in gold.
-static func _cost(view: GameState, rules: Ruleset, player_id: int, item: DealItem) -> int:
+static func cost(view: GameState, rules: Ruleset, player_id: int, item: DealItem) -> int:
 	var turns: int = rules.trade.duration
 	if item is GoldItem:
 		return (item as GoldItem).amount
@@ -161,8 +161,8 @@ static func _sale(
 	view: GameState, rules: Ruleset, player_id: int, other: int
 ) -> OfferDealCommand:
 	for item: DealItem in _spares(view, rules, player_id, other):
-		var cost: int = _cost(view, rules, player_id, item)
-		var price: int = ceili(float(cost) / rules.ai.deal_receive_turns)
+		var given_up: int = cost(view, rules, player_id, item)
+		var price: int = ceili(float(given_up) / rules.ai.deal_receive_turns)
 		return _make(player_id, other, item, GoldPerTurnItem.new(maxi(1, price)))
 	return null
 

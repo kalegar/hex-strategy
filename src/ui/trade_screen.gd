@@ -7,6 +7,7 @@ extends OverlayScreen
 
 signal offer_pressed(target_id: int, gives: Array[DealItem], asks: Array[DealItem])
 signal answer_pressed(target_id: int, offer_id: int, accept: bool)
+signal terms_asked(target_id: int, gives: Array[DealItem], asks: Array[DealItem], original: Deal)
 
 ## Asking for more than they have only comes to light when they answer.
 const MAX_AMOUNT: int = 9999
@@ -32,6 +33,13 @@ var _awaiting: bool = false
 var _accepted: bool = false
 ## Whether the AI did not take the draft, which cannot be sent again unchanged.
 var _refused: bool = false
+## The offer the AI player made, for as long as the screen is open.
+var _first: Deal
+## Whether the draft shows terms the AI has said it would take, and what the
+## draft was before, as [mine, theirs].
+var _suggested: bool = false
+var _own: Array = []
+var _ask: Button
 var _answer: Label = Label.new()
 var _title: Label
 var _status: Label = Label.new()
@@ -61,11 +69,12 @@ func _ready() -> void:
 	for side_column: VBoxContainer in [_their_column, _my_column]:
 		side_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sides.add_child(side_column)
-	_accept = make_button("Accept", func() -> void: answer_pressed.emit(other_id, _offer_id, true))
+	_accept = make_button("Accept", _press_accept)
 	_send = make_button("Offer", _send_offer)
-	_reject = make_button("Reject", func() -> void: answer_pressed.emit(other_id, _offer_id, false))
+	_reject = make_button("Reject", _press_reject)
+	_ask = make_button("What would make this deal work?", _ask_terms)
 	var close: Button = make_button("Close (Esc)", hide)
-	for child: Control in [_title, _status, scroll, _answer, _accept, _send, _reject, close]:
+	for child: Control in [_title, _status, scroll, _answer, _accept, _send, _ask, _reject, close]:
 		column.add_child(child)
 
 
@@ -77,6 +86,8 @@ func open_for(state: GameState, rules: Ruleset, viewer_id: int, player_id: int) 
 	_offer_id = -1
 	_awaiting = false
 	_accepted = false
+	_first = null
+	_suggested = false
 	show_state(state)
 
 
@@ -96,6 +107,13 @@ func show_state(state: GameState) -> void:
 		_offer_id = standing
 		_changed = false
 		_refused = false
+		_suggested = false
+		_first = null
+		# Copied, as amounts are edited in place.
+		if offer != null and offer.from == other_id:
+			_first = Deal.new(offer.from, offer.to)
+			_first.gives = _copy(offer.gives)
+			_first.asks = _copy(offer.asks)
 		_answer.text = ""
 		_mine.clear()
 		_theirs.clear()
@@ -117,6 +135,22 @@ func show_answer(accepted: bool, text: String) -> void:
 	# No offer stands now, and the draft is kept.
 	_offer_id = 0
 	_answer.text = text
+	_fill()
+
+
+## Shows the terms an AI player would take, or that there are none.
+func show_terms(deal: Deal) -> void:
+	if not visible:
+		return
+	var who: String = _state.players[other_id].name
+	if deal == null:
+		_answer.text = "No terms would satisfy %s" % who
+	else:
+		_own = [_mine.duplicate(), _theirs.duplicate()]
+		_mine.assign(deal.gives)
+		_theirs.assign(deal.asks)
+		_suggested = true
+		_answer.text = "%s would accept these terms" % who
 	_fill()
 
 
@@ -154,6 +188,12 @@ func _fill() -> void:
 	_answer.visible = not _answer.text.is_empty()
 	_fill_side(false, other.name, other_id, _viewer)
 	_fill_side(true, "You", _viewer, other_id)
+	_show_buttons()
+
+
+func _show_buttons() -> void:
+	var offer: Deal = _state.diplomacy.offer_between(_viewer, other_id)
+	var theirs: bool = offer != null and offer.from == other_id
 	var waiting: bool = not _state.turns.can_act(_viewer)
 	var empty: bool = _mine.is_empty() and _theirs.is_empty()
 	_accept.visible = theirs and not _changed and not _accepted
@@ -165,6 +205,15 @@ func _fill() -> void:
 	_reject.visible = offer != null and not _accepted
 	_reject.text = "Reject" if theirs else "Withdraw offer"
 	_reject.disabled = waiting
+	if _suggested:
+		_accept.visible = true
+		_send.visible = false
+		_reject.visible = true
+		_reject.text = "Reject"
+	# There must be something to work from, though at war peace is enough.
+	_ask.visible = _state.players[other_id].ai and not _accepted and not _suggested
+	_ask.disabled = waiting or _awaiting or (theirs and not _changed and not _refused) \
+			or (empty and _original() == null and not _state.diplomacy.at_war(_viewer, other_id))
 
 
 func _fill_side(mine: bool, heading: String, giver: int, receiver: int) -> void:
@@ -248,6 +297,7 @@ func _remove(mine: bool, item: DealItem) -> void:
 
 ## The draft is no longer what was last answered.
 func _change() -> void:
+	_suggested = false
 	_changed = true
 	_answer.text = ""
 
@@ -256,15 +306,49 @@ func _change() -> void:
 func _mark_changed() -> void:
 	_change()
 	_answer.hide()
-	_accept.visible = false
-	_send.visible = true
-	_send.disabled = not _state.turns.can_act(_viewer)
+	_show_buttons()
+
+
+## The AI offer that the draft is a refused counter to, or null.
+func _original() -> Deal:
+	return _first if _refused else null
+
+
+func _ask_terms() -> void:
+	terms_asked.emit(other_id, _copy(_mine), _copy(_theirs), _original())
+
+
+## Suggested terms are sent as an offer, which the AI takes.
+func _press_accept() -> void:
+	if _suggested:
+		_suggested = false
+		_send_offer()
+	else:
+		answer_pressed.emit(other_id, _offer_id, true)
+
+
+## Turning down suggested terms goes back to the player's own.
+func _press_reject() -> void:
+	if _suggested:
+		_suggested = false
+		_mine.assign(_own[0])
+		_theirs.assign(_own[1])
+		_answer.text = ""
+		_fill()
+	else:
+		answer_pressed.emit(other_id, _offer_id, false)
+
+
+static func _copy(items: Array[DealItem]) -> Array[DealItem]:
+	var result: Array[DealItem] = []
+	result.assign(DealItem.list_from_data(DealItem.list_to_data(items)))
+	return result
 
 
 ## Copies, so that editing the draft afterwards does not change what was sent.
 func _send_offer() -> void:
-	var gives: Variant = DealItem.list_from_data(DealItem.list_to_data(_mine))
-	var asks: Variant = DealItem.list_from_data(DealItem.list_to_data(_theirs))
+	var gives: Array[DealItem] = _copy(_mine)
+	var asks: Array[DealItem] = _copy(_theirs)
 	_answer.text = ""
 	_awaiting = _state.players[other_id].ai
 	offer_pressed.emit(other_id, gives, asks)
