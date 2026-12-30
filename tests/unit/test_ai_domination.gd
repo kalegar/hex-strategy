@@ -17,7 +17,7 @@ func test_a_wary_ai_on_twin_shores() -> void:
 	_assert_the_ai_wins("res://maps/twin_shores.json", -1, "wary")
 
 
-func test_on_wide_seas() -> void:
+func test_on_wide_seas_with_the_usual_research() -> void:
 	_assert_the_ai_wins("res://maps/wide_seas.json")
 
 

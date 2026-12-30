@@ -27,11 +27,19 @@ In the editor, use the **GUT** panel.
 Headless, with `godot` standing for your Godot executable (on Windows, use the `_console` build to see output):
 
 ```sh
-godot --headless --path . --import   # first run after cloning, or after adding scripts with class_name
-godot --headless --path . -s addons/gut/gut_cmdln.gd
+godot --headless --path . -s tools/run_tests.gd
 ```
 
-The second command exits with a non-zero code if a test fails.
+This imports the project, then runs the whole suite in several processes: each full game between AI players in its own, and everything else in one. It exits with a non-zero code if a test fails, a script has an error, or the run takes more than 10 minutes (change that with `-- --timeout=SECONDS`). Full logs are in `test_logs/` in the game's user folder, and a failure names its log.
+
+A script whose tests each play a whole game belongs in `SLOW` in `tools/test_plan.gd`.
+
+To run one script:
+
+```sh
+godot --headless --path . --import   # first run after cloning, or after adding scripts with class_name
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/unit/test_hex.gd
+```
 
 ## Layout
 
