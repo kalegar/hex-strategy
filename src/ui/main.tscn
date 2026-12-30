@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://src/ui/research_screen.gd" id="15"]
 [ext_resource type="Script" path="res://src/ui/trade_screen.gd" id="16"]
 [ext_resource type="Script" path="res://src/ui/offer_list.gd" id="17"]
+[ext_resource type="Script" path="res://src/ui/war_prompt.gd" id="18"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -182,6 +183,15 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("15")
+
+[node name="WarPrompt" type="ColorRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18")
 
 [node name="Start" type="ColorRect" parent="Hud"]
 anchors_preset = 15
