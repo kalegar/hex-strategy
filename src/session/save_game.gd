@@ -102,6 +102,9 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 	if state == null or not _fits(state, rules):
 		result.error = "The save is damaged"
 		return result
+	# A save from before capitals could move may leave a player without one.
+	for player_id: int in state.players:
+		Capitals.settle(state, rules, player_id)
 	result.state = state
 	return result
 

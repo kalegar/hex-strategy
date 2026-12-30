@@ -46,6 +46,8 @@ func show_city(state: GameState, city: City, rules: Ruleset) -> void:
 	for child: Node in _body.get_children():
 		child.queue_free()
 	_add_heading("City")
+	if city.capital:
+		_add_text("Capital")
 	if city.capital_of != 0:
 		_add_text("Original capital of " + state.players[city.capital_of].name)
 	_add_text(describe_stats(state, city, rules))
@@ -143,6 +145,8 @@ static func describe_effects(building: BuildingType) -> String:
 		)
 	if building.city_sight != 0:
 		effects.append("%+d sight around the city" % building.city_sight)
+	if building.moves_capital:
+		effects.append("moves your capital here")
 	if building.ends_occupation:
 		effects.append("ends a captured city's unrest")
 	if building.city_health_percent != 0:
@@ -186,7 +190,7 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		label.text = text
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
-		if rules.buildings.has(item):
+		if rules.buildings.has(item) and not rules.buildings[item].cannot_be_bought:
 			row.add_child(_buy_button(state, city, item, rules))
 		var up: Button = _button("Up", _move.bind(city, i, i - 1))
 		up.disabled = i == 0 or not _can_reorder(state, city, rules, i, i - 1)
@@ -234,7 +238,8 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_child(button)
-		row.add_child(_buy_button(state, city, item, rules))
+		if not rules.buildings[item].cannot_be_bought:
+			row.add_child(_buy_button(state, city, item, rules))
 		_body.add_child(row)
 	_add_projects(state, city, rules)
 
