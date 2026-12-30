@@ -15,5 +15,5 @@ ranged_strength = 16
 attack_range = 2
 sight = 2
 cost = 30
-requires_technology = "sailing"
+requires_technology = "navigation"
 naval = true

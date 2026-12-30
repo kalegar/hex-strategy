@@ -78,14 +78,14 @@ A **turn** ends when every living player has finished it.
 - Scouts move farther than they can see.
 - Workers build improvements (section 4.7).
 
-**Naval units** (`naval` in the unit's file) are military units that move on water (`water` in the terrain's file). Today they are the Galley (ranged, like the Archer) and the Trireme (melee, like the Warrior), both with 4 movement and costing half as much again. Both require Sailing.
+**Naval units** (`naval` in the unit's file) move on water (`water` in the terrain's file). The Trade Ship is one (section 4.10), and the rest are military. Today those are the Galley (ranged, like the Archer) and the Trireme (melee, like the Warrior), both with 4 movement and costing half as much again. The Trireme requires Sailing, and the Galley, which can attack from a distance, Navigation.
 
 - Only a coastal city, one with water directly beside it, can build them. A lake of one tile counts. A new ship appears in the city or on the water beside it, and waits if there is no room.
 - Ships cannot enter land, apart from their owner's cities beside the water, which act as ports. Land units enter water only by embarking.
 - Zone of control does not cross the shore. A ship, in port or not, exerts it on the water; land units exert it on land.
 - Across the shore only ranged attacks work: galleys fire on land units and cities, and land ranged units and cities fire on ships. A trireme and a melee unit on land cannot attack each other. The exception is a city: a trireme can attack and capture a coastal city from the water.
 - A ship in a city adds to its defence and is lost if the city falls.
-- Ships count toward upkeep. They heal only in their owner's territory (the amounts outside it are `naval_healing_neutral` and `naval_healing_hostile` in `data/rules/combat.tres`, both 0).
+- Military ships count toward upkeep. They heal only in their owner's territory (the amounts outside it are `naval_healing_neutral` and `naval_healing_hostile` in `data/rules/combat.tres`, both 0).
 
 **Embarked units.** With Sailing, military and civilian land units can move onto water, where they are embarked, and from there back onto land. A unit whose file sets `can_embark` to false cannot, which is meant for trade units. The numbers are in `data/rules/embark.tres`.
 
@@ -222,14 +222,14 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Calendar | 60 | Agriculture | Plantation |
 | Trapping | 30 | | Camp, Scout |
 | Iron Working | 60 | Mining | Swordsman |
-| Sailing | 30 | | Galley, Trireme, Embarking, 1 trade route |
+| Sailing | 30 | | Trireme, Embarking, 1 trade route |
 | Roads | 30 | | Road, Trade Caravan, 1 trade route |
 | Writing | 30 | | Library |
 | Masonry | 60 | Mining | Walls, Fort |
 | Currency | 60 | Roads, Writing | Market, 1 trade route |
 | Engineering | 120 | Masonry, Currency | Castle |
 | Guilds | 120 | Currency | 1 trade route |
-| Navigation | 60 | Sailing | Embarked units move 1 further, 1 trade route |
+| Navigation | 60 | Sailing | Galley, Trade Ship, embarked units move 1 further, 1 trade route |
 
 - Besides unlocking things, a technology can give bonuses (`bonuses` in its file), which add up. The kinds are trade routes and embarked movement; a new technology using one needs no code.
 
@@ -266,19 +266,21 @@ A strategic resource can be given as an amount, for 30 turns like gold per turn.
 
 A **Trade Caravan** (a trade unit, built in cities, 2 movement, no upkeep, needs Roads, cannot embark) runs a route from the city it is in to a city of a player its owner is at peace with and knows of. It is never ordered to move. While idle in one of its owner's cities it can be given a route, or moved at once to another of their cities, which uses its turn.
 
+A **Trade Ship** (a trade unit that is also a naval one, 4 movement, costs 30, no upkeep, needs Navigation) does the same by water. Only a coastal city can build it, and it can be moved only to another coastal city, whether or not water joins the two. Below, what is said of caravans holds for ships too, except where noted.
+
 **Limit.** A player can run only so many routes at once: none to start with, and one more for each of Roads, Sailing, Currency, Guilds and Navigation. A finished or plundered route frees its place at once. The turn bar and an idle caravan show the routes used and allowed.
 
-**Assigning.** A route lasts 10 turns. The way there is the shortest over land its owner has explored, ignoring terrain costs, roads, borders and units, and can be at most turns x movement / 2 tiles long (10 for a caravan), so that there is time to get there and back. A player has at most one route from a given city to a given city; the reverse is a different route.
+**Assigning.** A route lasts 10 turns. The way there is the shortest over land its owner has explored, ignoring terrain costs, roads, borders and units, and can be at most turns x movement / 2 tiles long (10 for a caravan), so that there is time to get there and back: 20 for a ship. A ship's way is over explored water, and through any city on it. A player has at most one route from a given city to a given city; the reverse is a different route.
 
-**Travel.** At the end of each turn the caravan moves its full movement along the way, going back and forth, and lays a road where there is none. When the 10 turns are up it returns home at once, idle. Nothing stops it or moves it, war does not cancel the route, and the owner cannot cancel it. It does not hold up the end of the turn.
+**Travel.** At the end of each turn the caravan moves its full movement along the way, going back and forth, and a caravan lays a road where there is none. When the 10 turns are up it returns home at once, idle. Nothing stops it or moves it, war does not cancel the route, and the owner cannot cancel it. It does not hold up the end of the turn.
 
-**Income.** Each turn the owner earns 1 gold plus 5% of the gold the two cities make, fixed when the route is assigned. Fractions add up and are paid as whole gold. The target's owner earns nothing.
+**Income.** Each turn the owner earns 1 gold plus 5% of the gold the two cities make, fixed when the route is assigned. Fractions add up and are paid as whole gold. A route by sea earns twice that (`sea_route_percent` in `data/rules/trade.tres`). The target's owner earns nothing.
 
-**Plunder.** A military unit that moves onto a caravan of a player it is at war with plunders it, as does a caravan moving onto such a unit, or war being declared while they share a tile. The plunderer gets the gold the route earns over its whole life, and the caravan is destroyed. A city protects a caravan, and so does a military unit of its owner until defeated. Trade units cannot be attacked. A parked unit that ambushes a caravan wakes, and stays dug in.
+**Plunder.** Land units deal with caravans, and warships with Trade Ships: an embarked unit can neither plunder a Trade Ship nor protect one. A military unit that moves onto a caravan of a player it is at war with plunders it, as does a caravan moving onto such a unit, or war being declared while they share a tile. The plunderer gets the gold the route earns over its whole life, and the caravan is destroyed. A city protects a caravan, and so does a military unit of its owner until defeated. Trade units cannot be attacked. A parked unit that ambushes a caravan wakes, and stays dug in.
 
-**Cities changing hands.** Capturing a city plunders every route that starts or ends there, and the captor gets the gold, though nothing for a route of their own. A city traded in a deal ends its routes with no gold. Idle caravans in a city that changes hands, and those whose routes end with a deal, go to their owner's nearest city, and are lost if there is none.
+**Cities changing hands.** Capturing a city plunders every route that starts or ends there, and the captor gets the gold, though nothing for a route of their own. A city traded in a deal ends its routes with no gold. Idle caravans in a city that changes hands, and those whose routes end with a deal, go to their owner's nearest city, a ship to the nearest on the coast, and are lost if there is none.
 
-Routes and their income are private. The numbers are in `data/rules/trade.tres`. Trade Ships, domestic routes and movement bonuses come later.
+Routes and their income are private. The numbers are in `data/rules/trade.tres`. Domestic routes and movement bonuses come later.
 
 
 ### 4.11 Religion
@@ -419,9 +421,9 @@ A Defensive AI still fights a war declared on it, and takes cities in it. Games 
 
 It offers a human a deal of its own on every fifth turn, taking these in turn: selling a resource or luxury it can spare for gold each turn, buying a strategic resource it has none of, swapping luxuries, and open borders both ways. It asks only for what it has seen in the human's land, and makes no offer while another stands between them. It takes back an offer it no longer agrees to. It closes its borders to a player who outmatches it, and stops gifts of gold while losing gold.
 
-**Trade routes.** An AI builds a caravan while it has fewer than the routes it may run and knows a city it could trade with, before any building. An idle caravan takes the route from its city that earns most, and if there is none moves to another of its cities that has one. It trades with anyone it is at peace with, however strong. A route is kept further than 3 hexes from any enemy soldier in sight when it starts. Its soldiers plunder an enemy caravan they can reach this turn if no enemy soldier is within 2 hexes of it, and those guarding a city only near home.
+**Trade routes.** An AI builds a trade unit while it has fewer than the routes it may run and knows a city it could trade with, before any building. It takes the kind whose best route earns most, and in a city that cannot build that, the next. An idle one takes the route from its city that earns most, and if there is none moves to another of its cities that has one. It trades with anyone it is at peace with, however strong. A route is kept further than 3 hexes from any enemy in sight that could plunder it when it starts. Its soldiers and warships plunder an enemy trade unit they can reach this turn if no enemy military unit is within 2 hexes of it, those guarding a city only near home, and not a ship covering an embarked unit. It does not yet escort its own.
 
-**Ships.** An AI builds up to three ships, two Galleys and then a Trireme (`fleet` in `data/rules/ai.tres`), in coastal cities, while there is an enemy on the water near its coast, or a coastal city it is at war with or arming against that a ship could sail to. Ships take the attacks worth making, as soldiers do. They go after enemies off its own coast first. At war, one then covers each embarked unit of its own, settlers first, sharing its tile so as to shield it. The rest go for the coastal enemy city nearest its own. They return to home waters when badly damaged or with nothing to do. They do not count towards starting a war.
+**Ships.** An AI builds up to three ships, two Galleys and then a Trireme (`fleet` in `data/rules/ai.tres`), passing over any it cannot build yet, in coastal cities, while there is an enemy on the water near its coast, or a coastal city it is at war with or arming against that a ship could sail to. Ships take the attacks worth making, as soldiers do. They go after enemies off its own coast first. At war, one then covers each embarked unit of its own, settlers first, sharing its tile so as to shield it. The rest go for the coastal enemy city nearest its own. They return to home waters when badly damaged or with nothing to do. They do not count towards starting a war.
 
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits next to it, or in a Fort within 2 hexes of it. A soldier in a city or a Fort attacks without leaving it (section 4.4). Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 

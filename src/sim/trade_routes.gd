@@ -1,8 +1,8 @@
 class_name TradeRoutes
 ## Routes run by trade units, what they earn and how they are plundered.
 ##
-## A route goes back and forth between two cities for a number of turns, along
-## ground its owner had explored when it was assigned. Borders, units and zones of
+## A route goes back and forth between two cities for a number of turns, over land
+## or, for a naval trade unit, water its owner had explored when it was assigned. Borders, units and zones of
 ## control do not stop it. Gold is counted in hundredths, so that fractions add up.
 
 
@@ -22,6 +22,13 @@ static func idle_problem(state: GameState, rules: Ruleset, unit: Unit) -> String
 	if home_of(state, unit) == null:
 		return "It must be in one of your cities"
 	return ""
+
+
+## Whether a military unit can plunder or protect this trade unit: warships deal
+## with naval ones, and land units with the others. An embarked unit is neither.
+static func can_plunder(rules: Ruleset, military: Unit, trader: Unit) -> bool:
+	return _is_military(rules, military) \
+			and rules.units[military.type_id].naval == rules.units[trader.type_id].naval
 
 
 ## The owner's city the unit is in, or null.
@@ -70,9 +77,13 @@ static func targets(state: GameState, rules: Ruleset, unit: Unit) -> Array[City]
 
 
 ## The gold a turn, in hundredths, of a route between these cities.
-static func rate(state: GameState, rules: Ruleset, home: City, target: City) -> int:
+static func rate(
+	state: GameState, rules: Ruleset, home: City, target: City, by_sea: bool = false
+) -> int:
 	var gold: int = _city_gold(state, rules, home) + _city_gold(state, rules, target)
-	return rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold
+	var land: int = rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold
+	@warning_ignore("integer_division")
+	return land * rules.trade.sea_route_percent / 100 if by_sea else land
 
 
 ## The hexes a route of this unit to the city would take, from the city it is in
@@ -99,7 +110,7 @@ static func assign(state: GameState, rules: Ruleset, unit: Unit, target: City) -
 	route.path = path(state, rules, unit, target)
 	route.turns = rules.trade.route_turns
 	route.turns_left = route.turns
-	route.rate = rate(state, rules, home, target)
+	route.rate = rate(state, rules, home, target, rules.units[unit.type_id].naval)
 	unit.stir()
 	unit.route = route
 	unit.moves_left = 0
@@ -131,7 +142,8 @@ static func advance(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 			route.step += route.heading
 			unit.position = route.path[route.step]
 			walked.append(unit.position)
-			_lay_road(state, rules, unit.position)
+			if not rules.units[unit.type_id].naval:
+				_lay_road(state, rules, unit.position)
 			Visibility.reveal(state, rules, unit.owner_id)
 			raided = _ambush(state, rules, unit)
 			if not raided.is_empty():
@@ -158,7 +170,8 @@ static func raid(
 	if not _is_military(rules, raider):
 		return events
 	for unit: Unit in _on_routes(state):
-		if walked.has(unit.position) and state.diplomacy.at_war(unit.owner_id, raider.owner_id) \
+		if walked.has(unit.position) and can_plunder(rules, raider, unit) \
+				and state.diplomacy.at_war(unit.owner_id, raider.owner_id) \
 				and not _is_protected(state, rules, unit):
 			events.append_array(_plunder(state, unit, raider.owner_id))
 	return events
@@ -185,7 +198,7 @@ static func city_captured(
 		if unit.route != null and _serves(unit.route, city):
 			events.append_array(_plunder(state, unit, captor))
 		elif unit.route == null and unit.position == city.position and unit.owner_id != captor:
-			_retreat(state, unit)
+			_retreat(state, rules, unit)
 	return events
 
 
@@ -195,7 +208,7 @@ static func city_traded(state: GameState, rules: Ruleset, city: City) -> void:
 		var here: bool = unit.route == null and unit.position == city.position \
 				and unit.owner_id != city.owner_id
 		if here or (unit.route != null and _serves(unit.route, city)):
-			_retreat(state, unit)
+			_retreat(state, rules, unit)
 
 
 ## Hundredths of gold as a player reads them.
@@ -209,13 +222,15 @@ static func _serves(route: TradeRoute, city: City) -> bool:
 	return route.home_id == city.id or route.target_id == city.id
 
 
-## Moves a trade unit to its owner's nearest city, idle. It is lost if there is none.
-static func _retreat(state: GameState, unit: Unit) -> void:
+## Moves a trade unit to its owner's nearest city that it can be in, idle. It is
+## lost if there is none.
+static func _retreat(state: GameState, rules: Ruleset, unit: Unit) -> void:
 	var nearest: City = null
 	for city: City in state.cities():
-		if city.owner_id == unit.owner_id and (nearest == null or state.map.distance(
-			unit.position, city.position
-		) < state.map.distance(unit.position, nearest.position)):
+		if city.owner_id == unit.owner_id \
+				and CityRules.coast_problem(state, rules, city, unit.type_id).is_empty() \
+				and (nearest == null or state.map.distance(unit.position, city.position) \
+						< state.map.distance(unit.position, nearest.position)):
 			nearest = city
 	if nearest == null:
 		state.remove_entity(unit.id)
@@ -268,17 +283,18 @@ static func _raider(state: GameState, rules: Ruleset, unit: Unit) -> Unit:
 	if _is_protected(state, rules, unit):
 		return null
 	for other: Unit in state.units_at(unit.position):
-		if _is_military(rules, other) and state.diplomacy.at_war(unit.owner_id, other.owner_id):
+		if can_plunder(rules, other, unit) and state.diplomacy.at_war(unit.owner_id, other.owner_id):
 			return other
 	return null
 
 
-## A city protects, and so does a military unit of the same owner.
+## A city protects, and so does a military unit of the same owner that could
+## plunder it.
 static func _is_protected(state: GameState, rules: Ruleset, unit: Unit) -> bool:
 	if state.city_at(unit.position) != null:
 		return true
 	return state.units_at(unit.position).any(func(other: Unit) -> bool:
-		return other.owner_id == unit.owner_id and _is_military(rules, other)
+		return other.owner_id == unit.owner_id and can_plunder(rules, other, unit)
 	)
 
 

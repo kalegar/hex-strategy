@@ -57,6 +57,21 @@ func test_a_city_builds_a_ship_against_units_off_its_coast() -> void:
 	assert_has(_production(city), "galley")
 
 
+func test_it_builds_a_trireme_while_it_cannot_yet_build_a_galley() -> void:
+	var later: TechnologyType = TechnologyType.new()
+	later.id = "later"
+	later.name = "Later"
+	later.cost = 60
+	_rules.technologies["later"] = later
+	_rules.units["galley"].requires_technology = "later"
+	var city: City = _coasts()
+	_war()
+
+	var wanted: Array[String] = _production(city)
+	assert_has(wanted, "trireme")
+	assert_does_not_have(wanted, "galley")
+
+
 func test_a_trireme_follows_two_galleys_and_then_no_more() -> void:
 	var city: City = _coasts()
 	_war()

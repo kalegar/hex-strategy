@@ -20,9 +20,8 @@ static func ships(view: GameState, rules: Ruleset, player_id: int) -> Array[Unit
 static func wanted(
 	view: GameState, rules: Ruleset, player_id: int, city: City, coming: Array[String]
 ) -> Array[String]:
-	var ship: String = _next_of_fleet(rules, coming)
-	if ship.is_empty() or not CityRules.is_coastal(view, rules, city.position) \
-			or not Research.item_lock_problem(view, rules, player_id, ship).is_empty():
+	var ship: String = _next_of_fleet(view, rules, player_id, coming)
+	if ship.is_empty() or not CityRules.is_coastal(view, rules, city.position):
 		return []
 	var raiders: Array[Vector2i] = _raiders(view, rules, player_id)
 	var coasts: Array[City] = _coasts_to_fight(view, rules, player_id)
@@ -138,16 +137,19 @@ static func _escorts(
 	return result
 
 
-## The first ship of the fleet not among those coming, or an empty string. Entries
-## that are no ship are passed over.
-static func _next_of_fleet(rules: Ruleset, coming: Array[String]) -> String:
+## The first ship the fleet still lacks of those the player can build, or an empty
+## string.
+static func _next_of_fleet(
+	view: GameState, rules: Ruleset, player_id: int, coming: Array[String]
+) -> String:
 	var spare: Array[String] = coming.duplicate()
 	for id: String in rules.ai.fleet:
 		if not rules.units.has(id) or not is_ship(rules.units[id]):
 			continue
-		if not spare.has(id):
+		if spare.has(id):
+			spare.erase(id)
+		elif Research.item_lock_problem(view, rules, player_id, id).is_empty():
 			return id
-		spare.erase(id)
 	return ""
 
 

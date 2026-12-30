@@ -9,4 +9,5 @@ peace_turns = 10
 route_turns = 10
 route_base_gold = 1
 route_yield_percent = 5
+sea_route_percent = 200
 base_route_limit = 0
