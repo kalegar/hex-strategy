@@ -26,6 +26,10 @@ extends Resource
 @export var city_health_percent: int
 ## Percent added to the damage of the city's ranged attack. They add too.
 @export var city_attack_percent: int
+## Percent added to the production going into a land military unit. They add too.
+@export var military_production_percent: int
+## Tiles further that the owner sees around the city's land.
+@export var city_sight: int
 ## The ID of the technology needed to build one. Empty for none.
 @export var requires_technology: String
 ## Amounts of strategic resources it uses up, by resource ID. Untyped, so that a

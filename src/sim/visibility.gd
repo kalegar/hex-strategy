@@ -42,6 +42,8 @@ static func _work_out_sight(
 		if unit == null or unit.owner_id != player_id:
 			continue
 		result.merge(unit_sight(state, rules, unit))
+	# How much further each city's land is watched from.
+	var watched: Dictionary[int, int] = {}
 	for hex: Vector2i in state.territory:
 		if state.owner_of(hex) != player_id:
 			continue
@@ -49,7 +51,25 @@ static func _work_out_sight(
 		for next: Vector2i in state.map.neighbors(hex):
 			if state.map.get_tile(next) != null:
 				result[next] = true
+		var id: int = state.city_of(hex)
+		if not watched.has(id):
+			watched[id] = _city_sight(state, rules, id)
+		if watched[id] <= 0:
+			continue
+		for far: Vector2i in state.map.hexes_in_range(hex, 1 + watched[id]):
+			if state.map.get_tile(far) != null:
+				result[far] = true
 	return result
+
+
+## What the city's buildings add to how far its land is seen from.
+static func _city_sight(state: GameState, rules: Ruleset, city_id: int) -> int:
+	var city: City = state.get_entity(city_id) as City
+	var total: int = 0
+	if city != null:
+		for id: String in city.buildings:
+			total += rules.buildings[id].city_sight
+	return total
 
 
 ## What one unit can see from where it stands. Read-only if the map keeps it.
