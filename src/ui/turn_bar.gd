@@ -1,7 +1,7 @@
 class_name TurnBar
 extends VBoxContainer
-## Turn number, the player now at the screen, their gold, Culture and research,
-## the turn button and a list of the players they have met.
+## Turn number, the player now at the screen, their gold, Culture, Faith and
+## research, the turn button and a list of the players they have met.
 
 signal end_turn_pressed
 signal diplomacy_pressed(player_id: int)
@@ -11,6 +11,7 @@ var _title: Label = Label.new()
 var _gold: Label = Label.new()
 var _science: Label = Label.new()
 var _culture: Label = Label.new()
+var _faith: Label = Label.new()
 var _research: Button = Button.new()
 var _diplomacy: Button = Button.new()
 var _met: VBoxContainer = VBoxContainer.new()
@@ -30,6 +31,8 @@ func _ready() -> void:
 	add_child(_gold)
 	_culture.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_culture)
+	_faith.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_faith)
 	_science.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_research.text = "Research"
 	_research.focus_mode = Control.FOCUS_NONE
@@ -76,6 +79,10 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = describe_gold(state, rules, viewer_id)
 	_gold.tooltip_text = describe_resources(state, rules, viewer_id)
+	# Nothing to say of Faith until the player has some, or something making it.
+	_faith.visible = state.players[viewer_id].faith > 0 \
+			or CityRules.faith_income(state, rules, viewer_id) > 0
+	_faith.text = describe_faith(state, rules, viewer_id) if _faith.visible else ""
 	# Nothing to say until there is a city to make Culture or science.
 	_culture.visible = Research.has_city(state, viewer_id)
 	_culture.text = describe_culture(state, rules, viewer_id) if _culture.visible else ""
@@ -119,6 +126,13 @@ static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Co
 static func describe_culture(state: GameState, rules: Ruleset, player_id: int) -> String:
 	return "Culture %d (%+d a turn)" % [
 		state.players[player_id].culture, CityRules.culture_income(state, rules, player_id)
+	]
+
+
+## The player's Faith, and what comes in.
+static func describe_faith(state: GameState, rules: Ruleset, player_id: int) -> String:
+	return "Faith %d (%+d a turn)" % [
+		state.players[player_id].faith, CityRules.faith_income(state, rules, player_id)
 	]
 
 

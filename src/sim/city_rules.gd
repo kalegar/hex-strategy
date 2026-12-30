@@ -36,6 +36,23 @@ static func culture_income(state: GameState, rules: Ruleset, player_id: int) -> 
 	return total
 
 
+## The Faith a city makes each turn, all of it from its buildings.
+static func faith(rules: Ruleset, city: City) -> int:
+	var total: int = 0
+	for id: String in city.buildings:
+		total += rules.buildings[id].faith
+	return total
+
+
+## The Faith all the player's cities make each turn.
+static func faith_income(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var total: int = 0
+	for city: City in state.cities():
+		if city.owner_id == player_id:
+			total += faith(rules, city)
+	return total
+
+
 ## What the city gets each turn from its center, worked tiles and buildings. An
 ## array of `tiles` asks what it would get working those instead.
 static func yields(
@@ -158,6 +175,7 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 			events.append(GameEvent.new("city_starved", {"city": city.name}, city.owner_id))
 	var made: int = culture(rules, city)
 	state.players[city.owner_id].culture += made
+	state.players[city.owner_id].faith += faith(rules, city)
 	city.border_progress += made
 	var cost: int = border_cost(state, rules, city)
 	if city.border_progress >= cost:

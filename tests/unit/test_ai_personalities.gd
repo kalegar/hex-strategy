@@ -163,8 +163,8 @@ func test_a_defensive_ai_keeps_two_guards_in_a_city() -> void:
 
 func test_each_builds_in_its_own_order() -> void:
 	var cases: Array[Array] = [
-		[["monument"], {"aggressive": "workshop", "neutral": "granary", "wary": "granary", "defensive": "walls"}],
-		[["monument", "granary"], {"aggressive": "workshop", "neutral": "workshop", "wary": "library", "defensive": "walls"}],
+		[["monument", "burial_site"], {"aggressive": "workshop", "neutral": "granary", "wary": "granary", "defensive": "walls"}],
+		[["monument", "burial_site", "granary"], {"aggressive": "workshop", "neutral": "workshop", "wary": "library", "defensive": "walls"}],
 	]
 	for case: Array in cases:
 		for id: String in IDS:

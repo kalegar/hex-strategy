@@ -13,6 +13,8 @@ extends Resource
 @export var science: int
 ## Grows the city's borders, and adds to its owner's total.
 @export var culture: int
+## Adds to its owner's Faith.
+@export var faith: int
 ## The ID of a building the city must already have before this one can be built or
 ## bought. Empty for none.
 @export var requires: String
