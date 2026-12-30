@@ -274,7 +274,9 @@ static func _add_trade_gold(
 		if city != null and city.owner_id != player_id and state.entities.has(id):
 			# A copy, as this may be the memory of it.
 			var known: City = city.public_copy()
-			known.trade_gold = CityRules.yields(state, rules, state.get_entity(id) as City).gold
+			var real: City = state.get_entity(id) as City
+			known.trade_gold = CityRules.yields(state, rules, real).gold
+			known.link_gold = Connections.gold(state, rules, real)
 			view.entities[id] = known
 
 

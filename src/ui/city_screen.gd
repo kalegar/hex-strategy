@@ -64,6 +64,7 @@ func show_city(state: GameState, city: City, rules: Ruleset) -> void:
 
 static func describe_stats(state: GameState, city: City, rules: Ruleset) -> String:
 	var yields: Yields = CityRules.yields(state, rules, city)
+	var link: int = Connections.gold(state, rules, city)
 	var surplus: int = CityRules.food_surplus(state, rules, city)
 	var growth: String = "Not growing"
 	var happiness: int = Happiness.of(state, rules, city.owner_id)
@@ -85,12 +86,19 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		growth,
 		"Happiness " + Happiness.describe(rules, happiness),
 		"Production %d a turn" % yields.production,
-		"Gold %d a turn" % yields.gold,
+		"Gold %d a turn" % (yields.gold + Connections.whole(link)),
 		"Science %d a turn" % Research.city_science_made(state, rules, city),
 		"Culture %+d a turn" % CityRules.culture_made(state, rules, city),
 		_describe_borders(state, city, rules),
 		"Faith %+d a turn" % CityRules.faith(rules, city),
 	])
+	if not city.capital:
+		lines.insert(
+			lines.find("Gold %d a turn" % (yields.gold + Connections.whole(link))) + 1,
+			"Connected to the capital: +%d gold" % Connections.whole(link)
+			if Connections.connected(state, rules, city.owner_id).has(city.id)
+			else "Not connected to the capital"
+		)
 	var delivered: Yields = TradeRoutes.delivered(state, city)
 	if delivered.food > 0 or delivered.production > 0:
 		# Under the production, where it is part of the figure above.

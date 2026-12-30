@@ -35,6 +35,9 @@ extends Resource
 ## What a domestic trade route from its city carries: "food" or "production".
 ## Empty for none.
 @export var supplies: String
+## Connects its city by sea to the owner's others that have one. Only a city on
+## the coast can have it.
+@export var sea_link: bool
 ## Tiles further that the owner sees around the city's land.
 @export var city_sight: int
 ## The ID of the technology needed to build one. Empty for none.

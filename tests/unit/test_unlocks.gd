@@ -133,7 +133,7 @@ func test_the_games_technologies_match_the_first_tree() -> void:
 		"mining": [30, [], ["Workshop", "Mine"]],
 		"archery": [30, [], ["Archer"]],
 		"sailing": [30, [], ["Trireme", "Embarking"]],
-		"navigation": [60, ["sailing"], ["Galley", "Trade Ship"]],
+		"navigation": [60, ["sailing"], ["Galley", "Trade Ship", "Lighthouse"]],
 		"roads": [30, [], ["Trade Caravan", "Road"]],
 		"writing": [30, [], ["Library", "Science Production"]],
 		"masonry": [60, ["mining"], ["Palace", "Walls", "Fort"]],
