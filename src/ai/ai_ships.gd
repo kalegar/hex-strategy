@@ -55,7 +55,7 @@ static func sail(view: GameState, rules: Ruleset, player_id: int) -> Array[Comma
 	):
 		cities.append(city.position)
 	for unit: Unit in fleet:
-		if not AiWar._is_wounded(rules, unit):
+		if not AiWar._needs_rest(view, rules, unit):
 			var reach: int = maxi(1, rules.units[unit.type_id].attack_range)
 			# Where to be, and how near, best first. Each is searched for in turn, so
 			# there are only a few.
@@ -116,7 +116,7 @@ static func _escorts(
 			continue
 		var type: UnitType = rules.units[unit.type_id]
 		if is_ship(type):
-			if not AiWar._is_wounded(rules, unit):
+			if not AiWar._needs_rest(view, rules, unit):
 				spare.append(unit)
 		elif Embarking.is_embarked(view, rules, unit):
 			var rank: int = 0 if type.founds_cities else (1 if AiCities.is_soldier(type) else 2)

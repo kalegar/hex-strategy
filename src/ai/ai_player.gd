@@ -30,6 +30,7 @@ func commands(view: GameState, shared: Ruleset, player_id: int) -> Array[Command
 	result.append_array(AiWar.declaration(view, rules, player_id))
 	result.append_array(AiWar.city_shots(view, rules, player_id))
 	result.append_array(AiWar.attacks(view, rules, player_id))
+	result.append_array(AiWar.skirmish(view, rules, player_id))
 	result.append_array(AiTrade.raids(view, rules, player_id))
 	result.append_array(AiWar.reinforcements(view, rules, player_id))
 	result.append_array(AiWar.march(view, rules, player_id))
@@ -37,6 +38,8 @@ func commands(view: GameState, shared: Ruleset, player_id: int) -> Array[Command
 	result.append_array(AiWorkers.commands(view, rules, player_id))
 	# Before the unit orders, which would only put an idle caravan to sleep.
 	result.append_array(AiTrade.runs(view, rules, player_id))
+	# Before the unit orders, so that one woken is told what to do instead.
+	result.append_array(AiUnits.wake(view, rules, player_id))
 	var unit: Unit = Orders.waiting_unit(view, player_id)
 	if unit != null:
 		result.append_array(AiUnits.commands(view, rules, player_id, unit))

@@ -4,8 +4,9 @@ class_name AiUnits
 ##
 ## Settlers go to the best site for a city, keeping away from enemies. Some
 ## military units explore, one guards each city, and any others explore too,
-## unless a city is under threat. A unit with nothing left to do
-## is put to rest, so that it is not asked about again.
+## unless a city is under threat or one is to be taken. A soldier waiting then, or
+## resting from its wounds, goes on alert, so that it digs in. A unit with nothing
+## left to do is put to rest, so that it is not asked about again.
 
 ## How far around a site its land is counted, and how many of the best tiles.
 const SITE_RADIUS: int = 2
@@ -24,16 +25,15 @@ static func commands(
 ) -> Array[Command]:
 	var type: UnitType = rules.units[unit.type_id]
 	var result: Array[Command] = []
-	# A soldier with no city to guard, while one is under threat.
+	# A soldier with no city to guard, while there is a war for it to wait on.
 	var waiting: bool = false
 	if type.founds_cities:
 		result = _settle(view, rules, player_id, unit)
 	elif AiCities.is_soldier(type):
 		var guarded: City = post(view, rules, player_id, unit)
 		if guarded == null:
-			# With a city under threat or one to take, AiWar moves it, and it waits.
-			waiting = not AiWar.threatened(view, rules, player_id).is_empty() \
-					or AiWar.target_city(view, player_id) != null
+			# AiWar moves it, and it waits.
+			waiting = _has_to_wait(view, rules, player_id, unit)
 			if not waiting:
 				result = explore(view, rules, player_id, unit)
 		elif guarded.position == unit.position:
@@ -41,7 +41,7 @@ static func commands(
 		else:
 			result = go(view, rules, player_id, unit, func(hex: Vector2i) -> bool:
 				return hex == guarded.position
-			)
+			, {}, true)
 	if result.is_empty():
 		var rest: Unit.Order = Unit.Order.SLEEP
 		if AiCities.is_soldier(type):
@@ -51,8 +51,33 @@ static func commands(
 		# worker, which AiWorkers moves once there is work.
 		if not type.founds_cities and not waiting and not AiWorkers.is_worker(type):
 			result.append(SetOrderCommand.create(player_id, unit.id, rest))
+	if waiting and not Embarking.is_embarked(view, rules, unit):
+		result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.ALERT))
 	result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.SKIP))
 	return result
+
+
+## Wakes the soldiers on alert that have nothing left to wait for, or now have a
+## city to guard.
+static func wake(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var result: Array[Command] = []
+	for entity: SimEntity in view.entities.values():
+		var unit: Unit = entity as Unit
+		if unit == null or unit.owner_id != player_id or unit.order != Unit.Order.ALERT \
+				or not AiCities.is_soldier(rules.units[unit.type_id]):
+			continue
+		if post(view, rules, player_id, unit) != null \
+				or not _has_to_wait(view, rules, player_id, unit):
+			result.append(SetOrderCommand.create(player_id, unit.id, Unit.Order.NONE))
+	return result
+
+
+## Whether a soldier with no city to guard is to stay where AiWar puts it: a city
+## is under threat or there is one to take, or it is resting from its wounds.
+static func _has_to_wait(view: GameState, rules: Ruleset, player_id: int, unit: Unit) -> bool:
+	return AiWar.is_at_war(view, player_id) and AiWar._needs_rest(view, rules, unit) \
+			or not AiWar.threatened(view, rules, player_id).is_empty() \
+			or AiWar.target_city(view, player_id) != null
 
 
 ## The city this military unit is to guard, or null if it is to explore. The
@@ -235,10 +260,11 @@ static func _tile_value(rules: Ruleset, tile: Tile) -> int:
 ## A move as far as this turn allows along the shortest way to a hex that is a
 ## goal, not stopping on a hex to avoid. If units in the way leave no step to take
 ## on it, the shortest way round them is tried. Empty if there is no way, or no
-## step can be taken.
+## step can be taken. With `cover`, a move that ends near an enemy ends on the
+## best defended ground that loses no time.
 static func go(
 	view: GameState, rules: Ruleset, player_id: int, unit: Unit, is_goal: Callable,
-	avoid: Dictionary = {}
+	avoid: Dictionary = {}, cover: bool = false
 ) -> Array[Command]:
 	var way: Array[Vector2i] = path(view, rules, player_id, unit, is_goal)
 	var result: Array[Command] = []
@@ -254,8 +280,34 @@ static func go(
 		way = path(view, rules, player_id, unit, is_goal, 0, true)
 		step = _last(way, can_stop)
 	if step >= 0:
-		result.append(MoveUnitCommand.create(player_id, unit.id, way[step]))
+		var stop: Vector2i = way[step]
+		if cover:
+			stop = _best_ground(view, rules, player_id, way, step, reachable.filter(can_stop), is_goal)
+		result.append(MoveUnitCommand.create(player_id, unit.id, stop))
 	return result
+
+
+## The hex to stop on in place of way[step], if there is an enemy near it: the
+## best defended of those that leave no further to go. That is, next to the hex
+## after it on the way, or with no more way to go, any goal.
+static func _best_ground(
+	view: GameState, rules: Ruleset, player_id: int, way: Array[Vector2i], step: int,
+	reachable: Array, is_goal: Callable
+) -> Vector2i:
+	var best: Vector2i = way[step]
+	if not AiWar.enemies(view, rules, player_id).any(func(foe: Unit) -> bool:
+		return view.map.distance(foe.position, way[step]) <= rules.ai.threat_radius
+	):
+		return best
+	var afloat: bool = rules.terrain.is_water(view.map.get_tile(best))
+	for hex: Vector2i in reachable:
+		if rules.terrain.is_water(view.map.get_tile(hex)) != afloat:
+			continue
+		var as_near: bool = view.map.distance(hex, way[step + 1]) == 1 \
+				if step + 1 < way.size() else is_goal.call(hex)
+		if as_near and AiWar._cover(view, rules, hex) > AiWar._cover(view, rules, best):
+			best = hex
+	return best
 
 
 ## The index of the last hex that passes the test, or -1.

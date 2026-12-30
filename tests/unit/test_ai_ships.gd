@@ -148,6 +148,15 @@ func test_a_badly_damaged_ship_returns_to_home_waters() -> void:
 	_assert_nearer(galley, city.position)
 
 
+func test_a_ship_in_home_waters_rests_until_it_is_well() -> void:
+	_coasts()
+	_war()
+	var galley: Unit = _unit(2, "galley", 3, 4)
+	galley.health = 79
+
+	assert_eq(AiShips.sail(_view(), _rules, 2), [] as Array[Command])
+
+
 func test_a_ship_with_no_enemy_to_sail_for_comes_home() -> void:
 	var city: City = _coasts()
 	var galley: Unit = _unit(2, "galley", 10, 5)
