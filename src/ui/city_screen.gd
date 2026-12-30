@@ -91,6 +91,13 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		_describe_borders(state, city, rules),
 		"Faith %+d a turn" % CityRules.faith(rules, city),
 	])
+	var delivered: Yields = TradeRoutes.delivered(state, city)
+	if delivered.food > 0 or delivered.production > 0:
+		# Under the production, where it is part of the figure above.
+		lines.insert(
+			lines.find("Production %d a turn" % yields.production) + 1,
+			"From trade routes: " + TradeRoutes.cargo_text(delivered.food, delivered.production)
+		)
 	if city.resistance > 0:
 		lines.append("In resistance for %s: nothing can be built" % _turns(city.resistance))
 	if Happiness.is_unsettled(rules, city):

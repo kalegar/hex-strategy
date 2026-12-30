@@ -32,6 +32,9 @@ extends Resource
 @export var city_attack_percent: int
 ## Percent added to the production going into a land military unit. They add too.
 @export var military_production_percent: int
+## What a domestic trade route from its city carries: "food" or "production".
+## Empty for none.
+@export var supplies: String
 ## Tiles further that the owner sees around the city's land.
 @export var city_sight: int
 ## The ID of the technology needed to build one. Empty for none.

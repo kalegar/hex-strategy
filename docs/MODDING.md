@@ -63,6 +63,8 @@ A building's `faith` is what it adds each turn to its owner's Faith. Its `milita
 
 A building's `happiness` is what it adds to its owner's Happiness. One with `"ends_occupation": true` ends the unrest of a captured city, and is destroyed when the city is captured again.
 
+A building's `supplies`, `"food"` or `"production"`, lets its city send that to another of its owner's cities by a trade route.
+
 A project, in `projects/`, is something a city works on that is never finished. `gold_percent` and `science_percent` are the parts of the city's production that become gold and science each turn:
 
 ```json

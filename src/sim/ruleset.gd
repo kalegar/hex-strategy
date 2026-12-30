@@ -59,6 +59,10 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 		_require(building.cost > 0, label + ": cost must be more than 0", found)
 		_require(not building.name.is_empty(), label + ": the name is missing", found)
 		_require(not rules.units.has(id), label + ": a unit already has this id", found)
+		_require(
+			building.supplies in ["", "food", "production"],
+			label + ": supplies must be food or production", found
+		)
 		rules.buildings[id] = building
 	var projects_found: Dictionary[String, Resource] = Definitions.gather(
 		dir, mods_dir, "projects", ProjectType, "project", found

@@ -4,6 +4,10 @@ class_name TradeRoutes
 ## A route goes back and forth between two cities for a number of turns, over land
 ## or, for a naval trade unit, water its owner had explored when it was assigned. Borders, units and zones of
 ## control do not stop it. Gold is counted in hundredths, so that fractions add up.
+##
+## A route to another player's city earns gold. A domestic one, between the owner's
+## own cities, earns none, and instead brings the target food or production by what
+## the home city's buildings supply.
 
 
 static func is_trade(rules: Ruleset, unit: Unit) -> bool:
@@ -71,19 +75,70 @@ static func targets(state: GameState, rules: Ruleset, unit: Unit) -> Array[City]
 	var paths: Dictionary[Vector2i, Vector2i] = _search(state, rules, unit)
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	for city: City in state.cities():
-		if paths.has(city.position) and _allows(state, unit, city, visible):
+		if paths.has(city.position) and _allows(state, rules, unit, city, visible):
 			result.append(city)
 	return result
 
 
-## The gold a turn, in hundredths, of a route between these cities.
+## The gold a turn, in hundredths, of a route between these cities. None between
+## cities of one owner.
 static func rate(
 	state: GameState, rules: Ruleset, home: City, target: City, by_sea: bool = false
 ) -> int:
+	if home.owner_id == target.owner_id:
+		return 0
 	var gold: int = _city_gold(state, rules, home) + _city_gold(state, rules, target)
 	var land: int = rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold
 	@warning_ignore("integer_division")
 	return land * rules.trade.sea_route_percent / 100 if by_sea else land
+
+
+## Whether any building of the city gives a domestic route something to carry.
+static func supplies(rules: Ruleset, city: City) -> bool:
+	return city.buildings.any(
+		func(id: String) -> bool: return not rules.buildings[id].supplies.is_empty()
+	)
+
+
+## The food and production a turn that a domestic route from the city would bring:
+## a share of what it makes itself, for each thing its buildings supply.
+static func supply(
+	state: GameState, rules: Ruleset, home: City, by_sea: bool = false
+) -> Yields:
+	var result: Yields = Yields.new(0, 0, 0)
+	var own: Yields = CityRules.yields(state, rules, home, null, false)
+	var percent: int = rules.trade.domestic_percent \
+			* (rules.trade.sea_route_percent if by_sea else 100)
+	for id: String in home.buildings:
+		@warning_ignore("integer_division")
+		match rules.buildings[id].supplies:
+			"food":
+				result.food = maxi(1, own.food * percent / 10000)
+			"production":
+				result.production = maxi(1, own.production * percent / 10000)
+	return result
+
+
+## What domestic routes bring the city a turn.
+static func delivered(state: GameState, city: City) -> Yields:
+	var result: Yields = Yields.new(0, 0, 0)
+	for entity: SimEntity in state.entities.values():
+		var unit: Unit = entity as Unit
+		if unit != null and unit.route != null and unit.owner_id == city.owner_id \
+				and unit.route.target_id == city.id:
+			result.food += unit.route.food
+			result.production += unit.route.production
+	return result
+
+
+## Food and production as a player reads them.
+static func cargo_text(food: int, production: int) -> String:
+	var parts: PackedStringArray = []
+	if food > 0:
+		parts.append("+%d food" % food)
+	if production > 0:
+		parts.append("+%d production" % production)
+	return ", ".join(parts)
 
 
 ## The hexes a route of this unit to the city would take, from the city it is in
@@ -110,7 +165,12 @@ static func assign(state: GameState, rules: Ruleset, unit: Unit, target: City) -
 	route.path = path(state, rules, unit, target)
 	route.turns = rules.trade.route_turns
 	route.turns_left = route.turns
-	route.rate = rate(state, rules, home, target, rules.units[unit.type_id].naval)
+	var by_sea: bool = rules.units[unit.type_id].naval
+	route.rate = rate(state, rules, home, target, by_sea)
+	if target.owner_id == unit.owner_id:
+		var cargo: Yields = supply(state, rules, home, by_sea)
+		route.food = cargo.food
+		route.production = cargo.production
 	unit.stir()
 	unit.route = route
 	unit.moves_left = 0
@@ -173,7 +233,7 @@ static func raid(
 		if walked.has(unit.position) and can_plunder(rules, raider, unit) \
 				and state.diplomacy.at_war(unit.owner_id, raider.owner_id) \
 				and not _is_protected(state, rules, unit):
-			events.append_array(_plunder(state, unit, raider.owner_id))
+			events.append_array(_plunder(state, rules, unit, raider.owner_id))
 	return events
 
 
@@ -184,7 +244,7 @@ static func sweep(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	for unit: Unit in _on_routes(state):
 		var raider: Unit = _raider(state, rules, unit)
 		if raider != null:
-			events.append_array(_plunder(state, unit, raider.owner_id))
+			events.append_array(_plunder(state, rules, unit, raider.owner_id))
 	return events
 
 
@@ -196,7 +256,7 @@ static func city_captured(
 	var events: Array[GameEvent] = []
 	for unit: Unit in _trade_units(state, rules):
 		if unit.route != null and _serves(unit.route, city):
-			events.append_array(_plunder(state, unit, captor))
+			events.append_array(_plunder(state, rules, unit, captor))
 		elif unit.route == null and unit.position == city.position and unit.owner_id != captor:
 			_retreat(state, rules, unit)
 	return events
@@ -248,12 +308,15 @@ static func _pay(state: GameState, player_id: int, hundredths: int) -> void:
 	player.trade_fraction = total % 100
 
 
-## The raider gets everything the route earns in its whole life, unless it was
-## their own. The unit is lost.
-static func _plunder(state: GameState, unit: Unit, raider: int) -> Array[GameEvent]:
+## The raider gets everything the route earns in its whole life, or a set sum for a
+## domestic one, unless it was their own. The unit is lost.
+static func _plunder(
+	state: GameState, rules: Ruleset, unit: Unit, raider: int
+) -> Array[GameEvent]:
 	var value: int = 0
 	if raider != unit.owner_id:
-		value = unit.route.rate * unit.route.turns
+		value = rules.trade.domestic_plunder_gold * 100 if unit.route.is_domestic() \
+				else unit.route.rate * unit.route.turns
 		_pay(state, raider, value)
 	state.remove_entity(unit.id)
 	var audience: Array[int] = [unit.owner_id]
@@ -269,7 +332,7 @@ static func _ambush(state: GameState, rules: Ruleset, unit: Unit) -> Array[GameE
 	var raider: Unit = _raider(state, rules, unit)
 	if raider == null:
 		return []
-	var events: Array[GameEvent] = _plunder(state, unit, raider.owner_id)
+	var events: Array[GameEvent] = _plunder(state, rules, unit, raider.owner_id)
 	if raider.order in [Unit.Order.FORTIFY, Unit.Order.ALERT]:
 		# It stays dug in.
 		raider.order = Unit.Order.NONE
@@ -327,17 +390,22 @@ static func _on_routes(state: GameState) -> Array[Unit]:
 
 ## Whether a route may go to this city, leaving aside how far it is.
 static func _allows(
-	state: GameState, unit: Unit, city: City, visible: Dictionary[Vector2i, bool]
+	state: GameState, rules: Ruleset, unit: Unit, city: City,
+	visible: Dictionary[Vector2i, bool]
 ) -> bool:
 	var owner: int = city.owner_id
-	if owner == unit.owner_id or not state.diplomacy.has_met(unit.owner_id, owner) \
+	var from: City = home_of(state, unit)
+	if owner == unit.owner_id:
+		if city == from or not supplies(rules, from):
+			return false
+	elif not state.diplomacy.has_met(unit.owner_id, owner) \
 			or state.diplomacy.at_war(unit.owner_id, owner):
 		return false
 	# A player's view holds no memory: it only has the cities they know of.
-	if state.memory.has(unit.owner_id) and not visible.has(city.position) \
+	elif state.memory.has(unit.owner_id) and not visible.has(city.position) \
 			and not state.memory[unit.owner_id].cities.has(city.id):
 		return false
-	var home: int = home_of(state, unit).id
+	var home: int = from.id
 	return not _on_routes(state).any(func(other: Unit) -> bool:
 		return other.owner_id == unit.owner_id and other.route.home_id == home \
 				and other.route.target_id == city.id

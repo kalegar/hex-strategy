@@ -146,22 +146,29 @@ static func _can_bear_another(rules: Ruleset, happiness: int, more: int) -> bool
 	return happiness - more * each > rules.city.very_unhappy
 
 
-## The trade units it can build and has a route for, the one that would earn most
-## first, and of equals the cheapest.
+## The trade units it can build and has a route for. Unless it is losing gold, those
+## that could supply a city or lay a road come first. Then the one that would earn
+## most, and of equals the cheapest.
 static func _caravans(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
 	var trade: Callable = func(type: UnitType) -> bool:
 		return type.unit_class == UnitType.UnitClass.TRADE
 	var rates: Dictionary[String, int] = {}
+	var errands: Dictionary[String, bool] = {}
+	var short: bool = is_losing_gold(view, rules, player_id)
 	var result: Array[String] = []
 	for id: String in _units(rules, trade):
 		# Looking for a route is dear, so only for what has been researched.
 		if not Research.item_lock_problem(view, rules, player_id, id).is_empty():
 			continue
 		var rate: int = AiTrade.best_rate(view, rules, player_id, id)
-		if rate > 0:
+		var errand: bool = AiTrade.has_errand(view, rules, player_id, id)
+		if rate > 0 or errand:
 			rates[id] = rate
+			errands[id] = errand and not short
 			result.append(id)
 	result.sort_custom(func(a: String, b: String) -> bool:
+		if errands[a] != errands[b]:
+			return errands[a]
 		if rates[a] != rates[b]:
 			return rates[a] > rates[b]
 		if rules.units[a].cost != rules.units[b].cost:

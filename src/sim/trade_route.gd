@@ -15,6 +15,13 @@ var turns: int
 var turns_left: int
 ## Gold a turn, in hundredths.
 var rate: int
+## Food and production a turn for the target, on a route between the owner's cities.
+var food: int
+var production: int
+
+
+func is_domestic() -> bool:
+	return food > 0 or production > 0
 
 
 func copy() -> TradeRoute:
@@ -25,6 +32,7 @@ func to_dict() -> Dictionary:
 	return {
 		"home_id": home_id, "target_id": target_id, "path": path.map(PlainData.hex_to_data),
 		"step": step, "heading": heading, "turns": turns, "turns_left": turns_left, "rate": rate,
+		"food": food, "production": production,
 	}
 
 
@@ -39,6 +47,13 @@ static func from_dict(input: Variant) -> TradeRoute:
 		if number == null:
 			return null
 		route.set(field, number)
+	# Routes saved before there were domestic ones carry nothing.
+	for field: String in ["food", "production"]:
+		if data.has(field):
+			var cargo: Variant = PlainData.read_int(data, field)
+			if cargo == null:
+				return null
+			route.set(field, cargo)
 	var hexes: Variant = PlainData.read_array(data, "path")
 	if hexes == null:
 		return null

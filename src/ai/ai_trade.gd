@@ -4,12 +4,18 @@ class_name AiTrade
 ## plunder. Judged from the
 ## AI's own view.
 ##
-## It trades with anyone it is at peace with. It keeps a route clear of the enemy
+## Unless it is losing gold, it first supplies a much smaller city of its own, then
+## has a caravan lay a missing road to one, and only then trades abroad. It trades
+## with anyone it is at peace with. It keeps a route clear of the enemy
 ## units it can see that could plunder it when the route starts, as one cannot be
 ## changed after that.
 
 
-## A route for each idle caravan, or failing that a move to a city with one.
+## What a route is for, in the order an AI that is not losing gold takes them.
+enum Aim { SUPPLY, ROAD, GOLD }
+
+
+## A route for each idle trade unit, or failing that a move to a city with one.
 static func runs(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var result: Array[Command] = []
 	var idle: Array[Unit] = []
@@ -22,17 +28,11 @@ static func runs(view: GameState, rules: Ruleset, player_id: int) -> Array[Comma
 			idle.append(unit)
 	if idle.is_empty():
 		return result
-	for caravan: Unit in idle:
-		var home: City = TradeRoutes.home_of(view, caravan)
-		var type: UnitType = rules.units[caravan.type_id]
-		var danger: Dictionary[Vector2i, bool] = _danger(view, rules, player_id, type)
-		var target: City = _best_target(view, rules, caravan, danger)
-		if target != null:
-			result.append(AssignRouteCommand.create(player_id, caravan.id, target.id))
-			continue
-		var base: City = _best_base(view, rules, player_id, type, home, danger)
-		if base != null:
-			result.append(RelocateTradeUnitCommand.create(player_id, caravan.id, base.id))
+	var aims: Array[Aim] = _aims(view, rules, player_id)
+	for unit: Unit in idle:
+		var command: Command = _run(view, rules, player_id, unit, aims)
+		if command != null:
+			result.append(command)
 	return result
 
 
@@ -47,6 +47,114 @@ static func best_rate(view: GameState, rules: Ruleset, player_id: int, type_id: 
 	var probe: Unit = Unit.create(type, player_id, base.position)
 	var target: City = _best_target(view, rules, probe, danger)
 	return TradeRoutes.rate(view, rules, base, target, type.naval)
+
+
+## Whether a trade unit of this type could supply a city, or lay a road to one,
+## from any of the player's.
+static func has_errand(view: GameState, rules: Ruleset, player_id: int, type_id: String) -> bool:
+	var type: UnitType = rules.units[type_id]
+	var danger: Dictionary[Vector2i, bool] = _danger(view, rules, player_id, type)
+	return [Aim.SUPPLY, Aim.ROAD].any(func(aim: Aim) -> bool:
+		return _errand_base(view, rules, player_id, type, null, danger, aim) != null
+	)
+
+
+static func _aims(view: GameState, rules: Ruleset, player_id: int) -> Array[Aim]:
+	if AiCities.is_losing_gold(view, rules, player_id):
+		return [Aim.GOLD, Aim.SUPPLY, Aim.ROAD]
+	return [Aim.SUPPLY, Aim.ROAD, Aim.GOLD]
+
+
+## For the first aim it can serve, from where it is or else by moving: the command,
+## or null.
+static func _run(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, aims: Array[Aim]
+) -> Command:
+	var home: City = TradeRoutes.home_of(view, unit)
+	var type: UnitType = rules.units[unit.type_id]
+	var danger: Dictionary[Vector2i, bool] = _danger(view, rules, player_id, type)
+	for aim: Aim in aims:
+		var target: City = _best_target(view, rules, unit, danger) if aim == Aim.GOLD \
+				else _errand(view, rules, unit, danger, aim)
+		if target != null:
+			return AssignRouteCommand.create(player_id, unit.id, target.id)
+		# A road is not worth leaving for.
+		if aim == Aim.ROAD:
+			continue
+		var base: City = _best_base(view, rules, player_id, type, home, danger) if aim == Aim.GOLD \
+				else _errand_base(view, rules, player_id, type, home, danger, aim)
+		if base != null:
+			return RelocateTradeUnitCommand.create(player_id, unit.id, base.id)
+	return null
+
+
+## The city of its owner's that a domestic route from where the unit is would do
+## this for, or null. The smallest to supply, or the nearest to lay a road to.
+static func _errand(
+	view: GameState, rules: Ruleset, unit: Unit, danger: Dictionary[Vector2i, bool], aim: Aim
+) -> City:
+	var type: UnitType = rules.units[unit.type_id]
+	# Ships lay no road.
+	if aim == Aim.ROAD and type.naval:
+		return null
+	var home: City = TradeRoutes.home_of(view, unit)
+	# Looking for ways is dear, so not where there can be nothing to find.
+	if home == null or not TradeRoutes.supplies(rules, home) or not view.cities().any(
+		func(city: City) -> bool: return _is_wanted(view, rules, home, city, aim)
+	):
+		return null
+	var best: City = null
+	var best_score: int = 0
+	for city: City in TradeRoutes.targets(view, rules, unit):
+		if not _is_wanted(view, rules, home, city, aim):
+			continue
+		var way: Array[Vector2i] = TradeRoutes.path(view, rules, unit, city)
+		if way.any(func(hex: Vector2i) -> bool: return danger.has(hex)):
+			continue
+		var score: int = city.population if aim == Aim.SUPPLY else way.size()
+		if best == null or score < best_score:
+			best = city
+			best_score = score
+	return best
+
+
+static func _is_wanted(
+	view: GameState, rules: Ruleset, home: City, city: City, aim: Aim
+) -> bool:
+	if city.owner_id != home.owner_id or city == home:
+		return false
+	if aim == Aim.SUPPLY:
+		return home.population - city.population >= rules.ai.supply_size_gap
+	return not _is_joined(view, home, city)
+
+
+## Whether there is road all the way between the two, as far as is known.
+static func _is_joined(view: GameState, from: City, to: City) -> bool:
+	var reached: Dictionary[Vector2i, bool] = {from.position: true}
+	var open: Array[Vector2i] = [from.position]
+	while not open.is_empty():
+		for next: Vector2i in view.map.neighbors(open.pop_back()):
+			var tile: Tile = view.map.get_tile(next)
+			if tile != null and not tile.road_id.is_empty() and not reached.has(next):
+				reached[next] = true
+				open.append(next)
+	return reached.has(to.position)
+
+
+## The player's first city, other than `except`, from which a unit of this type
+## could serve the aim, or null.
+static func _errand_base(
+	view: GameState, rules: Ruleset, player_id: int, type: UnitType, except: City,
+	danger: Dictionary[Vector2i, bool], aim: Aim
+) -> City:
+	for city: City in view.cities():
+		if city.owner_id != player_id or city == except \
+				or not CityRules.coast_problem(view, rules, city, type.id).is_empty():
+			continue
+		# Not in the game: only to ask what one here could do.
+		if _errand(view, rules, Unit.create(type, player_id, city.position), danger, aim) != null:
+			return city
+	return null
 
 
 ## Moves by soldiers and warships onto enemy trade units, where no enemy soldier is

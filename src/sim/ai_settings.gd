@@ -96,6 +96,9 @@ extends Resource
 @export var deal_resource_wanted: int = 2
 ## What a spare copy of a luxury costs it, as a percent of what its last one does.
 @export var deal_spare_luxury_percent: int = 25
+## A city with this many citizens fewer than another is much smaller, and worth
+## supplying from it before trading abroad.
+@export var supply_size_gap: int = 3
 ## A soldier plunders a caravan only with no enemy soldier this near it.
 @export var plunder_danger: int = 2
 ## Workers wanted for each city, and the most in all.

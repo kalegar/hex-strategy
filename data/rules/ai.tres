@@ -66,6 +66,7 @@ work_need_percent = 300
 buy_gold_reserve = 50
 buy_reserve_turns = 10
 buy_skip_turns = 3
+supply_size_gap = 3
 research_order = Array[String](["mining", "agriculture", "iron_working", "animal_husbandry", "roads", "sailing", "navigation", "writing", "archery", "currency", "masonry"])
 build_order = Array[String](["monument", "burial_site", "granary", "workshop", "library", "market", "walls", "trading_post", "well", "hunting_lodge", "forge", "palisade", "watchtower", "alehouse", "theatre"])
 fleet = Array[String](["galley", "galley", "trireme"])
