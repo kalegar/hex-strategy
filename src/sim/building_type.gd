@@ -15,6 +15,8 @@ extends Resource
 @export var culture: int
 ## Adds to its owner's Faith.
 @export var faith: int
+## Adds to its owner's Happiness.
+@export var happiness: int
 ## The ID of a building the city must already have before this one can be built or
 ## bought. Empty for none.
 @export var requires: String

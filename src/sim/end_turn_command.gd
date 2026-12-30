@@ -57,9 +57,16 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 					unit.order = Unit.Order.NONE
 		# Before the cities, so that they can use what is finished.
 		BuildCommand.advance(state, rules)
+		# Everyone's mood as the turn begins, so that the order of cities does not
+		# change it.
+		var moods: Dictionary[int, int] = {}
+		for player_id: int in state.living_player_ids():
+			moods[player_id] = Happiness.of(state, rules, player_id)
 		# In founding order, which also settles who claims a contested tile.
 		for city: City in state.cities():
-			events.append_array(CityRules.process_turn(state, rules, city))
+			events.append_array(
+				CityRules.process_turn(state, rules, city, moods.get(city.owner_id))
+			)
 		# After the cities, whose gold the next routes will be judged on.
 		events.append_array(TradeRoutes.advance(state, rules))
 		# Before upkeep, so that a payment that empties the treasury is felt.

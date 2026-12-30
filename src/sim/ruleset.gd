@@ -98,6 +98,20 @@ func check() -> Array[String]:
 	]:
 		var value: int = city.get(field)
 		_require(value > 0, "city.tres: %s must be more than 0" % field, found)
+	for field: String in [
+		"happiness_per_luxury", "happiness_per_citizen", "happiness_per_city", "happiness_unpaid",
+		"happy_culture", "very_unhappy_production_penalty",
+	]:
+		var points: int = city.get(field)
+		_require(points >= 0, "city.tres: %s cannot be negative" % field, found)
+	_require(
+		city.happy_growth_percent > 0 and city.unhappy_growth_percent > 0,
+		"city.tres: the growth percents must be more than 0", found
+	)
+	_require(
+		city.very_unhappy_production_penalty < 100,
+		"city.tres: very_unhappy_production_penalty must be under 100", found
+	)
 	var city_road: ImprovementType = terrain.improvements.get(city.road)
 	_require(city_road != null and city_road.road, "city.tres: there is no road '%s'" % city.road, found)
 	_require(economy.free_military_units >= 0, "economy.tres: free_military_units cannot be negative", found)

@@ -58,6 +58,8 @@ A building's `culture` is what it adds each turn to its city's Culture, which gr
 
 A building's `faith` is what it adds each turn to its owner's Faith.
 
+A building's `happiness` is what it adds to its owner's Happiness.
+
 A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
 
 A unit or building can use up strategic resources: `"requires_resources": {"iron": 1}`.

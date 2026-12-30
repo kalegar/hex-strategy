@@ -31,6 +31,8 @@ var kept_sight: Dictionary[int, Dictionary] = {}
 ## The tiles each city would work left to the rules, by city ID, kept likewise.
 ## See AiCitizens.usual_tiles.
 var kept_tiles: Dictionary[int, Array] = {}
+## Each player's Happiness, by ID, kept likewise. See Happiness.of.
+var kept_happiness: Dictionary[int, int] = {}
 
 ## The next entity ID. IDs are never reused. 0 means "none".
 var _next_id: int = 1

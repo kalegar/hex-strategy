@@ -13,13 +13,20 @@ static func growth_cost(rules: Ruleset, population: int) -> int:
 	return rules.city.growth_cost_base + rules.city.growth_cost_per_citizen * (population - 1)
 
 
+## Food the city needs to grow, given how happy its owner is.
+static func growth_needed(state: GameState, rules: Ruleset, city: City) -> int:
+	@warning_ignore("integer_division")
+	return growth_cost(rules, city.population) \
+			* Happiness.growth_percent(rules, Happiness.of(state, rules, city.owner_id)) / 100
+
+
 ## Border progress, in Culture, needed to claim the next tile. Rises with the city's holdings.
 static func border_cost(state: GameState, rules: Ruleset, city: City) -> int:
 	var extra: int = maxi(0, state.tiles_of_city(city.id).size() - rules.city.border_free_tiles)
 	return rules.city.border_cost_base + rules.city.border_cost_per_tile * extra
 
 
-## The Culture a city makes each turn.
+## The Culture a city makes each turn of itself, before its owner's Happiness.
 static func culture(rules: Ruleset, city: City) -> int:
 	var total: int = rules.city.culture_base + rules.city.culture_per_citizen * city.population
 	for id: String in city.buildings:
@@ -27,12 +34,18 @@ static func culture(rules: Ruleset, city: City) -> int:
 	return total
 
 
+## The Culture the city makes, with what a very happy owner adds.
+static func culture_made(state: GameState, rules: Ruleset, city: City) -> int:
+	return culture(rules, city) \
+			+ Happiness.culture_bonus(rules, Happiness.of(state, rules, city.owner_id))
+
+
 ## The Culture all the player's cities make each turn.
 static func culture_income(state: GameState, rules: Ruleset, player_id: int) -> int:
 	var total: int = 0
 	for city: City in state.cities():
 		if city.owner_id == player_id:
-			total += culture(rules, city)
+			total += culture_made(state, rules, city)
 	return total
 
 
@@ -77,6 +90,9 @@ static func yields(
 	var lost: int = Economy.production_penalty(state, rules, city.owner_id)
 	if lost > 0 and total.production > 0:
 		total.production = maxi(1, roundi(total.production * (100 - lost) / 100.0))
+	var unrest: int = Happiness.production_penalty(state, rules, city.owner_id)
+	if unrest > 0 and total.production > 0:
+		total.production = maxi(1, roundi(total.production * (100 - unrest) / 100.0))
 	return total
 
 
@@ -159,13 +175,23 @@ static func best_tiles(
 
 
 ## Runs one turn of income, production, growth and border expansion.
-static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[GameEvent]:
+## `mood` is its owner's Happiness as the turn began, if the caller has it.
+static func process_turn(
+	state: GameState, rules: Ruleset, city: City, mood: Variant = null
+) -> Array[GameEvent]:
+	var happiness: int = Happiness.of(state, rules, city.owner_id) if mood == null else mood
 	var income: Yields = yields(state, rules, city)
 	state.players[city.owner_id].gold += income.gold
 	var events: Array[GameEvent] = _produce(state, rules, city, income.production)
-	city.food_stored += income.food - rules.city.food_per_citizen * city.population
-	if city.food_stored >= growth_cost(rules, city.population):
-		city.food_stored -= growth_cost(rules, city.population)
+	var surplus: int = income.food - rules.city.food_per_citizen * city.population
+	@warning_ignore("integer_division")
+	var needed: int = growth_cost(rules, city.population) \
+			* Happiness.growth_percent(rules, happiness) / 100
+	var growing: bool = happiness > rules.city.very_unhappy
+	if growing or surplus < 0:
+		city.food_stored += surplus
+	if growing and city.food_stored >= needed:
+		city.food_stored -= needed
 		city.population += 1
 	elif city.food_stored < 0:
 		# Starving.
@@ -173,7 +199,7 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 		if city.population > 1:
 			city.population -= 1
 			events.append(GameEvent.new("city_starved", {"city": city.name}, city.owner_id))
-	var made: int = culture(rules, city)
+	var made: int = culture(rules, city) + Happiness.culture_bonus(rules, happiness)
 	state.players[city.owner_id].culture += made
 	state.players[city.owner_id].faith += faith(rules, city)
 	city.border_progress += made

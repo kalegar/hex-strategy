@@ -16,7 +16,10 @@ static func is_known(state: GameState, rules: Ruleset, player_id: int, id: Strin
 ## improvement takes to build.
 static func is_usable(state: GameState, rules: Ruleset, player_id: int, id: String) -> bool:
 	var improvement: String = rules.terrain.resources[id].improvement
-	var needed: String = rules.terrain.improvements[improvement].requires_technology
+	var type: ImprovementType = rules.terrain.improvements.get(improvement)
+	if type == null:
+		return false
+	var needed: String = type.requires_technology
 	return is_known(state, rules, player_id, id) and (needed.is_empty()
 			or (state.players.has(player_id) and state.players[player_id].researched.has(needed)))
 
