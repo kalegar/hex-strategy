@@ -51,6 +51,9 @@ func side_problem(state: GameState, giver: int, side: Array[DealItem]) -> String
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	var city: City = state.get_entity(city_id) as City
 	city.owner_id = receiver
+	# Handed over, not taken.
+	city.occupied = false
+	city.resistance = 0
 	# No shot on the turn it changes hands.
 	city.has_fired = true
 	city.queue.clear()

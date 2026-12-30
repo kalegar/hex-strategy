@@ -58,7 +58,7 @@ A building's `culture` is what it adds each turn to its city's Culture, which gr
 
 A building's `faith` is what it adds each turn to its owner's Faith.
 
-A building's `happiness` is what it adds to its owner's Happiness.
+A building's `happiness` is what it adds to its owner's Happiness. One with `"ends_occupation": true` ends the unrest of a captured city, and is destroyed when the city is captured again.
 
 A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
 

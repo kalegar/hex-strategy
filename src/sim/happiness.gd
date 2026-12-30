@@ -20,6 +20,13 @@ static func sources(state: GameState, rules: Ruleset, player_id: int) -> Diction
 	return result
 
 
+## Whether the city was captured, and nothing in it has settled its people.
+static func is_unsettled(rules: Ruleset, city: City) -> bool:
+	return city.occupied and not city.buildings.any(
+		func(id: String) -> bool: return rules.buildings[id].ends_occupation
+	)
+
+
 ## Percent of the usual food that growth takes.
 static func growth_percent(rules: Ruleset, happiness: int) -> int:
 	if happiness >= rules.city.very_happy:
@@ -63,6 +70,7 @@ static func _without_luxuries(
 	var cities: int = 0
 	var citizens: int = 0
 	var buildings: int = 0
+	var unsettled: int = 0
 	# Not cities(), which sorts them, as this is asked for often.
 	for entity: SimEntity in state.entities.values():
 		var city: City = entity as City
@@ -70,6 +78,8 @@ static func _without_luxuries(
 			continue
 		cities += 1
 		citizens += city.population
+		if is_unsettled(rules, city):
+			unsettled += 1
 		for id: String in city.buildings:
 			buildings += rules.buildings[id].happiness
 	# A view may not hold the owner of a city it knows of.
@@ -79,6 +89,7 @@ static func _without_luxuries(
 		"Buildings": buildings,
 		"Citizens": -rules.city.happiness_per_citizen * citizens,
 		"Cities": -rules.city.happiness_per_city * maxi(0, cities - 1),
+		"Captured cities": -rules.city.happiness_per_captured * unsettled,
 		"Unpaid upkeep": -rules.city.happiness_unpaid if unpaid else 0,
 	}
 

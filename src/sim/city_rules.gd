@@ -13,6 +13,13 @@ static func growth_cost(rules: Ruleset, population: int) -> int:
 	return rules.city.growth_cost_base + rules.city.growth_cost_per_citizen * (population - 1)
 
 
+## Turns a city of this size resists whoever has just taken it.
+static func resistance_turns(rules: Ruleset, population: int) -> int:
+	@warning_ignore("integer_division")
+	var by_size: int = population / rules.city.resistance_citizens_per_turn
+	return rules.city.resistance_base_turns + by_size
+
+
 ## Food the city needs to grow, given how happy its owner is.
 static func growth_needed(state: GameState, rules: Ruleset, city: City) -> int:
 	@warning_ignore("integer_division")
@@ -104,6 +111,7 @@ static func food_surplus(state: GameState, rules: Ruleset, city: City) -> int:
 static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -> City:
 	var city: City = City.new()
 	city.owner_id = owner
+	city.founder = owner
 	city.position = hex
 	city.health = rules.combat.city_health
 	city.name = _new_name(state, owner)
@@ -182,7 +190,12 @@ static func process_turn(
 	var happiness: int = Happiness.of(state, rules, city.owner_id) if mood == null else mood
 	var income: Yields = yields(state, rules, city)
 	state.players[city.owner_id].gold += income.gold
-	var events: Array[GameEvent] = _produce(state, rules, city, income.production)
+	var events: Array[GameEvent] = []
+	# A city in resistance builds nothing, and what it would have made is lost.
+	if city.resistance > 0:
+		city.resistance -= 1
+	else:
+		events = _produce(state, rules, city, income.production)
 	var surplus: int = income.food - rules.city.food_per_citizen * city.population
 	@warning_ignore("integer_division")
 	var needed: int = growth_cost(rules, city.population) \
@@ -341,7 +354,7 @@ static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int
 		return 0
 	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored - city.overflow
 	var per_turn: int = maxi(1, yields(state, rules, city).production)
-	return maxi(1, ceili(float(needed) / per_turn))
+	return city.resistance + maxi(1, ceili(float(needed) / per_turn))
 
 
 ## Whether the first queued item is a unit that is paid for but has no free tile.

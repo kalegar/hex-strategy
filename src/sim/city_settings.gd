@@ -32,6 +32,13 @@ extends Resource
 @export var happiness_per_citizen: int = 1
 @export var happiness_per_city: int = 2
 @export var happiness_unpaid: int = 3
+## Taken off for each captured city that nothing has settled.
+@export var happiness_per_captured: int = 4
+@export_group("Resistance")
+## A captured city builds nothing for the base number of turns, and one more
+## for every this many citizens.
+@export var resistance_citizens_per_turn: int = 5
+@export var resistance_base_turns: int = 1
 ## At this much or more a player is very happy, and below 0 unhappy.
 @export var very_happy: int = 5
 ## At this much or less their cities do not grow, and produce less.
