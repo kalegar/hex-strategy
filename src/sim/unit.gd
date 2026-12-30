@@ -16,6 +16,8 @@ enum Order {
 	ALERT,
 	## Workers: at work on an improvement.
 	BUILD,
+	## Workers: taking up the road where they are.
+	REMOVE_ROAD,
 }
 
 var type_id: String

@@ -17,6 +17,9 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 	var position_hex: Vector2i = hex
 	var connected: bool = Resources.connected(state, rules, position_hex)
 	var lines: PackedStringArray = [describe(tile, rules.terrain, connected)]
+	var upkeep: String = upkeep_line(state, rules, position_hex)
+	if not upkeep.is_empty():
+		lines.append(upkeep)
 	# Units alike in every way share an entry, as any number of trade units may.
 	var counts: Dictionary[String, int] = {}
 	for unit: Unit in state.units_at(position_hex):
@@ -25,6 +28,17 @@ func show_hex(state: GameState, hex: Variant, rules: Ruleset) -> void:
 	for text: String in counts:
 		lines.append(text if counts[text] == 1 else "%s\nx%d" % [text, counts[text]])
 	_label.text = "\n\n".join(lines)
+
+
+## What the road on the hex costs and who pays, or an empty string.
+static func upkeep_line(state: GameState, rules: Ruleset, hex: Vector2i) -> String:
+	var payer: int = Economy.road_payer(state, hex)
+	if not state.players.has(payer):
+		return ""
+	var cost: int = rules.terrain.improvements[state.map.get_tile(hex).road_id].upkeep
+	if cost == 0:
+		return ""
+	return "Road upkeep %d gold a turn, paid by %s" % [cost, state.players[payer].name]
 
 
 static func describe(tile: Tile, catalog: TerrainCatalog, connected: bool = false) -> String:

@@ -323,6 +323,13 @@ static func is_losing_gold(view: GameState, rules: Ruleset, player_id: int) -> b
 	return _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id)
 
 
+## Whether what comes in covers the upkeep with one more tile of this road.
+static func can_keep_road(view: GameState, rules: Ruleset, player_id: int, road: String) -> bool:
+	var cost: int = rules.terrain.improvements[road].upkeep
+	return cost == 0 or _income(view, rules, player_id) - Economy.upkeep(view, rules, player_id) \
+			- cost >= rules.ai.min_gold_per_turn
+
+
 ## Gold a turn coming in with every city on its usual tiles, and no project. Not
 ## as things are, or working for gold would hide the need for it.
 static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
@@ -331,7 +338,7 @@ static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
 		if city.owner_id == player_id:
 			var tiles: Array[Vector2i] = AiCitizens.usual_tiles(view, rules, city)
 			total += CityRules.yields(view, rules, city, tiles).gold \
-					- CityRules.project_yields(view, rules, city).gold
+					- CityRules.project_yields(view, rules, city, tiles).gold
 	return total
 
 
@@ -342,5 +349,6 @@ static func _can_pay_another(
 	var paid: int = military + 1 - rules.economy.free_military_units
 	if paid <= 0:
 		return true
-	var left: int = _income(view, rules, player_id) - paid * rules.economy.military_upkeep
+	var left: int = _income(view, rules, player_id) - paid * rules.economy.military_upkeep \
+			- Economy.road_upkeep(view, rules, player_id)
 	return left >= rules.ai.min_gold_per_turn

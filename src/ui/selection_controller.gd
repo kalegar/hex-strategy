@@ -152,6 +152,21 @@ func build(improvement_id: String) -> void:
 		_session.submit(BuildCommand.create(player_id, selected_id, improvement_id))
 
 
+## Why the selected unit cannot remove the road where it is, or an empty string if
+## it can. Null if it does not build or there is no road.
+func road_removal_problem() -> Variant:
+	var unit: Unit = selected_unit()
+	if unit == null or not _rules.units[unit.type_id].builds_improvements \
+			or _state.map.get_tile(unit.position).road_id.is_empty():
+		return null
+	return RemoveRoadCommand.check(_state, _rules, unit)
+
+
+func remove_road() -> void:
+	if road_removal_problem() == "":
+		_session.submit(RemoveRoadCommand.create(player_id, selected_id))
+
+
 ## What the selected trade unit can be told: the routes it can be given and the
 ## cities it can move to, each as [city ID, label], and how its route stands.
 ## Empty for any other unit.

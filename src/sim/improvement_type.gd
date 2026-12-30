@@ -19,6 +19,10 @@ extends Resource
 ## and into the land of one it is at war with. 0 means the road is no help there.
 @export var neutral_movement_cost: float = 0.5
 @export var enemy_movement_cost: float = 0.0
+## For a road: gold a turn to keep each tile of it, and the turns a worker takes to
+## remove one.
+@export var upkeep: int = 0
+@export var removal_turns: int = 1
 ## Added to what the tile yields.
 @export var food: int
 @export var production: int

@@ -110,12 +110,14 @@ static func yields(
 	return total
 
 
-## What the city's project alone gives it this turn.
-static func project_yields(state: GameState, rules: Ruleset, city: City) -> Yields:
+## What the city's project alone gives it this turn, or would if it worked `tiles`.
+static func project_yields(
+	state: GameState, rules: Ruleset, city: City, tiles: Variant = null
+) -> Yields:
 	var result: Yields = Yields.new(0, 0, 0)
 	if not is_on_project(rules, city):
 		return result
-	var production: int = yields(state, rules, city).production
+	var production: int = yields(state, rules, city, tiles).production
 	result.gold = _project_share(rules, city, production, "gold_percent")
 	result.science = _project_share(rules, city, production, "science_percent")
 	return result
@@ -160,6 +162,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	ground.improvement_id = ""
 	ground.work.clear()
 	ground.road_id = rules.city.road
+	ground.road_builder = owner
 	state.claim(hex, owner, city.id)
 	Capitals.settle(state, rules, owner)
 	for next: Vector2i in state.map.neighbors(hex):

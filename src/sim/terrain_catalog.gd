@@ -192,6 +192,10 @@ func _check_improvement(label: String, type: ImprovementType, found: Array[Strin
 		found.append(label + ": neutral_movement_cost cannot be negative")
 	if type.road and type.enemy_movement_cost < 0.0:
 		found.append(label + ": enemy_movement_cost cannot be negative")
+	if type.upkeep < 0:
+		found.append(label + ": upkeep cannot be negative")
+	if type.road and type.removal_turns <= 0:
+		found.append(label + ": removal_turns must be more than 0")
 	for id: String in type.terrains:
 		if not terrains.has(id):
 			found.append("%s: there is no terrain '%s'" % [label, id])
