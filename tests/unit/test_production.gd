@@ -81,7 +81,7 @@ func test_a_unit_with_no_room_waits() -> void:
 
 func test_buildings_take_effect() -> void:
 	var before: Yields = CityRules.yields(_state, _rules, _city)
-	var borders: int = CityRules.border_rate(_rules, _city)
+	var borders: int = CityRules.culture(_rules, _city)
 	for item: String in ["granary", "workshop", "market", "monument"]:
 		_finish(item)
 	# The city may have grown meanwhile, so compare with its workers removed.
@@ -91,7 +91,7 @@ func test_buildings_take_effect() -> void:
 	assert_eq(after.food - before.food, 2)
 	assert_eq(after.production - before.production, 2)
 	assert_eq(after.gold - before.gold, 3)
-	assert_eq(CityRules.border_rate(_rules, _city) - borders, 2)
+	assert_eq(CityRules.culture(_rules, _city) - borders, 2)
 
 
 func test_gold_is_shared_by_a_players_cities() -> void:

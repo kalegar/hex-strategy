@@ -11,8 +11,8 @@ extends Resource
 @export var production: int
 @export var gold: int
 @export var science: int
-## Extra progress toward the next border tile.
-@export var border_growth: int
+## Grows the city's borders, and adds to its owner's total.
+@export var culture: int
 ## The ID of a building the city must already have before this one can be built or
 ## bought. Empty for none.
 @export var requires: String

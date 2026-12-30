@@ -10,4 +10,4 @@ cost = 30
 food = 0
 production = 0
 gold = 3
-border_growth = 0
+culture = 0

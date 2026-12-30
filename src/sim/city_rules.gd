@@ -13,18 +13,27 @@ static func growth_cost(rules: Ruleset, population: int) -> int:
 	return rules.city.growth_cost_base + rules.city.growth_cost_per_citizen * (population - 1)
 
 
-## Border progress needed to claim the next tile. Rises with the city's holdings.
+## Border progress, in Culture, needed to claim the next tile. Rises with the city's holdings.
 static func border_cost(state: GameState, rules: Ruleset, city: City) -> int:
 	var extra: int = maxi(0, state.tiles_of_city(city.id).size() - rules.city.border_free_tiles)
 	return rules.city.border_cost_base + rules.city.border_cost_per_tile * extra
 
 
-## Border progress a city makes each turn.
-static func border_rate(rules: Ruleset, city: City) -> int:
-	var rate: int = rules.city.border_rate_base + rules.city.border_rate_per_citizen * city.population
+## The Culture a city makes each turn.
+static func culture(rules: Ruleset, city: City) -> int:
+	var total: int = rules.city.culture_base + rules.city.culture_per_citizen * city.population
 	for id: String in city.buildings:
-		rate += rules.buildings[id].border_growth
-	return rate
+		total += rules.buildings[id].culture
+	return total
+
+
+## The Culture all the player's cities make each turn.
+static func culture_income(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var total: int = 0
+	for city: City in state.cities():
+		if city.owner_id == player_id:
+			total += culture(rules, city)
+	return total
 
 
 ## What the city gets each turn from its center, worked tiles and buildings. An
@@ -147,7 +156,9 @@ static func process_turn(state: GameState, rules: Ruleset, city: City) -> Array[
 		if city.population > 1:
 			city.population -= 1
 			events.append(GameEvent.new("city_starved", {"city": city.name}, city.owner_id))
-	city.border_progress += border_rate(rules, city)
+	var made: int = culture(rules, city)
+	state.players[city.owner_id].culture += made
+	city.border_progress += made
 	var cost: int = border_cost(state, rules, city)
 	if city.border_progress >= cost:
 		var next: Variant = next_claim(state, rules, city)

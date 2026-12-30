@@ -275,6 +275,7 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		if id == player_id:
 			player.personality = state.players[id].personality
 			player.gold = state.players[id].gold
+			player.culture = state.players[id].culture
 			player.trade_fraction = state.players[id].trade_fraction
 			player.unpaid_turns = state.players[id].unpaid_turns
 			# Shared with the real state until view_data copies the whole view.
