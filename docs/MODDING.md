@@ -7,6 +7,7 @@ mods/
   spears/
     units/pikeman.json
     buildings/
+    projects/
     terrain/
     features/
     improvements/
@@ -17,7 +18,7 @@ mods/
 
 Mods use JSON only. A mod can add new definitions, but not replace existing ones. Mistakes are listed on the start screen with the mod and file, and no game starts until they are fixed.
 
-Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `resource_type.gd`, `personality_type.gd`); the files in `data/` are examples.
+Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `project_type.gd`, `resource_type.gd`, `personality_type.gd`); the files in `data/` are examples.
 
 ```json
 {"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
@@ -59,6 +60,12 @@ A building's `culture` is what it adds each turn to its city's Culture, which gr
 A building's `faith` is what it adds each turn to its owner's Faith.
 
 A building's `happiness` is what it adds to its owner's Happiness. One with `"ends_occupation": true` ends the unrest of a captured city, and is destroyed when the city is captured again.
+
+A project, in `projects/`, is something a city works on that is never finished. `gold_percent` and `science_percent` are the parts of the city's production that become gold and science each turn:
+
+```json
+{"id": "feast", "name": "Feast", "gold_percent": 25, "requires_technology": "calendar"}
+```
 
 A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
 

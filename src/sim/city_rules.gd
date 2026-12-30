@@ -100,7 +100,37 @@ static func yields(
 	var unrest: int = Happiness.production_penalty(state, rules, city.owner_id)
 	if unrest > 0 and total.production > 0:
 		total.production = maxi(1, roundi(total.production * (100 - unrest) / 100.0))
+	total.gold += _project_share(rules, city, total.production, "gold_percent")
 	return total
+
+
+## What the city's project alone gives it this turn.
+static func project_yields(state: GameState, rules: Ruleset, city: City) -> Yields:
+	var result: Yields = Yields.new(0, 0, 0)
+	if not is_on_project(rules, city):
+		return result
+	var production: int = yields(state, rules, city).production
+	result.gold = _project_share(rules, city, production, "gold_percent")
+	result.science = _project_share(rules, city, production, "science_percent")
+	return result
+
+
+## Whether what the city works on now is something never finished.
+static func is_on_project(rules: Ruleset, city: City) -> bool:
+	return not city.queue.is_empty() and rules.projects.has(city.queue[0])
+
+
+## A share of the production, rounded down, but never nothing for a city making
+## any.
+static func _project_share(
+	rules: Ruleset, city: City, production: int, field: String
+) -> int:
+	if not is_on_project(rules, city) or city.resistance > 0 or production <= 0:
+		return 0
+	var percent: int = rules.projects[city.queue[0]].get(field)
+	@warning_ignore("integer_division")
+	var share: int = production * percent / 100
+	return 0 if percent <= 0 else maxi(1, share)
 
 
 static func food_surplus(state: GameState, rules: Ruleset, city: City) -> int:
@@ -236,7 +266,8 @@ static func _produce(
 ) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	_age_production(rules, city)
-	if city.queue.is_empty():
+	# A project takes nothing toward itself. What was left over waits.
+	if city.queue.is_empty() or is_on_project(rules, city):
 		return events
 	Resources.claim(state, rules, city)
 	if not Resources.waiting_for(state, rules, city).is_empty():
@@ -266,7 +297,7 @@ static func _produce(
 	city.holding = ""
 	Resources.claim(state, rules, city)
 	var waits: bool = not Resources.waiting_for(state, rules, city).is_empty()
-	if city.queue.is_empty() or waits:
+	if city.queue.is_empty() or waits or is_on_project(rules, city):
 		city.overflow = excess
 	else:
 		city.production_stored += excess
@@ -350,7 +381,7 @@ static func _work_score(
 ## Turns until the first queued item is done, counting what is saved. At least 1
 ## while something is queued, and 0 for an empty queue.
 static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int:
-	if city.queue.is_empty():
+	if city.queue.is_empty() or is_on_project(rules, city):
 		return 0
 	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored - city.overflow
 	var per_turn: int = maxi(1, yields(state, rules, city).production)

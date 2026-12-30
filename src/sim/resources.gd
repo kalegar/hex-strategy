@@ -111,7 +111,7 @@ static func spare(state: GameState, rules: Ruleset, player_id: int, id: String) 
 static func requirements(rules: Ruleset, item: String) -> Dictionary:
 	if rules.units.has(item):
 		return rules.units[item].requires_resources
-	return rules.buildings[item].requires_resources
+	return rules.buildings[item].requires_resources if rules.buildings.has(item) else {}
 
 
 ## The names and amounts an item needs, as a player reads them, or an empty string.
