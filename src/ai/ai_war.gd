@@ -4,6 +4,25 @@ class_name AiWar
 ## Judged from the AI's own view and what it remembers.
 
 
+## An attack that could be made.
+class Chance:
+	var attacker: Unit
+	var hex: Vector2i
+	var target: SimEntity
+	var forecast: Combat.Forecast
+	## Whether the attacker is on its way out of the fight.
+	var leaving: bool
+
+	func _init(
+		by: Unit, at: Vector2i, on: SimEntity, expected: Combat.Forecast, going: bool
+	) -> void:
+		attacker = by
+		hex = at
+		target = on
+		forecast = expected
+		leaving = going
+
+
 static func is_at_war(view: GameState, player_id: int) -> bool:
 	return view.living_player_ids().any(
 		func(other: int) -> bool: return view.diplomacy.at_war(player_id, other)
@@ -78,7 +97,10 @@ static func city_shots(view: GameState, rules: Ruleset, player_id: int) -> Array
 
 
 ## Attacks worth making, the best first. A soldier guarding a city takes on only
-## the enemy units near one. The others take on any, and cities too.
+## the enemy units near one. The others take on any, and cities too. A unit that
+## several can destroy between them is worth attacking even at a bad trade, and
+## the weakened are picked on. A badly wounded soldier with no city to guard
+## stays only for what it is sure to destroy or capture.
 static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var foes: Array[Unit] = enemies_and_civilians(view, player_id)
 	var cities: Array = view.cities().filter(
@@ -90,12 +112,14 @@ static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Co
 		)
 	)
 	var enemy_cities: Array[City] = _enemy_cities(view, player_id)
-	var found: Array[Array] = []
 	# Ships attack as soldiers do.
 	var soldiers: Array[Unit] = _soldiers(view, rules, player_id)
 	soldiers.append_array(AiShips.ships(view, rules, player_id))
 	if foes.is_empty() and enemy_cities.is_empty():
 		soldiers.clear()
+	var chances: Array[Chance] = []
+	# The least the attackers that would live through it can do to each unit.
+	var together: Dictionary[int, int] = {}
 	for unit: Unit in soldiers:
 		var reach: int = maxi(1, rules.units[unit.type_id].attack_range)
 		var within_reach: Callable = func(target: SimEntity) -> bool:
@@ -105,26 +129,49 @@ static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Co
 		if not foes.any(within_reach) and not enemy_cities.any(within_reach):
 			continue
 		var free: bool = AiUnits.post(view, rules, player_id, unit) == null
+		var leaving: bool = free and AiCities.is_soldier(rules.units[unit.type_id]) \
+				and _is_wounded(rules, unit)
 		for hex: Vector2i in Combat.targets(view, rules, unit):
 			var target: SimEntity = Combat.target_at(view, rules, hex)
 			if (not free and not (target is Unit and near_home.has(target))) \
 					or AiPeace.suing(view, rules, player_id, target.owner_id):
 				continue
-			var forecast: Combat.Forecast = Combat.forecast(view, rules, unit, hex)
-			var score: int = forecast.dealt_min - forecast.taken_max
-			if target is City:
-				var takes: bool = not Combat.is_ranged(rules.units[unit.type_id]) \
-						and forecast.dealt_min >= (target as City).health
-				# A wounded one rests rather than wearing at the walls.
-				if not takes and (_is_wounded(rules, unit)
-						or not _is_worth_besieging(view, rules, unit, target, forecast)):
-					continue
-				score += 2000 if takes else 0
-			elif _is_worth_it(rules, unit, target as Unit, forecast):
-				score += 1000 if forecast.dealt_min >= (target as Unit).health else 0
-			else:
+			var chance: Chance = Chance.new(
+				unit, hex, target, Combat.forecast(view, rules, unit, hex), leaving
+			)
+			chances.append(chance)
+			if target is Unit and not leaving and chance.forecast.taken_max < unit.health:
+				together[target.id] = together.get(target.id, 0) + chance.forecast.dealt_min
+	var found: Array[Array] = []
+	for chance: Chance in chances:
+		var unit: Unit = chance.attacker
+		var forecast: Combat.Forecast = chance.forecast
+		var score: int = forecast.dealt_min - forecast.taken_max
+		if chance.target is City:
+			var city: City = chance.target
+			var takes: bool = not Combat.is_ranged(rules.units[unit.type_id]) \
+					and forecast.dealt_min >= city.health
+			# A wounded one rests rather than wearing at the walls.
+			if not takes and (_is_wounded(rules, unit)
+					or not _is_worth_besieging(view, rules, unit, city, forecast)):
 				continue
-			found.append([score, found.size(), AttackCommand.create(player_id, unit.id, hex)])
+			score += 2000 if takes else 0
+		else:
+			var target: Unit = chance.target
+			var kills: bool = forecast.dealt_min >= target.health
+			# A civilian on its own is captured.
+			var sure: bool = kills or forecast.dealt_max == 0
+			var finished: bool = together.get(target.id, 0) >= target.health \
+					and forecast.taken_max < unit.health
+			if chance.leaving:
+				if not sure or forecast.taken_max >= unit.health:
+					continue
+			elif not finished and not _is_worth_it(rules, unit, target, forecast):
+				continue
+			score += 1000 if kills else 0
+			score += 500 if finished else 0
+			score += rules.units[target.type_id].health - target.health
+		found.append([score, found.size(), AttackCommand.create(player_id, unit.id, chance.hex)])
 	found.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[0] > b[0] if a[0] != b[0] else a[1] < b[1]
 	)
@@ -134,18 +181,88 @@ static func attacks(view: GameState, rules: Ruleset, player_id: int) -> Array[Co
 	return result
 
 
-## A move toward a threatened city by a soldier with no city of its own to guard.
+## A move by a ranged soldier with nothing in reach to where it can still fire on
+## an enemy unit this turn, without going into the reach of the enemy's soldiers.
+## It goes only with another of the player's soldiers close by, or to destroy
+## what it fires on. Of the places it could go, the best defended, and of those
+## the furthest from the enemy.
+static func skirmish(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var foes: Array[Unit] = enemies(view, rules, player_id).filter(
+		func(foe: Unit) -> bool: return not AiPeace.suing(view, rules, player_id, foe.owner_id)
+	)
+	if foes.is_empty():
+		return []
+	for unit: Unit in _soldiers(view, rules, player_id):
+		var type: UnitType = rules.units[unit.type_id]
+		if not Combat.is_ranged(type) or _needs_rest(view, rules, unit) \
+				or Embarking.is_embarked(view, rules, unit):
+			continue
+		# No further than it could get by road, and then fire.
+		var far: int = type.attack_range + type.movement * 2
+		if not foes.any(func(foe: Unit) -> bool:
+			return view.map.distance(unit.position, foe.position) <= far
+		) or AiUnits.post(view, rules, player_id, unit) != null \
+				or not Combat.targets(view, rules, unit).is_empty():
+			continue
+		var moves: Movement.Search = Movement.search(view, rules, unit)
+		var best: Array = []
+		for hex: Vector2i in moves.destinations:
+			# With no movement left it could not fire.
+			if moves.remaining[hex] <= 0 or not _can_fire_from(view, rules, player_id, unit, hex, foes):
+				continue
+			var nearest: int = 1000000
+			for foe: Unit in foes:
+				nearest = mini(nearest, view.map.distance(hex, foe.position))
+			var rank: Array = [_cover(view, rules, hex), nearest, -hex.x, -hex.y]
+			if best.is_empty() or rank > best[0]:
+				best = [rank, hex]
+		if not best.is_empty():
+			return [MoveUnitCommand.create(player_id, unit.id, best[1])]
+	return []
+
+
+## A move by a badly wounded soldier with no city to guard back to its own land,
+## out of the enemy's reach. There it stays until it is well enough again.
+static func withdraw(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	if not is_at_war(view, player_id):
+		return []
+	var unsafe: Dictionary[Vector2i, bool] = danger(view, rules, player_id)
+	var safe: Callable = func(hex: Vector2i) -> bool:
+		return view.owner_of(hex) == player_id and not unsafe.has(hex) \
+				and not rules.terrain.is_water(view.map.get_tile(hex))
+	for unit: Unit in _free_soldiers(view, rules, player_id):
+		if unit.moves_left <= 0 or not _is_wounded(rules, unit) or safe.call(unit.position):
+			continue
+		var way: Array[Command] = AiUnits.go(view, rules, player_id, unit,
+			func(hex: Vector2i) -> bool: return safe.call(hex) and not _has_soldier(view, rules, hex)
+		)
+		if not way.is_empty():
+			return way
+	return []
+
+
+## A move toward a threatened city by a soldier with no city of its own to guard,
+## to wait next to it or in a Fort near it.
 static func reinforcements(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var cities: Array[City] = threatened(view, rules, player_id)
 	if cities.is_empty():
 		return []
-	# Whether a hex is next to, or in, one of them.
+	# Whether a hex is next to, or in, one of them, or has a Fort close by one.
 	var by_a_city: Callable = func(hex: Vector2i) -> bool:
-		return cities.any(func(city: City) -> bool: return view.map.distance(hex, city.position) <= 1)
+		var tile: Tile = view.map.get_tile(hex)
+		var near: int = 2 if rules.terrain.improvement_defence(tile) > 0 \
+				and not rules.terrain.is_water(tile) else 1
+		return cities.any(
+			func(city: City) -> bool: return view.map.distance(hex, city.position) <= near
+		)
 	for unit: Unit in _soldiers(view, rules, player_id):
-		if by_a_city.call(unit.position) or AiUnits.post(view, rules, player_id, unit) != null:
+		if by_a_city.call(unit.position) or _needs_rest(view, rules, unit) \
+				or AiUnits.post(view, rules, player_id, unit) != null:
 			continue
-		var way: Array[Command] = AiUnits.go(view, rules, player_id, unit, by_a_city)
+		var way: Array[Command] = AiUnits.go(view, rules, player_id, unit,
+			func(hex: Vector2i) -> bool: return by_a_city.call(hex) and not _has_soldier(view, rules, hex),
+			{}, true
+		)
 		if not way.is_empty():
 			return way
 	return []
@@ -211,16 +328,19 @@ static func target_city(view: GameState, player_id: int) -> City:
 
 ## A move by the army on an enemy city. Soldiers with no city to guard gather at
 ## the player's city nearest it, and go on together once there are enough. Too
-## few, and they fall back, as does a badly wounded one. With no city to go for,
-## they look for one.
+## few, and they fall back. A badly wounded one withdraws first of all, and those
+## resting are left be. With no city to go for, they look for one.
 static func march(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var back: Array[Command] = withdraw(view, rules, player_id)
+	if not back.is_empty():
+		return back
 	var target: City = target_city(view, player_id)
 	# A city under threat comes first.
 	if not is_at_war(view, player_id) or not threatened(view, rules, player_id).is_empty():
 		return []
 	if target == null:
 		for unit: Unit in _free_soldiers(view, rules, player_id):
-			if unit.moves_left > 0:
+			if unit.moves_left > 0 and not _needs_rest(view, rules, unit):
 				var search: Array[Command] = AiUnits.explore(view, rules, player_id, unit)
 				if not search.is_empty():
 					return search
@@ -228,14 +348,14 @@ static func march(view: GameState, rules: Ruleset, player_id: int) -> Array[Comm
 	var rally: City = _nearest_own(view, player_id, target.position)
 	var free: Array[Unit] = _free_soldiers(view, rules, player_id)
 	var gathered: Array = free.filter(func(unit: Unit) -> bool:
-		return not _is_wounded(rules, unit) and (rally == null \
+		return not _needs_rest(view, rules, unit) and (rally == null \
 				or view.map.distance(unit.position, rally.position) <= rules.ai.muster_radius \
 				or view.map.distance(unit.position, target.position) \
 						< view.map.distance(rally.position, target.position))
 	)
 	var advance: bool = gathered.size() >= rules.ai.muster_soldiers
 	for unit: Unit in free:
-		if unit.moves_left <= 0:
+		if unit.moves_left <= 0 or _needs_rest(view, rules, unit):
 			continue
 		var goal: Vector2i = target.position
 		var near: int = maxi(1, rules.units[unit.type_id].attack_range)
@@ -252,7 +372,7 @@ static func march(view: GameState, rules: Ruleset, player_id: int) -> Array[Comm
 			func(hex: Vector2i) -> bool:
 				return view.map.distance(hex, goal) <= near and not _has_soldier(view, rules, hex) \
 						and not rules.terrain.is_water(view.map.get_tile(hex))
-		)
+		, {}, true)
 		if not way.is_empty():
 			return way
 	return []
@@ -378,6 +498,47 @@ static func _has_soldier(view: GameState, rules: Ruleset, hex: Vector2i) -> bool
 
 static func _is_wounded(rules: Ruleset, unit: Unit) -> bool:
 	return unit.health * 100 < rules.units[unit.type_id].health * rules.ai.retreat_health
+
+
+## Badly wounded, or not yet well again and in its own land, where it heals.
+static func _needs_rest(view: GameState, rules: Ruleset, unit: Unit) -> bool:
+	return _is_wounded(rules, unit) or (view.owner_of(unit.position) == unit.owner_id \
+			and unit.health * 100 < rules.units[unit.type_id].health * rules.ai.return_health)
+
+
+## How well a hex defends whoever stands on it.
+static func _cover(view: GameState, rules: Ruleset, hex: Vector2i) -> int:
+	var tile: Tile = view.map.get_tile(hex)
+	return rules.terrain.defence(tile) + rules.terrain.improvement_defence(tile)
+
+
+## Whether a ranged unit that moved here could see and fire on a foe, and should.
+static func _can_fire_from(
+	view: GameState, rules: Ruleset, player_id: int, unit: Unit, hex: Vector2i, foes: Array[Unit]
+) -> bool:
+	if not view.explored.get(player_id, {}).has(hex) \
+			or rules.terrain.is_water(view.map.get_tile(hex)):
+		return false
+	var type: UnitType = rules.units[unit.type_id]
+	# The unit as it would be there.
+	var there: Unit = Unit.create(type, player_id, hex)
+	there.health = unit.health
+	var sight: Dictionary[Vector2i, bool] = {}
+	for foe: Unit in foes:
+		if view.map.distance(hex, foe.position) > type.attack_range:
+			continue
+		if sight.is_empty():
+			sight = Visibility.unit_sight(view, rules, there)
+		if not sight.has(foe.position):
+			continue
+		if Combat.forecast(view, rules, there, foe.position).dealt_min >= foe.health:
+			return true
+		var backed: bool = _army(view, rules, player_id).any(
+			func(other: Unit) -> bool: return other != unit and view.map.distance(other.position, hex) <= 2
+		)
+		if backed:
+			return true
+	return false
 
 
 static func _strength(rules: Ruleset, type_id: String, health: int) -> float:

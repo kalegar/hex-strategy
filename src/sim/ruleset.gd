@@ -244,13 +244,18 @@ static func _check_ai(settings: AiSettings, label: String, found: Array[String])
 		settings.max_cities >= settings.min_cities, label + ": max_cities cannot be under min_cities",
 		found
 	)
+	_require(
+		settings.return_health >= settings.retreat_health,
+		label + ": return_health cannot be under retreat_health", found
+	)
 	for field: String in [
 		"max_settlers", "explorers", "defenders_per_city", "spare_military", "site_food_weight",
 		"site_production_weight", "site_gold_weight", "site_coast_bonus", "site_distance_penalty",
 		"site_good_enough_percent", "site_unseen_value", "threat_radius", "war_soldiers",
 		"settler_danger", "attack_trade_percent", "memory_turns",
 		"war_turn", "war_strength_percent", "war_min_soldiers", "muster_soldiers", "muster_radius",
-		"siege_soldiers", "war_ranged", "retreat_health",
+		"siege_soldiers", "war_ranged", "retreat_health", "forts_per_city", "fort_enemy_range",
+		"worker_fort_value",
 		"peace_outmatched_percent", "peace_price", "peace_resource_value",
 		"peace_luxury_value", "peace_city_value", "peace_citizen_value", "peace_borders_value",
 		"workers_per_city", "max_workers", "worker_strategic_value", "worker_luxury_value",

@@ -62,6 +62,12 @@ extends Resource
 @export var war_ranged: int = 4
 ## A soldier with less than this percent of its health falls back to heal.
 @export var retreat_health: int = 50
+## Having fallen back, it stays in its own land until it has this percent.
+@export var return_health: int = 80
+## Forts wanted by each city near another player's.
+@export var forts_per_city: int = 1
+## A city this near another player's known city is near enough for Forts.
+@export var fort_enemy_range: int = 10
 ## With this many soldiers by an enemy city, it is attacked even at a bad trade.
 @export var siege_soldiers: int = 3
 ## What a city with no soldier seen at it is taken to be defended by.
@@ -104,6 +110,8 @@ extends Resource
 @export var worker_yield_value: int = 5
 @export var worker_worked_bonus: int = 10
 @export var worker_road_value: int = 24
+## What building a Fort is worth to a worker.
+@export var worker_fort_value: int = 22
 @export var worker_distance_penalty: int = 3
 ## A city with less spare food than this is short of food, and otherwise of
 ## production.

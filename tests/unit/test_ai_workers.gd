@@ -222,6 +222,70 @@ func test_worker_numbers_that_make_no_sense_are_reported() -> void:
 	assert_string_contains(problems, "worker_distance_penalty")
 
 
+func test_a_border_city_gets_one_fort_on_the_enemys_side() -> void:
+	var city: City = _border_city(Vector2i(13, 5))
+	var other: Vector2i = Hex.from_offset(Vector2i(13, 5))
+	var worked: Array[Vector2i] = city.worked.duplicate()
+	_play(20)
+	var forts: Array[Vector2i] = _forts()
+	assert_eq(forts.size(), 1)
+	if forts.size() == 1:
+		assert_eq(_state.city_of(forts[0]), city.id)
+		assert_lte(_state.map.distance(forts[0], city.position), 2)
+		assert_lt(_state.map.distance(forts[0], other), _state.map.distance(city.position, other))
+		assert_does_not_have(worked, forts[0])
+
+
+func test_a_city_far_from_the_others_gets_no_fort() -> void:
+	_border_city(Vector2i(20, 5))
+	_play(20)
+	assert_eq(_forts(), [] as Array[Vector2i])
+
+
+func test_a_fort_is_not_put_on_a_resource() -> void:
+	var city: City = _border_city(Vector2i(13, 5))
+	var other: Vector2i = Hex.from_offset(Vector2i(13, 5))
+	var near: Array = _state.tiles_of_city(city.id).filter(func(hex: Vector2i) -> bool:
+		return not city.worked.has(hex) and hex != city.position \
+				and _state.map.distance(hex, other) < _state.map.distance(city.position, other)
+	)
+	assert_gt(near.size(), 1)
+	for hex: Vector2i in near.slice(1):
+		_state.map.get_tile(hex).resource_id = "wine"
+	_play(8)
+	assert_eq(_forts(), [near[0]] as Array[Vector2i])
+
+
+## An AI city with a worker that can only build Forts, and a human city that the
+## AI knows of.
+func _border_city(other: Vector2i) -> City:
+	for id: String in _rules.terrain.improvements.keys():
+		if id != "fort":
+			_rules.terrain.improvements.erase(id)
+	_rules.city.road = ""
+	_new_game(_plain(24, 10))
+	var city: City = _city(_ai, Vector2i(5, 5))
+	# Room for a choice of site.
+	for hex: Vector2i in _state.map.hexes_in_range(city.position, 2):
+		_state.claim(hex, _ai, city.id)
+	_city(_human, other).queue.append("granary")
+	_state.diplomacy.meet(_human, _ai)
+	var seen: Dictionary = _state.explored.get_or_add(_ai, {})
+	for hex: Vector2i in _state.map.tiles:
+		seen[hex] = true
+	_state.memory_of(_ai).record(_state, seen)
+	_unit("worker", _ai, Vector2i(5, 5))
+	return city
+
+
+func _forts() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	result.assign(_state.map.tiles.keys().filter(
+		func(hex: Vector2i) -> bool: return _state.map.get_tile(hex).improvement_id == "fort"
+	))
+	return result
+
+
 ## A game between a human with nothing and an AI, on a map drawn with G for
 ## grassland and P for plains.
 func _new_game(rows: Array[String]) -> void:

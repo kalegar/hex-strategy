@@ -3,7 +3,8 @@ class_name AiWorkers
 ## own view.
 ##
 ## Each takes the job worth most for the steps it takes to get there: connecting
-## a resource, improving a tile of a city, or laying road between its cities.
+## a resource, improving a tile of a city, laying road between its cities, or
+## building a Fort by a city near another player's.
 ## They fall back to a city from an enemy, and leave alone work near one. A
 ## worker with nothing to do is left awake.
 ##
@@ -83,7 +84,9 @@ static func jobs(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
 				var value: int = _value(view, rules, player_id, city, hex, id, hungry)
 				if value > 0 and (not best.has(hex) or value > best[hex].value):
 					best[hex] = Job.new(hex, id, value)
-	for job: Job in _roads(view, rules, player_id):
+	var others: Array[Job] = _roads(view, rules, player_id)
+	others.append_array(_forts(view, rules, player_id))
+	for job: Job in others:
 		if not best.has(job.hex) or job.value > best[job.hex].value:
 			best[job.hex] = job
 	var result: Array[Job] = []
@@ -127,6 +130,52 @@ static func _value(
 		return 0
 	return rules.ai.worker_yield_value * gain \
 			+ (rules.ai.worker_worked_bonus if city.worked.has(hex) else 0)
+
+
+## A Fort for each city near another player's that is short of them, on the side
+## facing theirs: on a tile nobody works, with no resource and nothing built.
+static func _forts(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
+	var result: Array[Job] = []
+	var forts: Array = rules.terrain.improvements.keys().filter(
+		func(id: String) -> bool:
+			var type: ImprovementType = rules.terrain.improvements[id]
+			return not type.road and type.defence > 0
+	)
+	if forts.is_empty():
+		return result
+	var fort: String = forts[0]
+	for city: City in view.cities():
+		if city.owner_id != player_id:
+			continue
+		var other: City = null
+		for theirs: City in view.cities():
+			if theirs.owner_id != player_id and (other == null \
+					or view.map.distance(city.position, theirs.position) \
+							< view.map.distance(city.position, other.position)):
+				other = theirs
+		if other == null \
+				or view.map.distance(city.position, other.position) > rules.ai.fort_enemy_range:
+			continue
+		var built: Array = view.tiles_of_city(city.id).filter(
+			func(hex: Vector2i) -> bool: return rules.terrain.improvement_defence(view.map.get_tile(hex)) > 0
+		)
+		if built.size() >= rules.ai.forts_per_city:
+			continue
+		var sites: Array[Array] = []
+		for hex: Vector2i in view.tiles_of_city(city.id):
+			var tile: Tile = view.map.get_tile(hex)
+			var begun: bool = tile.work.has(fort)
+			if view.map.distance(hex, city.position) > 2 or not tile.improvement_id.is_empty() \
+					or not tile.resource_id.is_empty() or (city.worked.has(hex) and not begun) \
+					or view.map.distance(hex, other.position) \
+							>= view.map.distance(city.position, other.position) \
+					or not BuildCommand.site_problem(view, rules, player_id, hex, fort).is_empty():
+				continue
+			sites.append([0 if begun else 1, -rules.terrain.defence(tile), hex])
+		if not sites.is_empty():
+			sites.sort()
+			result.append(Job.new(sites[0][2], fort, rules.ai.worker_fort_value))
+	return result
 
 
 ## The road still missing between each city and the nearest of those before it.
