@@ -5,6 +5,7 @@ extends PanelContainer
 signal order_pressed(order: Unit.Order)
 signal found_city_pressed
 signal build_pressed(improvement_id: String)
+signal remove_road_pressed
 signal cancel_move_pressed
 signal route_chosen(city_id: int)
 signal move_chosen(city_id: int)
@@ -93,10 +94,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## found cities, and otherwise why it cannot do so here, or an empty string.
 ## `build_choices` holds the same for each improvement a worker could build, and
 ## `tile` is where the unit stands, and `afloat` the movement its owner's units
-## have when embarked, if not the usual.
+## have when embarked, if not the usual. `removal_problem` is null if there is no
+## road it could remove, and otherwise why it cannot, or an empty string.
 func show_unit(
 	unit: Unit, rules: Ruleset, founding_problem: Variant,
-	build_choices: Dictionary = {}, tile: Tile = null, afloat: int = 0
+	build_choices: Dictionary = {}, tile: Tile = null, afloat: int = 0,
+	removal_problem: Variant = null
 ) -> void:
 	visible = unit != null
 	if unit == null:
@@ -114,7 +117,12 @@ func show_unit(
 		_stats.text += "   Building %s %d/%d" % [
 			building.name, tile.work.get(unit.building, 0), building.turns
 		]
-	_stop.visible = building != null
+	var removing: bool = unit.order == Unit.Order.REMOVE_ROAD
+	if removing and tile != null and rules.terrain.improvements.has(tile.road_id):
+		_stats.text += "   Removing road %d/%d" % [
+			tile.work.get(tile.road_id, 0), rules.terrain.improvements[tile.road_id].removal_turns
+		]
+	_stop.visible = building != null or removing
 	_cancel.visible = unit.goal != null
 	for child: Node in _builds.get_children():
 		_builds.remove_child(child)
@@ -127,6 +135,14 @@ func show_unit(
 		button.disabled = not button.tooltip_text.is_empty()
 		button.pressed.connect(build_pressed.emit.bind(id))
 		_builds.add_child(button)
+	if removal_problem != null:
+		var remove: Button = Button.new()
+		remove.text = "Remove road"
+		remove.focus_mode = Control.FOCUS_NONE
+		remove.tooltip_text = removal_problem
+		remove.disabled = not remove.tooltip_text.is_empty()
+		remove.pressed.connect(remove_road_pressed.emit)
+		_builds.add_child(remove)
 	_rest_order = Unit.Order.FORTIFY if military else Unit.Order.SLEEP
 	_rest.text = "Fortify (F)" if military else "Sleep (F)"
 	_skip.disabled = unit.moves_left <= 0

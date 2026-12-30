@@ -52,10 +52,14 @@ static func site_problem(
 	return ""
 
 
-## Adds a turn of work for every unit building, finishing what is done.
+## Adds a turn of work for every unit building or removing a road, finishing what
+## is done.
 static func advance(state: GameState, rules: Ruleset) -> void:
 	for entity: SimEntity in state.entities.values():
 		var unit: Unit = entity as Unit
+		if unit != null and unit.order == Unit.Order.REMOVE_ROAD:
+			_advance_removal(state, rules, unit)
+			continue
 		if unit == null or unit.order != Unit.Order.BUILD:
 			continue
 		var id: String = unit.building
@@ -71,9 +75,27 @@ static func advance(state: GameState, rules: Ruleset) -> void:
 		tile.work.erase(id)
 		if type.road:
 			tile.road_id = id
+			tile.road_builder = unit.owner_id
 		else:
 			tile.improvement_id = id
 		unit.stir()
+
+
+## The work of removing a road is kept under the road's own ID, as none of it can
+## be built where it already is.
+static func _advance_removal(state: GameState, rules: Ruleset, unit: Unit) -> void:
+	if not RemoveRoadCommand.site_problem(state, unit.owner_id, unit.position).is_empty():
+		unit.stir()
+		return
+	var tile: Tile = state.map.get_tile(unit.position)
+	var id: String = tile.road_id
+	tile.work[id] = tile.work.get(id, 0) + 1
+	if tile.work[id] < rules.terrain.improvements[id].removal_turns:
+		return
+	tile.work.erase(id)
+	tile.road_id = ""
+	tile.road_builder = 0
+	unit.stir()
 
 
 ## Whether the improvement connects the tile's resource, which allows it on any

@@ -125,7 +125,8 @@ static func _is_wanted(
 		return false
 	if aim == Aim.SUPPLY:
 		return home.population - city.population >= rules.ai.supply_size_gap
-	return not _is_joined(view, home, city)
+	return not _is_joined(view, home, city) \
+			and AiCities.can_keep_road(view, rules, home.owner_id, rules.city.road)
 
 
 ## Whether there is road all the way between the two, as far as is known.

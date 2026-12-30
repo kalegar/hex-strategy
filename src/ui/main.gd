@@ -235,6 +235,7 @@ func _connect_game_ui() -> void:
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
 	_unit_panel.build_pressed.connect(_selection.build)
+	_unit_panel.remove_road_pressed.connect(_selection.remove_road)
 	_unit_panel.cancel_move_pressed.connect(_selection.cancel_move)
 	_unit_panel.route_chosen.connect(_selection.assign_route)
 	_unit_panel.move_chosen.connect(_selection.relocate)
@@ -544,7 +545,7 @@ static func describe_events(events: Array[GameEvent], player_id: int) -> String:
 			"queue_blocked":
 				text = "A queued move was blocked"
 			"upkeep_unpaid":
-				text = "Out of gold: military upkeep is unpaid"
+				text = "Out of gold: upkeep is unpaid"
 			"unit_woken":
 				text = "A unit on alert has seen an enemy"
 			"combat":
@@ -711,7 +712,8 @@ func _update_selection() -> void:
 	_unit_panel.show_unit(
 		unit, _rules, _selection.founding_problem(), _selection.build_choices(),
 		_view.map.get_tile(unit.position) if unit != null else null,
-		Embarking.embarked_movement(_view, _rules, _viewer_id)
+		Embarking.embarked_movement(_view, _rules, _viewer_id),
+		_selection.road_removal_problem()
 	)
 	_unit_panel.show_trade(_selection.trade_choices())
 

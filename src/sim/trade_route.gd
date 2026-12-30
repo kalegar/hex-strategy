@@ -10,6 +10,8 @@ var path: Array[Vector2i] = []
 ## Where on the path the unit is, and which way it is heading: 1 out, -1 back.
 var step: int = 0
 var heading: int = 1
+## Whether it has reached the target yet.
+var been_out: bool = false
 ## Turns the route lasts, and how many are left.
 var turns: int
 var turns_left: int
@@ -32,7 +34,7 @@ func to_dict() -> Dictionary:
 	return {
 		"home_id": home_id, "target_id": target_id, "path": path.map(PlainData.hex_to_data),
 		"step": step, "heading": heading, "turns": turns, "turns_left": turns_left, "rate": rate,
-		"food": food, "production": production,
+		"food": food, "production": production, "been_out": been_out,
 	}
 
 
@@ -54,6 +56,7 @@ static func from_dict(input: Variant) -> TradeRoute:
 			if cargo == null:
 				return null
 			route.set(field, cargo)
+	route.been_out = data.get("been_out") == true
 	var hexes: Variant = PlainData.read_array(data, "path")
 	if hexes == null:
 		return null

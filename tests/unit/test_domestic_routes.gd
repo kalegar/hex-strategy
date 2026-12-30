@@ -349,6 +349,16 @@ func test_the_ai_builds_a_missing_road_before_trading() -> void:
 	assert_eq(_runs(), ["route %d %d" % [caravan.id, cities[1].id]])
 
 
+func test_the_ai_does_not_lay_a_road_it_cannot_keep() -> void:
+	_rules.terrain.improvements["road"].upkeep = 100
+	var cities: Array[City] = _ai_cities()
+	cities[1].population = cities[0].population
+	var abroad: City = _city(_a, 30, 0)
+	_explore(_b)
+	var caravan: Unit = _add("trade_caravan", _b, cities[0].position)
+	assert_eq(_runs(), ["route %d %d" % [caravan.id, abroad.id]])
+
+
 func test_the_ais_ship_has_no_road_to_build() -> void:
 	var cities: Array[City] = _ai_cities()
 	cities[1].population = cities[0].population

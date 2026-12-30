@@ -8,7 +8,7 @@ var name: String
 var gold: int = 0
 ## Hundredths of a gold earned by trade routes, not yet enough to make one.
 var trade_fraction: int = 0
-## Turns in a row that military upkeep could not be paid. 0 once it is paid again.
+## Turns in a row that upkeep could not be paid. 0 once it is paid again.
 var unpaid_turns: int = 0
 ## All the Culture the player's cities have made. Nothing spends it yet.
 var culture: int = 0

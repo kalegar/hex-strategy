@@ -202,8 +202,11 @@ static func advance(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 			route.step += route.heading
 			unit.position = route.path[route.step]
 			walked.append(unit.position)
-			if not rules.units[unit.type_id].naval:
-				_lay_road(state, rules, unit.position)
+			# Only on the first way out, so that a road removed since stays removed.
+			if not rules.units[unit.type_id].naval and not route.been_out:
+				_lay_road(state, rules, unit)
+			if route.step == route.path.size() - 1:
+				route.been_out = true
 			Visibility.reveal(state, rules, unit.owner_id)
 			raided = _ambush(state, rules, unit)
 			if not raided.is_empty():
@@ -445,8 +448,9 @@ static func _search(
 	return previous
 
 
-static func _lay_road(state: GameState, rules: Ruleset, hex: Vector2i) -> void:
-	var tile: Tile = state.map.get_tile(hex)
+static func _lay_road(state: GameState, rules: Ruleset, unit: Unit) -> void:
+	var tile: Tile = state.map.get_tile(unit.position)
 	if tile.road_id.is_empty():
 		tile.road_id = rules.city.road
+		tile.road_builder = unit.owner_id
 		tile.work.erase(rules.city.road)

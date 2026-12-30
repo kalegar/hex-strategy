@@ -4,12 +4,17 @@ class_name AiWorkers
 ##
 ## Each takes the job worth most for the steps it takes to get there: connecting
 ## a resource, improving a tile of a city, laying road between its cities, or
-## building a Fort by a city near another player's.
+## building a Fort by a city near another player's. While losing gold, also
+## removing a road that joins nothing.
 ## They fall back to a city from an enemy, and leave alone work near one. A
 ## worker with nothing to do is left awake.
 ##
 ## Nothing is remembered between calls. The workers choose in the same order each
 ## time, so each finds the same job as before, or a better one.
+
+
+## The job of removing a road, in place of an improvement to build.
+const REMOVE_ROAD: String = "remove_road"
 
 
 ## Something a worker could do.
@@ -34,7 +39,8 @@ static func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[C
 	# Those at work keep their tiles.
 	var taken: Dictionary[Vector2i, bool] = {}
 	for unit: Unit in builders:
-		if unit.order == Unit.Order.BUILD and not danger.has(unit.position):
+		if unit.order in [Unit.Order.BUILD, Unit.Order.REMOVE_ROAD] \
+				and not danger.has(unit.position):
 			taken[unit.position] = true
 	var open: Array[Job] = []
 	var looked: bool = false
@@ -43,7 +49,7 @@ static func commands(view: GameState, rules: Ruleset, player_id: int) -> Array[C
 			continue
 		if danger.has(unit.position):
 			result = _retreat(view, rules, player_id, unit, danger)
-		elif unit.order not in [Unit.Order.BUILD, Unit.Order.SKIP]:
+		elif unit.order not in [Unit.Order.BUILD, Unit.Order.REMOVE_ROAD, Unit.Order.SKIP]:
 			# Looking for work is dear, so only once somebody is free for it.
 			if not looked:
 				open = jobs(view, rules, player_id)
@@ -86,6 +92,7 @@ static func jobs(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
 					best[hex] = Job.new(hex, id, value)
 	var others: Array[Job] = _roads(view, rules, player_id)
 	others.append_array(_forts(view, rules, player_id))
+	others.append_array(_unused_roads(view, rules, player_id))
 	for job: Job in others:
 		if not best.has(job.hex) or job.value > best[job.hex].value:
 			best[job.hex] = job
@@ -188,6 +195,8 @@ static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job
 	if roads.is_empty():
 		return result
 	var road: String = roads[0]
+	if not AiCities.can_keep_road(view, rules, player_id, road):
+		return result
 	var joined: Array[City] = []
 	for city: City in view.cities():
 		if city.owner_id != player_id:
@@ -206,6 +215,48 @@ static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job
 					and BuildCommand.site_problem(view, rules, player_id, hex, road).is_empty():
 				result.append(Job.new(hex, road, rules.ai.worker_road_value))
 	return result
+
+
+## While losing gold, the roads the player pays for that are on no way by road
+## between two of its cities.
+static func _unused_roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
+	var result: Array[Job] = []
+	if not AiCities.is_losing_gold(view, rules, player_id):
+		return result
+	var used: Dictionary[Vector2i, bool] = _used_roads(view, player_id)
+	for hex: Vector2i in view.map.tiles:
+		if Economy.road_payer(view, hex) == player_id and not used.has(hex) \
+				and RemoveRoadCommand.site_problem(view, player_id, hex).is_empty():
+			result.append(Job.new(hex, REMOVE_ROAD, rules.ai.worker_road_value))
+	return result
+
+
+## The road tiles on a shortest way by road between any two of the player's cities.
+static func _used_roads(view: GameState, player_id: int) -> Dictionary[Vector2i, bool]:
+	var cities: Array[City] = []
+	for city: City in view.cities():
+		if city.owner_id == player_id:
+			cities.append(city)
+	var used: Dictionary[Vector2i, bool] = {}
+	for i: int in cities.size():
+		var start: Vector2i = cities[i].position
+		var previous: Dictionary[Vector2i, Vector2i] = {start: start}
+		var frontier: Array[Vector2i] = [start]
+		var next_index: int = 0
+		while next_index < frontier.size():
+			var at: Vector2i = frontier[next_index]
+			next_index += 1
+			for hex: Vector2i in view.map.neighbors(at):
+				var tile: Tile = view.map.get_tile(hex)
+				if tile != null and not tile.road_id.is_empty() and not previous.has(hex):
+					previous[hex] = at
+					frontier.append(hex)
+		for j: int in range(i + 1, cities.size()):
+			var hex: Vector2i = cities[j].position
+			while previous.has(hex) and hex != start:
+				used[hex] = true
+				hex = previous[hex]
+	return used
 
 
 ## The shortest way for a road, over land that is nobody else's. Unseen hexes
@@ -273,6 +324,8 @@ static func _work(
 		var job: Job = choice[2]
 		if job.hex == unit.position:
 			taken[job.hex] = true
+			if job.improvement == REMOVE_ROAD:
+				return [RemoveRoadCommand.create(player_id, unit.id)]
 			return [BuildCommand.create(player_id, unit.id, job.improvement)]
 		var way: Array[Vector2i] = AiUnits.path(view, rules, player_id, unit,
 			func(hex: Vector2i) -> bool: return hex == job.hex

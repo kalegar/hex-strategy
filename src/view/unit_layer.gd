@@ -180,7 +180,7 @@ static func badge(unit: Unit) -> String:
 			return "Z"
 		Unit.Order.ALERT:
 			return "!"
-		Unit.Order.BUILD:
+		Unit.Order.BUILD, Unit.Order.REMOVE_ROAD:
 			return "B"
 	if unit.goal != null:
 		return ">"

@@ -11,11 +11,31 @@ static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
 	return total
 
 
-## Gold a turn for the player's military units beyond the free ones. Civilians
-## cost nothing.
+## Gold a turn for the player's military units beyond the free ones, and for
+## their roads. Civilians cost nothing.
 static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 	var extra: int = military_units(state, rules, player_id).size() - rules.economy.free_military_units
-	return maxi(0, extra) * rules.economy.military_upkeep
+	return maxi(0, extra) * rules.economy.military_upkeep + road_upkeep(state, rules, player_id)
+
+
+## Gold a turn for the roads the player pays for.
+static func road_upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var total: int = 0
+	for hex: Vector2i in state.map.tiles:
+		var tile: Tile = state.map.tiles[hex]
+		if not tile.road_id.is_empty() and road_payer(state, hex) == player_id:
+			total += rules.terrain.improvements[tile.road_id].upkeep
+	return total
+
+
+## Who pays for the road on a hex: whoever holds the land, or on unowned land
+## whoever built it. 0 for nobody, as under a city or with no road.
+static func road_payer(state: GameState, hex: Vector2i) -> int:
+	var tile: Tile = state.map.get_tile(hex)
+	if tile.road_id.is_empty() or state.city_at(hex) != null:
+		return 0
+	var owner: int = state.owner_of(hex)
+	return owner if owner != 0 else tile.road_builder
 
 
 ## The whole gold a turn the player is better off by, after upkeep and what they
