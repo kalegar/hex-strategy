@@ -8,7 +8,7 @@ signal research_chosen(technology_id: String)
 enum Status { RESEARCHED, RESEARCHING, QUEUED, AVAILABLE, LOCKED }
 
 ## The size of one technology, and the room between them for the lines.
-const NODE_SIZE: Vector2 = Vector2(420.0, 80.0)
+const NODE_SIZE: Vector2 = Vector2(490.0, 80.0)
 const GAP: Vector2 = Vector2(50.0, 6.0)
 const FONT_SIZE: int = 12
 const LINE_COLOR: Color = Color(0.6, 0.6, 0.68)

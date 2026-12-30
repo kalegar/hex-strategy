@@ -41,6 +41,9 @@ func problem_apart_from_gold(state: GameState, rules: Ruleset) -> String:
 		return "A %s cannot be bought" % rules.item_name(building_id)
 	if city.buildings.has(building_id):
 		return "The city already has a " + rules.item_name(building_id)
+	var inland: String = CityRules.coast_problem(state, rules, city, building_id)
+	if not inland.is_empty():
+		return inland
 	var locked: String = Research.item_lock_problem(state, rules, player_id, building_id)
 	if not locked.is_empty():
 		return locked

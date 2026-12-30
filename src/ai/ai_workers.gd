@@ -185,7 +185,8 @@ static func _forts(view: GameState, rules: Ruleset, player_id: int) -> Array[Job
 	return result
 
 
-## The road still missing between each city and the nearest of those before it.
+## The road still missing between each city and the nearest of those before it,
+## if it can be kept, or would pay for itself by connecting the city.
 static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job]:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var result: Array[Job] = []
@@ -195,8 +196,8 @@ static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job
 	if roads.is_empty():
 		return result
 	var road: String = roads[0]
-	if not AiCities.can_keep_road(view, rules, player_id, road):
-		return result
+	var affordable: bool = AiCities.can_keep_road(view, rules, player_id, road)
+	var paying: Dictionary[Vector2i, bool] = _paying_ways(view, rules, player_id, road)
 	var joined: Array[City] = []
 	for city: City in view.cities():
 		if city.owner_id != player_id:
@@ -211,9 +212,48 @@ static func _roads(view: GameState, rules: Ruleset, player_id: int) -> Array[Job
 			continue
 		for hex: Vector2i in _way(view, rules, player_id, city.position, nearest.position):
 			# A stretch not seen yet waits until it has been.
-			if seen.has(hex) \
+			if seen.has(hex) and (affordable or paying.has(hex)) \
 					and BuildCommand.site_problem(view, rules, player_id, hex, road).is_empty():
 				result.append(Job.new(hex, road, rules.ai.worker_road_value))
+	return result
+
+
+## The hexes of the ways to cities not yet connected, where the connection would
+## pay for the road.
+static func _paying_ways(
+	view: GameState, rules: Ruleset, player_id: int, road: String
+) -> Dictionary[Vector2i, bool]:
+	var result: Dictionary[Vector2i, bool] = {}
+	var linked: Dictionary[int, bool] = Connections.connected(view, rules, player_id)
+	var capital: City = null
+	for city: City in view.cities():
+		if city.owner_id == player_id and city.capital:
+			capital = city
+	if capital == null:
+		return result
+	var joined: Array[City] = [capital]
+	for city: City in view.cities():
+		if city.owner_id != player_id or city == capital:
+			continue
+		var nearest: City = null
+		for other: City in joined:
+			if nearest == null or view.map.distance(city.position, other.position) \
+					< view.map.distance(city.position, nearest.position):
+				nearest = other
+		joined.append(city)
+		if linked.has(city.id):
+			continue
+		var way: Array[Vector2i] = _way(view, rules, player_id, city.position, nearest.position)
+		var missing: int = way.filter(
+			func(hex: Vector2i) -> bool: return view.map.get_tile(hex).road_id.is_empty()
+		).size()
+		if way.is_empty() or not AiCities.is_worth_connecting(
+			view, rules, player_id, city, capital,
+			missing * rules.terrain.improvements[road].upkeep
+		):
+			continue
+		for hex: Vector2i in way:
+			result[hex] = true
 	return result
 
 
@@ -224,6 +264,9 @@ static func _unused_roads(view: GameState, rules: Ruleset, player_id: int) -> Ar
 	if not AiCities.is_losing_gold(view, rules, player_id):
 		return result
 	var used: Dictionary[Vector2i, bool] = _used_roads(view, player_id)
+	# One half built will be of use.
+	if rules.terrain.improvements.has(rules.city.road):
+		used.merge(_paying_ways(view, rules, player_id, rules.city.road))
 	for hex: Vector2i in view.map.tiles:
 		if Economy.road_payer(view, hex) == player_id and not used.has(hex) \
 				and RemoveRoadCommand.site_problem(view, player_id, hex).is_empty():

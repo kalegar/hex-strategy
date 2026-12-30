@@ -8,7 +8,12 @@ static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
 	for city: City in state.cities():
 		if city.owner_id == player_id:
 			total += CityRules.yields(state, rules, city).gold
-	return total
+	return total + Connections.whole(Connections.total(state, rules, player_id))
+
+
+## Pays what the player's connected cities earn, which their own yields leave out.
+static func pay_connections(state: GameState, rules: Ruleset, player_id: int) -> void:
+	TradeRoutes.pay(state, player_id, Connections.total(state, rules, player_id))
 
 
 ## Gold a turn for the player's military units beyond the free ones, and for

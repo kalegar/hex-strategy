@@ -51,6 +51,8 @@ var has_fired: bool = false
 ## In a player's view, the gold another player's city would give a trade route.
 ## Negative anywhere else.
 var trade_gold: int = -1
+## With it, what its connection to the capital adds, in hundredths.
+var link_gold: int = 0
 
 
 func type_name() -> String:
@@ -94,6 +96,7 @@ func write_data(data: Dictionary) -> void:
 	data["holding"] = holding
 	data["has_fired"] = has_fired
 	data["trade_gold"] = trade_gold
+	data["link_gold"] = link_gold
 
 
 func read_data(data: Dictionary) -> bool:
@@ -139,6 +142,10 @@ func read_data(data: Dictionary) -> bool:
 	if traded == null:
 		return false
 	trade_gold = traded
+	var linked: Variant = PlainData.to_int_or_null(data.get("link_gold", 0))
+	if linked == null:
+		return false
+	link_gold = linked
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
 		return false
 	if not _read_production(data):

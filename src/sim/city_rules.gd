@@ -460,7 +460,8 @@ static func is_coastal(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
 
 ## Why the city cannot build this item where it is, or an empty string.
 static func coast_problem(state: GameState, rules: Ruleset, city: City, item: String) -> String:
-	if not rules.units.has(item) or not rules.units[item].naval \
-			or is_coastal(state, rules, city.position):
+	var wet: bool = (rules.units.has(item) and rules.units[item].naval) \
+			or (rules.buildings.has(item) and rules.buildings[item].sea_link)
+	if not wet or is_coastal(state, rules, city.position):
 		return ""
 	return "%s needs a city on the coast" % rules.item_name(item)

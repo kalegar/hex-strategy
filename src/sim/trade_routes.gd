@@ -88,7 +88,8 @@ static func rate(
 	if home.owner_id == target.owner_id:
 		return 0
 	var gold: int = _city_gold(state, rules, home) + _city_gold(state, rules, target)
-	var land: int = rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold
+	@warning_ignore("integer_division")
+	var land: int = rules.trade.route_base_gold * 100 + rules.trade.route_yield_percent * gold / 100
 	@warning_ignore("integer_division")
 	return land * rules.trade.sea_route_percent / 100 if by_sea else land
 
@@ -191,7 +192,7 @@ static func advance(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var events: Array[GameEvent] = []
 	for unit: Unit in _on_routes(state):
 		var route: TradeRoute = unit.route
-		_pay(state, unit.owner_id, route.rate)
+		pay(state, unit.owner_id, route.rate)
 		var walked: Array[Vector2i] = []
 		var raided: Array[GameEvent] = []
 		for i: int in rules.units[unit.type_id].movement:
@@ -304,7 +305,8 @@ static func _retreat(state: GameState, rules: Ruleset, unit: Unit) -> void:
 	unit.moves_left = 0
 
 
-static func _pay(state: GameState, player_id: int, hundredths: int) -> void:
+## Gives the player gold, keeping what does not make a whole one.
+static func pay(state: GameState, player_id: int, hundredths: int) -> void:
 	var player: PlayerState = state.players[player_id]
 	var total: int = player.trade_fraction + hundredths
 	player.gold += total / 100
@@ -320,7 +322,7 @@ static func _plunder(
 	if raider != unit.owner_id:
 		value = rules.trade.domestic_plunder_gold * 100 if unit.route.is_domestic() \
 				else unit.route.rate * unit.route.turns
-		_pay(state, raider, value)
+		pay(state, raider, value)
 	state.remove_entity(unit.id)
 	var audience: Array[int] = [unit.owner_id]
 	if raider != unit.owner_id:
@@ -417,8 +419,11 @@ static func _allows(
 
 ## Another player's view does not show what their city makes, only what it gives
 ## a route.
+## In hundredths, its connection to the capital included.
 static func _city_gold(state: GameState, rules: Ruleset, city: City) -> int:
-	return city.trade_gold if city.trade_gold >= 0 else CityRules.yields(state, rules, city).gold
+	if city.trade_gold >= 0:
+		return city.trade_gold * 100 + city.link_gold
+	return CityRules.yields(state, rules, city).gold * 100 + Connections.gold(state, rules, city)
 
 
 ## For every hex within reach over explored ground the unit can cross, the hex

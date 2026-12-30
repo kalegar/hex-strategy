@@ -59,6 +59,13 @@ extends Resource
 @export var science: int = 3
 @export_group("Production")
 @export var max_queue: int = 8
+@export_group("Connections")
+## Gold a turn a city connected to its owner's capital earns: so much for each of
+## its citizens and each of the capital's, plus the base. Never less than 0.
+@export var connection_gold_per_citizen: float = 0.0
+@export var connection_gold_per_capital_citizen: float = 0.0
+@export var connection_gold_base: float = 0.0
+@export_group("Production")
 ## ID of the road a city is founded with.
 @export var road: String = "road"
 ## An item that has not been first in the queue for more than this many turns

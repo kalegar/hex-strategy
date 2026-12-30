@@ -60,6 +60,10 @@ static func production(
 	buildings = buildings.filter(
 		func(id: String) -> bool: return not rules.buildings[id].ends_occupation
 	)
+	# A Lighthouse only where it would connect somewhere.
+	buildings = buildings.filter(func(id: String) -> bool:
+		return not rules.buildings[id].sea_link or Connections.would_link(view, rules, city)
+	)
 
 	var wanted: Array[String] = []
 	# A captured city is settled first, and then an unhappy people.
@@ -206,6 +210,8 @@ static func purchase(view: GameState, rules: Ruleset, player_id: int) -> Array[C
 					or _is_nearly_built(view, rules, city, id):
 				continue
 			var building: BuildingType = rules.buildings[id]
+			if building.sea_link and not Connections.would_link(view, rules, city):
+				continue
 			if building.ends_occupation and not Happiness.is_unsettled(rules, city):
 				continue
 			var tier: int = 2
@@ -330,10 +336,22 @@ static func can_keep_road(view: GameState, rules: Ruleset, player_id: int, road:
 			- cost >= rules.ai.min_gold_per_turn
 
 
+## Whether connecting the city would pay for this much more road upkeep, and what
+## comes in would then cover all of it.
+static func is_worth_connecting(
+	view: GameState, rules: Ruleset, player_id: int, city: City, capital: City, upkeep: int
+) -> bool:
+	var earned: int = Connections.amount(rules, city, capital)
+	return earned > 0 and earned >= upkeep * 100 \
+			and _income(view, rules, player_id) + Connections.whole(earned) \
+					- Economy.upkeep(view, rules, player_id) - upkeep >= rules.ai.min_gold_per_turn
+
+
 ## Gold a turn coming in with every city on its usual tiles, and no project. Not
 ## as things are, or working for gold would hide the need for it.
 static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
-	var total: int = Economy.trade_balance(view, player_id)
+	var total: int = Economy.trade_balance(view, player_id) \
+			+ Connections.whole(Connections.total(view, rules, player_id))
 	for city: City in view.cities():
 		if city.owner_id == player_id:
 			var tiles: Array[Vector2i] = AiCitizens.usual_tiles(view, rules, city)
