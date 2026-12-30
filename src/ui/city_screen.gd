@@ -137,6 +137,12 @@ static func describe_effects(building: BuildingType) -> String:
 	for label: String in amounts:
 		if amounts[label] != 0:
 			effects.append("%+d %s" % [amounts[label], label])
+	if building.military_production_percent != 0:
+		effects.append(
+			"%+d%% land military production" % building.military_production_percent
+		)
+	if building.city_sight != 0:
+		effects.append("%+d sight around the city" % building.city_sight)
 	if building.ends_occupation:
 		effects.append("ends a captured city's unrest")
 	if building.city_health_percent != 0:
@@ -170,7 +176,9 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		else:
 			# What was saved goes to the first of its kind in the queue.
 			var saved: int = 0 if city.queue.find(item) < i else city.saved_production.get(item, 0)
-			text += " %d/%d, %s" % [saved, cost, _turns(_turns_for(cost - saved, production))]
+			text += " %d/%d, %s" % [saved, cost, _turns(
+				CityRules.turns_for(rules, city, item, cost - saved, production)
+			)]
 			if saved > 0 and CityRules.is_stale(rules, city, item):
 				text += ", losing %d a turn" % rules.city.stale_loss
 		var row: HBoxContainer = HBoxContainer.new()
@@ -204,7 +212,9 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		var saved: int = 0 if city.queue.has(item) else city.saved_production.get(item, 0)
 		var text: String = "%s (%d, %s)" % [
 			rules.item_name(item), rules.item_cost(item),
-			_turns(_turns_for(rules.item_cost(item) - saved, production))
+			_turns(CityRules.turns_for(
+				rules, city, item, rules.item_cost(item) - saved, production
+			))
 		]
 		if saved > 0 and CityRules.is_stale(rules, city, item):
 			text += " losing %d a turn" % rules.city.stale_loss

@@ -275,7 +275,12 @@ static func _produce(
 		return events
 	var item: String = city.queue[0]
 	var cost: int = rules.item_cost(item)
-	city.production_stored += production + city.overflow
+	var percent: int = production_percent(rules, city, item)
+	var hundredths: int = production * percent + city.production_fraction
+	@warning_ignore("integer_division")
+	var made: int = hundredths / 100
+	city.production_fraction = hundredths % 100
+	city.production_stored += made + city.overflow
 	city.overflow = 0
 	if city.production_stored < cost:
 		return events
@@ -378,6 +383,27 @@ static func _work_score(
 	return weights.x * tile.food + weights.y * tile.production + weights.z * tile.gold
 
 
+## Percent of the city's production that goes into this item: 100, and more for a
+## land military unit where buildings speed them.
+static func production_percent(rules: Ruleset, city: City, item: String) -> int:
+	var total: int = 100
+	if rules.units.has(item) and not rules.units[item].naval \
+			and rules.units[item].unit_class == UnitType.UnitClass.MILITARY:
+		for id: String in city.buildings:
+			total += rules.buildings[id].military_production_percent
+	return total
+
+
+## Turns the city takes to put `needed` production into the item, making
+## `production` a turn. At least 1.
+static func turns_for(
+	rules: Ruleset, city: City, item: String, needed: int, production: int
+) -> int:
+	var percent: int = production_percent(rules, city, item)
+	var owed: int = needed * 100 - (city.production_fraction if percent > 100 else 0)
+	return maxi(1, ceili(float(owed) / (maxi(1, production) * percent)))
+
+
 ## Turns until the first queued item is done, counting what is saved. At least 1
 ## while something is queued, and 0 for an empty queue.
 static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int:
@@ -385,7 +411,7 @@ static func turns_to_finish(state: GameState, rules: Ruleset, city: City) -> int
 		return 0
 	var needed: int = rules.item_cost(city.queue[0]) - city.production_stored - city.overflow
 	var per_turn: int = maxi(1, yields(state, rules, city).production)
-	return city.resistance + maxi(1, ceili(float(needed) / per_turn))
+	return city.resistance + turns_for(rules, city, city.queue[0], needed, per_turn)
 
 
 ## Whether the first queued item is a unit that is paid for but has no free tile.

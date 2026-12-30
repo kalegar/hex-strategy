@@ -33,6 +33,8 @@ var idle_turns: Dictionary[String, int] = {}
 ## The item the city has taken strategic resources for. It counts only while that
 ## item is first in the queue.
 var holding: String = ""
+## Hundredths of a production that bonuses have made, not yet enough for one.
+var production_fraction: int = 0
 ## Production left over from a finished item with nothing queued after it.
 var overflow: int = 0
 ## Production saved toward the first item in the queue. Nothing while it is empty.
@@ -84,6 +86,7 @@ func write_data(data: Dictionary) -> void:
 	data["saved_production"] = saved_production.duplicate()
 	data["idle_turns"] = idle_turns.duplicate()
 	data["overflow"] = overflow
+	data["production_fraction"] = production_fraction
 	data["holding"] = holding
 	data["has_fired"] = has_fired
 	data["trade_gold"] = trade_gold
@@ -136,6 +139,11 @@ func read_data(data: Dictionary) -> bool:
 	if typeof(held) != TYPE_STRING:
 		return false
 	holding = held
+	# Missing from saves made before anything gave a fraction.
+	var fraction: Variant = PlainData.to_int_or_null(data.get("production_fraction", 0))
+	if fraction == null or fraction < 0:
+		return false
+	production_fraction = fraction
 	return _read_hexes(data, "locked", locked) and _read_hexes(data, "worked", worked)
 
 
