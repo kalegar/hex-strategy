@@ -32,6 +32,15 @@ var paced: bool = false
 @abstract func advance(budget_msec: int) -> void
 
 
+## What an AI player would take in place of a draft put to it, as a deal from
+## this player, or null if nothing would do. Nothing changes. `original` is an
+## offer of the AI's that the draft was a counter to.
+@abstract func suggest_deal(
+	player_id: int, other_id: int, gives: Array[DealItem], asks: Array[DealItem],
+	original: Deal = null
+) -> Deal
+
+
 ## The players controlled from this machine.
 @abstract func local_player_ids() -> Array[int]
 

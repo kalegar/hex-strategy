@@ -60,6 +60,13 @@ func answer(view: GameState, shared: Ruleset, player_id: int, other_id: int) -> 
 	)
 
 
+## What it would take in place of the draft put to it. See AiTerms.
+func suggest(
+	view: GameState, own: GameState, shared: Ruleset, draft: Deal, original: Deal
+) -> Deal:
+	return AiTerms.suggest(view, own, _rules_of(view, shared, draft.to), draft, original)
+
+
 ## The rules with the numbers the player's personality steers by.
 static func _rules_of(view: GameState, rules: Ruleset, player_id: int) -> Ruleset:
 	return rules.for_personality(view.players[player_id].personality)

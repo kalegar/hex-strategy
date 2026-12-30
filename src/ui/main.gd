@@ -218,6 +218,7 @@ func _connect_game_ui() -> void:
 	_diplomacy.cancel_agreement_pressed.connect(_cancel_agreement)
 	_trade.offer_pressed.connect(_offer_deal)
 	_trade.answer_pressed.connect(_answer_deal)
+	_trade.terms_asked.connect(_suggest_terms)
 	_turn_bar.research_pressed.connect(_open_research)
 	_research.research_chosen.connect(_choose_research)
 	_selection.city_contacted.connect(_open_diplomacy)
@@ -301,6 +302,12 @@ func _offer_deal(target_id: int, gives: Array[DealItem], asks: Array[DealItem]) 
 	if other == null or not other.ai:
 		_close_trade(target_id)
 	_session.submit(OfferDealCommand.create(_viewer_id, target_id, gives, asks))
+
+
+func _suggest_terms(
+	target_id: int, gives: Array[DealItem], asks: Array[DealItem], original: Deal
+) -> void:
+	_trade.show_terms(_session.suggest_deal(_viewer_id, target_id, gives, asks, original))
 
 
 func _answer_deal(target_id: int, offer_id: int, accept: bool) -> void:

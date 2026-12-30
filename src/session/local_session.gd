@@ -87,6 +87,24 @@ func advance(budget_msec: int) -> void:
 	_processing = false
 
 
+func suggest_deal(
+	player_id: int, other_id: int, gives: Array[DealItem], asks: Array[DealItem],
+	original: Deal = null
+) -> Deal:
+	var state: GameState = _simulation.state
+	if state.winner != 0 or not state.players.has(player_id) or state.players[player_id].ai \
+			or not state.players.has(other_id) or not state.players[other_id].ai \
+			or state.players[other_id].eliminated \
+			or not state.diplomacy.has_met(player_id, other_id):
+		return null
+	var draft: Deal = Deal.new(player_id, other_id)
+	draft.gives = gives
+	draft.asks = asks
+	return ai.suggest(
+		_view_of(other_id), _view_of(player_id), _simulation.rules, draft, original
+	)
+
+
 ## Applies the commands waiting, and has the AI answer the offers they leave.
 func _settle() -> void:
 	while true:
