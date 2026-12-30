@@ -5,6 +5,8 @@ extends SimEntity
 var name: String
 ## The player whose original capital this is, or 0. Kept when the city changes hands.
 var capital_of: int = 0
+## Its owner's capital now. See Capitals.
+var capital: bool = false
 ## The player who founded it.
 var founder: int = 0
 ## Taken by force by someone else, so its people are unhappy without a
@@ -62,6 +64,7 @@ func public_copy() -> City:
 	copy.owner_id = owner_id
 	copy.name = name
 	copy.capital_of = capital_of
+	copy.capital = capital
 	copy.position = position
 	copy.population = population
 	copy.health = health
@@ -71,6 +74,7 @@ func public_copy() -> City:
 func write_data(data: Dictionary) -> void:
 	data["name"] = name
 	data["capital_of"] = capital_of
+	data["capital"] = capital
 	data["founder"] = founder
 	data["occupied"] = occupied
 	data["resistance"] = resistance
@@ -94,7 +98,7 @@ func write_data(data: Dictionary) -> void:
 
 func read_data(data: Dictionary) -> bool:
 	var city_name: Variant = PlainData.read_string(data, "name")
-	var capital: Variant = PlainData.read_int(data, "capital_of")
+	var original: Variant = PlainData.read_int(data, "capital_of")
 	var hex: Variant = PlainData.read_hex(data, "position")
 	var size: Variant = PlainData.read_int(data, "population")
 	var food: Variant = PlainData.read_int(data, "food_stored")
@@ -102,10 +106,10 @@ func read_data(data: Dictionary) -> bool:
 	var hit_points: Variant = PlainData.read_int(data, "health")
 	var fired: Variant = data.get("has_fired")
 	if city_name == null or hex == null or size == null or food == null or progress == null \
-			or hit_points == null or capital == null or typeof(fired) != TYPE_BOOL:
+			or hit_points == null or original == null or typeof(fired) != TYPE_BOOL:
 		return false
 	name = city_name
-	capital_of = capital
+	capital_of = original
 	position = hex
 	population = size
 	food_stored = food
@@ -122,6 +126,11 @@ func read_data(data: Dictionary) -> bool:
 		return false
 	founder = first
 	occupied = taken
+	# Saves from before capitals could move have the original ones.
+	var seat: Variant = data.get("capital", capital_of != 0 and capital_of == owner_id)
+	if typeof(seat) != TYPE_BOOL:
+		return false
+	capital = seat
 	var resisting: Variant = PlainData.to_int_or_null(data.get("resistance", 0))
 	if resisting == null or resisting < 0:
 		return false

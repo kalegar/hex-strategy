@@ -143,11 +143,7 @@ func _draw_all() -> void:
 			var at: Vector2 = box_of_label.position + Vector2(0.0, FONT_SIZE + LINE_HEIGHT * i)
 			draw_string(ThemeDB.fallback_font, at, lines[i], HORIZONTAL_ALIGNMENT_CENTER, width,
 					FONT_SIZE, shade(Color.WHITE, city.position))
-		if city.capital_of != 0:
-			_draw_diamond(
-				Vector2(box_of_label.position.x - 9.0, box_of_label.get_center().y),
-				shade(MapView.SELECTION_COLOR, city.position)
-			)
+		draw_marks(self, city, box_of_label, shade(MapView.SELECTION_COLOR, city.position))
 	var selected: City = _state.get_entity(selected_id) as City
 	if selected != null:
 		for hex: Vector2i in selected.worked:
@@ -156,12 +152,33 @@ func _draw_all() -> void:
 					MapView.SELECTION_COLOR if locked else Color.WHITE)
 
 
-## Marks an original capital.
-func _draw_diamond(center: Vector2, color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array([
-		center + Vector2(0.0, -8.0), center + Vector2(7.0, 0.0),
-		center + Vector2(0.0, 8.0), center + Vector2(-7.0, 0.0),
-	]), color)
+## What is marked beside a city's label.
+static func marks(city: City) -> Array[String]:
+	var result: Array[String] = []
+	if city.capital_of != 0:
+		result.append("original")
+	if city.capital:
+		result.append("capital")
+	return result
+
+
+## A diamond left of the label for an original capital, and a star right of it for
+## a capital now. Both map views draw them.
+static func draw_marks(canvas: CanvasItem, city: City, box: Rect2, color: Color) -> void:
+	var shown: Array[String] = marks(city)
+	if shown.has("original"):
+		var left: Vector2 = Vector2(box.position.x - 9.0, box.get_center().y)
+		canvas.draw_colored_polygon(PackedVector2Array([
+			left + Vector2(0.0, -8.0), left + Vector2(7.0, 0.0),
+			left + Vector2(0.0, 8.0), left + Vector2(-7.0, 0.0),
+		]), color)
+	if shown.has("capital"):
+		var right: Vector2 = Vector2(box.end.x + 11.0, box.get_center().y)
+		var points: PackedVector2Array = []
+		for i: int in 10:
+			var reach: float = 9.0 if i % 2 == 0 else 4.0
+			points.append(right + Vector2.from_angle(TAU * i / 10.0 - PI / 2.0) * reach)
+		canvas.draw_colored_polygon(points, color)
 
 
 ## Draws the edges of a tile that face land its owner does not hold.

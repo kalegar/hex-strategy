@@ -50,6 +50,7 @@ func side_problem(state: GameState, giver: int, side: Array[DealItem]) -> String
 
 func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	var city: City = state.get_entity(city_id) as City
+	Capitals.leave(rules, city)
 	city.owner_id = receiver
 	# Handed over, not taken.
 	city.occupied = false
@@ -62,6 +63,8 @@ func apply(state: GameState, rules: Ruleset, giver: int, receiver: int) -> void:
 	for hex: Vector2i in state.tiles_of_city(city.id):
 		state.claim(hex, receiver, city.id)
 		lost[hex] = true
+	Capitals.settle(state, rules, giver)
+	Capitals.settle(state, rules, receiver)
 	CityRules.assign_workers(state, rules, city)
 	TradeRoutes.city_traded(state, rules, city)
 	# No unit stays in a city that is no longer its own, open borders or not.

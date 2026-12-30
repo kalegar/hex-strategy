@@ -37,6 +37,8 @@ func problem_apart_from_gold(state: GameState, rules: Ruleset) -> String:
 		return "The city is in resistance"
 	if not rules.buildings.has(building_id):
 		return "Only buildings can be bought"
+	if rules.buildings[building_id].cannot_be_bought:
+		return "A %s cannot be bought" % rules.item_name(building_id)
 	if city.buildings.has(building_id):
 		return "The city already has a " + rules.item_name(building_id)
 	var locked: String = Research.item_lock_problem(state, rules, player_id, building_id)

@@ -19,6 +19,10 @@ extends Resource
 @export var happiness: int
 ## Ends the unrest of a captured city.
 @export var ends_occupation: bool
+## Finishing it makes its city the capital.
+@export var moves_capital: bool
+## It has to be produced.
+@export var cannot_be_bought: bool
 ## The ID of a building the city must already have before this one can be built or
 ## bought. Empty for none.
 @export var requires: String

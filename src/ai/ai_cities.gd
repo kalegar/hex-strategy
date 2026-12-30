@@ -266,7 +266,10 @@ static func _units(rules: Ruleset, wanted: Callable) -> Array[String]:
 ## Buildings in the order to build them. Those that earn gold go first while the
 ## AI is losing it.
 static func _buildings(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
-	var result: Array[String] = _ordered(rules.buildings, rules.ai.build_order)
+	# Where the capital is makes no difference yet, so it is left where it is.
+	var result: Array[String] = _ordered(rules.buildings, rules.ai.build_order).filter(
+		func(id: String) -> bool: return not rules.buildings[id].moves_capital
+	)
 	if is_losing_gold(view, rules, player_id):
 		var earning: Callable = func(id: String) -> bool: return rules.buildings[id].gold > 0
 		return result.filter(earning) + result.filter(

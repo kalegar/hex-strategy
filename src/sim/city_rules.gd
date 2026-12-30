@@ -155,6 +155,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	ground.work.clear()
 	ground.road_id = rules.city.road
 	state.claim(hex, owner, city.id)
+	Capitals.settle(state, rules, owner)
 	for next: Vector2i in state.map.neighbors(hex):
 		if state.map.get_tile(next) != null and state.owner_of(next) == 0:
 			state.claim(next, owner, city.id)
@@ -300,6 +301,9 @@ static func _produce(
 	city.forget_production(item)
 	city.queue.pop_front()
 	city.holding = ""
+	# Only once it is off the queue, as moving a capital clears queued Palaces.
+	if rules.buildings.has(item) and rules.buildings[item].moves_capital:
+		Capitals.move_to(state, rules, city)
 	Resources.claim(state, rules, city)
 	var waits: bool = not Resources.waiting_for(state, rules, city).is_empty()
 	if city.queue.is_empty() or waits or is_on_project(rules, city):
@@ -429,6 +433,8 @@ static func is_waiting_for_room(state: GameState, rules: Ruleset, city: City) ->
 static func requirement_problem(rules: Ruleset, city: City, item: String) -> String:
 	if not rules.buildings.has(item):
 		return ""
+	if rules.buildings[item].moves_capital and city.capital:
+		return "%s is the capital already" % city.name
 	var needed: String = rules.buildings[item].requires
 	if needed.is_empty() or city.buildings.has(needed):
 		return ""

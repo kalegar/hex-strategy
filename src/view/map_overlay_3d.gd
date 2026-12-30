@@ -109,12 +109,9 @@ func _draw() -> void:
 				box.position + Vector2(6.0, FONT_SIZE + 1.0 + LINE_HEIGHT * i),
 				lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, text_color
 			)
-		if city.capital_of != 0:
-			var center: Vector2 = Vector2(box.position.x - 9.0, box.get_center().y)
-			_canvas.draw_colored_polygon(PackedVector2Array([
-				center + Vector2(0.0, -8.0), center + Vector2(7.0, 0.0),
-				center + Vector2(0.0, 8.0), center + Vector2(-7.0, 0.0),
-			]), MapView.SELECTION_COLOR.darkened(MapView.FOG_SHADE if fogged else 0.0))
+		CityLayer.draw_marks(
+			_canvas, city, box, MapView.SELECTION_COLOR.darkened(MapView.FOG_SHADE if fogged else 0.0)
+		)
 	if not turns_text().is_empty():
 		_plate(_view.screen_position(_map_view.hovered), turns_text(), Color.WHITE)
 
