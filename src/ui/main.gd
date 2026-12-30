@@ -54,6 +54,7 @@ const AI_FRAME_MSEC: int = 8
 @onready var _trade: TradeScreen = $Hud/Trade
 @onready var _offers: OfferList = $Hud/Offers
 @onready var _research: ResearchScreen = $Hud/Research
+@onready var _war_prompt: WarPrompt = $Hud/WarPrompt
 
 
 func _ready() -> void:
@@ -66,7 +67,9 @@ func _ready() -> void:
 	_hotseat = Hotseat.new(_camera)
 	_keep_the_wheel_off_the_map()
 	# An offer waits for whatever covers the screen to go.
-	for screen: Control in [_trade, _diplomacy, _research, _settings_menu, _save_menu]:
+	for screen: Control in [
+		_trade, _diplomacy, _research, _war_prompt, _settings_menu, _save_menu
+	]:
 		screen.visibility_changed.connect(_present_offer_soon)
 	_start.start_pressed.connect(start_game)
 	_settings = UserSettings.new(settings_path)
@@ -94,6 +97,9 @@ func _ready() -> void:
 	)
 	_research.visibility_changed.connect(
 		func() -> void: _camera.set_process(not _research.visible)
+	)
+	_war_prompt.visibility_changed.connect(
+		func() -> void: _camera.set_process(not _war_prompt.visible)
 	)
 	# The turn bar grows with what it has to say, and the City Screen ends above it.
 	_turn_bar.resized.connect(
@@ -187,6 +193,7 @@ func _begin(session: GameSession) -> void:
 	_diplomacy.hide()
 	_trade.hide()
 	_research.hide()
+	_war_prompt.hide()
 	_forecast.text = ""
 	_outcome.hide()
 	_start.hide()
@@ -222,6 +229,9 @@ func _connect_game_ui() -> void:
 	_turn_bar.research_pressed.connect(_open_research)
 	_research.research_chosen.connect(_choose_research)
 	_selection.city_contacted.connect(_open_diplomacy)
+	_selection.war_wanted.connect(_ask_about_war)
+	_selection.war_held.connect(func(reason: String) -> void: _error.text = reason)
+	_war_prompt.confirmed.connect(_selection.declare_war_and_order)
 	_unit_panel.found_city_pressed.connect(_selection.found_city)
 	_unit_panel.order_pressed.connect(_selection.give_order)
 	_unit_panel.build_pressed.connect(_selection.build)
@@ -273,6 +283,10 @@ func _choose_research(technology_id: String) -> void:
 
 func _declare_war(target_id: int) -> void:
 	_session.submit(DeclareWarCommand.create(_viewer_id, target_id))
+
+
+func _ask_about_war(owner_id: int, hex: Vector2i) -> void:
+	_war_prompt.ask(_view.players[owner_id].name, owner_id, hex)
 
 
 ## From the diplomacy screen.
@@ -345,7 +359,8 @@ func _present_offer() -> void:
 			or not _view.turns.can_act(_viewer_id):
 		return
 	for screen: Control in [
-		_start, _handover, _outcome, _trade, _diplomacy, _research, _settings_menu, _save_menu
+		_start, _handover, _outcome, _trade, _diplomacy, _research, _war_prompt,
+		_settings_menu, _save_menu
 	]:
 		if screen.visible:
 			return

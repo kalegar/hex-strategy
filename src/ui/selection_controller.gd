@@ -23,6 +23,10 @@ signal selection_updated
 signal forecast_changed(text: String)
 ## The city of another player was clicked.
 signal city_contacted(owner_id: int)
+## An order into this player's closed territory could be carried out at war.
+signal war_wanted(owner_id: int, hex: Vector2i)
+## The same, while peace still holds. Says why war cannot be declared.
+signal war_held(reason: String)
 
 
 func _init(session: GameSession, rules: Ruleset, map_view: MapView) -> void:
@@ -199,7 +203,8 @@ func relocate(city_id: int) -> void:
 
 ## Orders the selected city to fire on the hex, or the selected unit to attack it
 ## or else to move there, queuing the
-## move if it is too far for this turn.
+## move if it is too far for this turn. An order into closed territory asks about
+## war instead.
 func order(hex: Vector2i) -> void:
 	var city: City = selected_city()
 	if city != null:
@@ -211,6 +216,71 @@ func order(hex: Vector2i) -> void:
 		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
 	elif _turns_to(hex) > 1:
 		_session.submit(QueueMoveCommand.create(player_id, selected_id, hex))
+	else:
+		_offer_war(hex)
+
+
+## Declares war, then orders the selected unit to the hex. Onto their unit or
+## city it does not: attacking is left to the player, who can now see what it
+## would do.
+func declare_war_and_order(owner_id: int, hex: Vector2i) -> void:
+	_session.submit(DeclareWarCommand.create(player_id, owner_id))
+	if _state.diplomacy.at_war(player_id, owner_id) and not _is_held(_state, owner_id, hex):
+		order(hex)
+
+
+## Asks about war if that is all that keeps the selected unit from the hex.
+func _offer_war(hex: Vector2i) -> void:
+	var unit: Unit = selected_unit()
+	if unit == null or TradeRoutes.is_trade(_rules, unit) or not _state.turns.can_act(player_id):
+		return
+	# The view has borders only as far as the player knows them.
+	var owner_id: int = _state.owner_of(hex)
+	if not Borders.is_closed(_state, player_id, owner_id) \
+			or not _state.diplomacy.has_met(player_id, owner_id) \
+			or not _could_at_war(unit, owner_id, hex):
+		return
+	var truce: int = _state.diplomacy.truce_turns(player_id, owner_id)
+	if truce > 0:
+		war_held.emit(DeclareWarCommand.held_by_peace(truce))
+	else:
+		war_wanted.emit(owner_id, hex)
+
+
+## Whether, at war with the owner, the unit could move to the hex, or attack what
+## is there from somewhere it can get to.
+func _could_at_war(unit: Unit, owner_id: int, hex: Vector2i) -> bool:
+	var pretend: GameState = GameState.from_dict(_state.to_dict(), GameTypes.entities())
+	pretend.diplomacy.declare_war(player_id, owner_id)
+	var mover: Unit = pretend.get_entity(unit.id) as Unit
+	# A unit of theirs is attacked, even one that would only be captured.
+	if not _is_held(pretend, owner_id, hex):
+		return Movement.route(pretend, _rules, mover, hex) != null
+	# Put on each hex in range it can get to, to ask the rules whether it could
+	# attack from there.
+	var type: UnitType = _rules.units[unit.type_id]
+	var start: Vector2i = mover.position
+	var moves: float = mover.moves_left
+	var seen: Dictionary[Vector2i, bool] = {hex: true}
+	return pretend.map.hexes_in_range(hex, maxi(1, type.attack_range)).any(
+		func(from: Vector2i) -> bool:
+			mover.position = start
+			mover.moves_left = moves
+			if from != start and (from == hex or Movement.route(pretend, _rules, mover, from) == null):
+				return false
+			mover.position = from
+			mover.moves_left = 1.0
+			return Combat.check(pretend, _rules, mover, hex, seen).is_empty()
+	)
+
+
+## Whether the player has a city or a unit there, other than a trade unit.
+func _is_held(state: GameState, owner_id: int, hex: Vector2i) -> bool:
+	var city: City = state.city_at(hex)
+	return (city != null and city.owner_id == owner_id) or state.units_at(hex).any(
+		func(other: Unit) -> bool:
+			return other.owner_id == owner_id and not TradeRoutes.is_trade(_rules, other)
+	)
 
 
 func cancel_move() -> void:
