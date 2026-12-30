@@ -360,6 +360,10 @@ A refused command is not tried again that turn. If an AI cannot finish its turn,
 
 **Cities.** In an idle city an AI builds, in this order: a defender, if it has too few; a settler, while it has fewer cities than it wants and knows a site it can reach or still has ground to explore; a worker, while it has fewer than one a city (6 at most) and there is work waiting; buildings; and a few spare military units. The number of cities it wants grows with the map. It builds no military unit it cannot pay for, and puts buildings that earn gold first while losing it. Once nothing is worth building it leaves the city idle, which a human cannot do. That exception goes when cities can turn production into gold or science (#127).
 
+**Worked tiles.** A city works for gold while the player is losing it, judged with every city on its usual tiles, and for production while it builds a settler, or a soldier at war. Otherwise it takes the usual tiles. Where its choice would leave a city short of food, it takes the most food instead. It chooses by locking tiles, as a human does, and releases them when the need has passed.
+
+**Buying.** An AI buys a building when 50 gold would be left after, plus 10 turns of any gold it is losing. It buys defences for a threatened city first, then what earns gold while losing it, then the next in its order of building, in its larger city first, and saves up for that one rather than buy something after it. It does not buy what the city will finish within 3 turns.
+
 **Research.** An AI takes the technologies its data lists first, then the cheapest. If it wants more cities and has nowhere to settle or explore, the technology that lets units cross water comes first, from its next choice.
 
 **Units.** A settler founds a city where it stands if nowhere it knows of is better, and otherwise heads there, across water if it can. With nowhere to go it waits, and looks again each turn. Tiles it has never seen are given a small guessed value, so that it will look before settling poor land. One military unit explores, one guards each city and any others explore too. A soldier waiting on a war, or resting from its wounds, goes on alert, so that it digs in, and is woken once there is nothing to wait for. A unit with nothing left to do rests.
@@ -400,7 +404,7 @@ It offers a human a deal of its own on every fifth turn, taking these in turn: s
 
 **Defending.** Its cities fire, at what they can destroy first. Soldiers near its cities take the fights they expect to survive and come out of well enough, even those that were resting. A spare soldier goes to a city with an enemy close by and waits next to it, or in a Fort within 2 hexes of it. A soldier in a city or a Fort attacks without leaving it (section 4.4). Settlers keep their distance from enemies and fall back to a city. It builds extra soldiers before settlers.
 
-Its numbers are in `data/rules/ai.tres`, as changed by its personality: how many cities, guards and explorers, when a wounded soldier falls back and returns, which cities get Forts, how sites and workers' jobs are valued, and what to research and build first. It does not yet buy buildings. It does not remember how it has been treated.
+Its numbers are in `data/rules/ai.tres`, as changed by its personality: how many cities, guards and explorers, what to hold back when buying, when a wounded soldier falls back and returns, which cities get Forts, how sites and workers' jobs are valued, and what to research and build first. It does not remember how it has been treated.
 
 ## 8. MVP
 

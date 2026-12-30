@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## It only returns commands. The session submits them, one at a time, and asks
 ## again with a fresh view, until the turn has ended. AiCities chooses what to
-## build and research, AiUnits what units do, AiWorkers what workers do, AiShips
+## build, buy and research, AiCitizens which tiles are worked, AiUnits what units do, AiWorkers what workers do, AiShips
 ## ships, AiWar what is done about an enemy, AiPeace when to make peace, AiDeals what is traded
 ## at peace, and AiTrade what trade routes are run and plundered. The numbers that
 ## steer them are in data/rules/ai.tres, some of them changed by the player's
@@ -25,6 +25,8 @@ func commands(view: GameState, shared: Ruleset, player_id: int) -> Array[Command
 				break
 	if Research.needs_choice(view, rules, player_id):
 		result.append_array(AiCities.research(view, rules, player_id))
+	result.append_array(AiCities.purchase(view, rules, player_id))
+	result.append_array(AiCitizens.commands(view, rules, player_id))
 	# War first, then fighting, coming to help and marching. These also move units
 	# at rest.
 	result.append_array(AiWar.declaration(view, rules, player_id))

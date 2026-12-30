@@ -3,6 +3,11 @@ class_name CityRules
 
 
 
+## How much food, production and gold count for when citizens are placed. Food
+## matters most, so that automatic assignment does not starve a city.
+const WORK_WEIGHTS: Vector3i = Vector3i(3, 2, 1)
+
+
 ## Stored food needed to add a citizen.
 static func growth_cost(rules: Ruleset, population: int) -> int:
 	return rules.city.growth_cost_base + rules.city.growth_cost_per_citizen * (population - 1)
@@ -22,14 +27,18 @@ static func border_rate(rules: Ruleset, city: City) -> int:
 	return rate
 
 
-## What the city gets each turn from its center, worked tiles and buildings.
-static func yields(state: GameState, rules: Ruleset, city: City) -> Yields:
+## What the city gets each turn from its center, worked tiles and buildings. An
+## array of `tiles` asks what it would get working those instead.
+static func yields(
+	state: GameState, rules: Ruleset, city: City, tiles: Variant = null
+) -> Yields:
+	var worked: Array[Vector2i] = city.worked if tiles == null else tiles
 	var center: Yields = _tile_yields(state, rules, city.position, city.owner_id)
 	var total: Yields = Yields.new(
 		maxi(center.food, rules.city.center_food), maxi(center.production, rules.city.center_production),
 		maxi(center.gold, rules.city.center_gold)
 	)
-	for hex: Vector2i in city.worked:
+	for hex: Vector2i in worked:
 		var tile: Yields = _tile_yields(state, rules, hex, city.owner_id)
 		total.food += tile.food
 		total.production += tile.production
@@ -100,16 +109,27 @@ static func assign_workers(state: GameState, rules: Ruleset, city: City) -> void
 	city.locked.assign(city.locked.filter(usable))
 	while city.locked.size() > city.population:
 		city.locked.pop_front()
+	city.worked.assign(best_tiles(state, rules, city, WORK_WEIGHTS, city.locked))
+
+
+## The tiles the city would work: those `kept`, then the best by these weights of
+## the rest, one for each citizen.
+static func best_tiles(
+	state: GameState, rules: Ruleset, city: City, weights: Vector3i, kept: Array[Vector2i] = []
+) -> Array[Vector2i]:
 	var candidates: Array[Vector2i] = []
 	candidates.assign(state.tiles_of_city(city.id).filter(
-		func(hex: Vector2i) -> bool: return usable.call(hex) and not city.locked.has(hex)
+		func(hex: Vector2i) -> bool:
+			return can_work(state, rules, city, hex) and not kept.has(hex)
 	))
+	# Worked out once each, as a sort asks many times over.
+	var scores: Dictionary[Vector2i, int] = {}
+	for hex: Vector2i in candidates:
+		scores[hex] = _work_score(state, rules, hex, city.owner_id, weights)
 	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		var score_a: int = _work_score(state, rules, a, city.owner_id)
-		var score_b: int = _work_score(state, rules, b, city.owner_id)
-		return score_a > score_b if score_a != score_b else a < b
+		return scores[a] > scores[b] if scores[a] != scores[b] else a < b
 	)
-	city.worked.assign(city.locked + candidates.slice(0, city.population - city.locked.size()))
+	return kept + candidates.slice(0, city.population - kept.size())
 
 
 ## Runs one turn of income, production, growth and border expansion.
@@ -251,10 +271,12 @@ static func _tile_yields(state: GameState, rules: Ruleset, hex: Vector2i, player
 	)
 
 
-## Food matters most, so that automatic assignment does not starve a city.
-static func _work_score(state: GameState, rules: Ruleset, hex: Vector2i, player: int) -> int:
+static func _work_score(
+	state: GameState, rules: Ruleset, hex: Vector2i, player: int,
+	weights: Vector3i = WORK_WEIGHTS
+) -> int:
 	var tile: Yields = _tile_yields(state, rules, hex, player)
-	return 3 * tile.food + 2 * tile.production + tile.gold
+	return weights.x * tile.food + weights.y * tile.production + weights.z * tile.gold
 
 
 ## Turns until the first queued item is done, counting what is saved. At least 1

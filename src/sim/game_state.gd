@@ -28,6 +28,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var keeps_sight: bool = false
 ## What has been worked out, by player.
 var kept_sight: Dictionary[int, Dictionary] = {}
+## The tiles each city would work left to the rules, by city ID, kept likewise.
+## See AiCitizens.usual_tiles.
+var kept_tiles: Dictionary[int, Array] = {}
 
 ## The next entity ID. IDs are never reused. 0 means "none".
 var _next_id: int = 1
