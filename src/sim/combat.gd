@@ -441,6 +441,7 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 	city.saved_production.clear()
 	city.idle_turns.clear()
 	city.overflow = 0
+	city.border_progress = 0
 	for hex: Vector2i in state.tiles_of_city(city.id):
 		state.claim(hex, captor, city.id)
 	CityRules.assign_workers(state, rules, city)

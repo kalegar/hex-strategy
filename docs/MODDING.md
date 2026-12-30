@@ -50,6 +50,12 @@ A resource is something a map places on a tile. Its `kind` is `"strategic"` or `
  "improvement": "mine", "revealed_by": "writing", "amount_min": 1, "amount_max": 3}
 ```
 
+A building's `culture` is what it adds each turn to its city's Culture, which grows the city's borders:
+
+```json
+{"id": "theatre", "name": "Theatre", "cost": 30, "culture": 3}
+```
+
 A unit, building or improvement can name a technology in `requires_technology`, and then cannot be built until it is researched.
 
 A unit or building can use up strategic resources: `"requires_resources": {"iron": 1}`.

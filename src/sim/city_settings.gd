@@ -18,9 +18,10 @@ extends Resource
 @export var border_cost_base: int = 10
 @export var border_cost_per_tile: int = 3
 @export var border_free_tiles: int = 7
-## Progress made each turn, plus some for each citizen.
-@export var border_rate_base: int = 1
-@export var border_rate_per_citizen: int = 1
+## Culture each city makes a turn, before its buildings, and more for each
+## citizen. It is what pays for the next tile.
+@export var culture_base: int = 1
+@export var culture_per_citizen: int = 1
 @export_group("City center")
 ## The center tile yields at least this much.
 @export var center_food: int = 2

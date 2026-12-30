@@ -10,5 +10,5 @@ cost = 30
 food = 2
 production = 0
 gold = 0
-border_growth = 0
+culture = 0
 requires_technology = "agriculture"

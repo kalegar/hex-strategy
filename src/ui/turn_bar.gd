@@ -1,7 +1,7 @@
 class_name TurnBar
 extends VBoxContainer
-## Turn number, the player now at the screen, their gold and research, the turn
-## button and a list of the players they have met.
+## Turn number, the player now at the screen, their gold, Culture and research,
+## the turn button and a list of the players they have met.
 
 signal end_turn_pressed
 signal diplomacy_pressed(player_id: int)
@@ -10,6 +10,7 @@ signal research_pressed
 var _title: Label = Label.new()
 var _gold: Label = Label.new()
 var _science: Label = Label.new()
+var _culture: Label = Label.new()
 var _research: Button = Button.new()
 var _diplomacy: Button = Button.new()
 var _met: VBoxContainer = VBoxContainer.new()
@@ -27,6 +28,8 @@ func _ready() -> void:
 	_end_turn.pressed.connect(end_turn_pressed.emit)
 	add_child(_title)
 	add_child(_gold)
+	_culture.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_culture)
 	_science.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_research.text = "Research"
 	_research.focus_mode = Control.FOCUS_NONE
@@ -73,7 +76,9 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 	_title.add_theme_color_override("font_color", player_color(state, rules, viewer_id).lightened(0.35))
 	_gold.text = describe_gold(state, rules, viewer_id)
 	_gold.tooltip_text = describe_resources(state, rules, viewer_id)
-	# Nothing to say until there is a city to make science.
+	# Nothing to say until there is a city to make Culture or science.
+	_culture.visible = Research.has_city(state, viewer_id)
+	_culture.text = describe_culture(state, rules, viewer_id) if _culture.visible else ""
 	var researching: bool = not rules.technologies.is_empty() and Research.has_city(state, viewer_id)
 	_science.visible = researching
 	_research.visible = researching
@@ -108,6 +113,13 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 ## The color a player's units are drawn in.
 static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
 	return UnitLayer.owner_color(state, rules, player_id)
+
+
+## All the player's Culture so far, and what comes in.
+static func describe_culture(state: GameState, rules: Ruleset, player_id: int) -> String:
+	return "Culture %d (%+d a turn)" % [
+		state.players[player_id].culture, CityRules.culture_income(state, rules, player_id)
+	]
 
 
 ## The current technology and how far along it is, and the science coming in.

@@ -78,11 +78,18 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		"Production %d a turn" % yields.production,
 		"Gold %d a turn" % yields.gold,
 		"Science %d a turn" % Research.city_science(rules, city),
-		"Borders %d/%d (+%d a turn)" % [
-			city.border_progress, CityRules.border_cost(state, rules, city),
-			CityRules.border_rate(rules, city)
-		],
+		"Culture %+d a turn" % CityRules.culture(rules, city),
+		_describe_borders(state, city, rules),
 	]))
+
+
+## How far the city is toward its next tile, and when it gets there.
+static func _describe_borders(state: GameState, city: City, rules: Ruleset) -> String:
+	if CityRules.next_claim(state, rules, city) == null:
+		return "Borders: no land left to claim"
+	var cost: int = CityRules.border_cost(state, rules, city)
+	var turns: int = _turns_for(cost - city.border_progress, CityRules.culture(rules, city))
+	return "Borders %d/%d, grows in %s" % [city.border_progress, cost, _turns(turns)]
 
 
 static func describe_effects(building: BuildingType) -> String:
@@ -90,7 +97,7 @@ static func describe_effects(building: BuildingType) -> String:
 	var amounts: Dictionary[String, int] = {
 		"food": building.food, "production": building.production,
 		"gold": building.gold, "science": building.science,
-		"border growth": building.border_growth,
+		"Culture": building.culture,
 	}
 	for label: String in amounts:
 		if amounts[label] != 0:
