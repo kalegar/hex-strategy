@@ -56,8 +56,15 @@ static func threatened(view: GameState, rules: Ruleset, player_id: int) -> Array
 
 ## The hexes too close to an enemy for a settler.
 static func danger(view: GameState, rules: Ruleset, player_id: int) -> Dictionary[Vector2i, bool]:
+	return danger_around(view, rules, enemies(view, rules, player_id))
+
+
+## The hexes that close to any of these.
+static func danger_around(
+	view: GameState, rules: Ruleset, foes: Array
+) -> Dictionary[Vector2i, bool]:
 	var result: Dictionary[Vector2i, bool] = {}
-	for foe: Unit in enemies(view, rules, player_id):
+	for foe: Unit in foes:
 		for hex: Vector2i in view.map.hexes_in_range(foe.position, rules.ai.settler_danger):
 			result[hex] = true
 	return result

@@ -61,7 +61,7 @@ func test_the_games_ships_are_data() -> void:
 			[ship.strength, ship.ranged_strength, ship.attack_range, ship.health],
 			[like.strength, like.ranged_strength, like.attack_range, like.health], id
 		)
-		assert_eq(ship.requires_technology, "sailing", id)
+		assert_eq(ship.requires_technology, "navigation" if id == "galley" else "sailing", id)
 		assert_ne(meshes.path_of("unit/" + id), "", id + " has a mesh")
 
 

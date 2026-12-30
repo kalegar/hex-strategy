@@ -168,12 +168,15 @@ func trade_choices() -> Dictionary:
 	elif TradeRoutes.idle_problem(_state, _rules, unit).is_empty():
 		status = TradeRoutes.describe_limit(_state, _rules, player_id)
 		var home: City = TradeRoutes.home_of(_state, unit)
+		var by_sea: bool = _rules.units[unit.type_id].naval
 		for city: City in TradeRoutes.targets(_state, _rules, unit):
+			var rate: int = TradeRoutes.rate(_state, _rules, home, city, by_sea)
 			routes.append([city.id, "%s: +%s gold a turn" % [
-				city.name, TradeRoutes.amount_text(TradeRoutes.rate(_state, _rules, home, city))
+				city.name, TradeRoutes.amount_text(rate)
 			]])
 		for city: City in _state.cities():
-			if city.owner_id == player_id and city.id != home.id:
+			if city.owner_id == player_id and city.id != home.id \
+					and CityRules.coast_problem(_state, _rules, city, unit.type_id).is_empty():
 				moves.append([city.id, city.name])
 	return {"routes": routes, "moves": moves, "status": status}
 

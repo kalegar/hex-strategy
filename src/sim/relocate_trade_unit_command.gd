@@ -31,7 +31,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		return "No such city"
 	if city.position == unit.position:
 		return "It is already there"
-	return ""
+	return CityRules.coast_problem(state, rules, city, unit.type_id)
 
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
