@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = "forge"
+supplies = "production"
 name = "Forge"
 cost = 40
 production = 1

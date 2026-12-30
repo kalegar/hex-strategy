@@ -12,3 +12,4 @@ production = 0
 gold = 0
 culture = 0
 requires_technology = "agriculture"
+supplies = "food"

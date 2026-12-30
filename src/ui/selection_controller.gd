@@ -160,9 +160,13 @@ func trade_choices() -> Dictionary:
 	var status: String = ""
 	if unit.route != null:
 		var target: City = _state.get_entity(unit.route.target_id) as City
-		status = "Trading with %s: +%s gold a turn, %d %s left" % [
+		var gives: String = "+%s gold" % TradeRoutes.amount_text(unit.route.rate)
+		if unit.route.is_domestic():
+			gives = TradeRoutes.cargo_text(unit.route.food, unit.route.production)
+		status = "%s %s: %s a turn, %d %s left" % [
+			"Supplying" if unit.route.is_domestic() else "Trading with",
 			target.name if target != null else "a distant city",
-			TradeRoutes.amount_text(unit.route.rate), unit.route.turns_left,
+			gives, unit.route.turns_left,
 			"turn" if unit.route.turns_left == 1 else "turns",
 		]
 	elif TradeRoutes.idle_problem(_state, _rules, unit).is_empty():
@@ -170,10 +174,14 @@ func trade_choices() -> Dictionary:
 		var home: City = TradeRoutes.home_of(_state, unit)
 		var by_sea: bool = _rules.units[unit.type_id].naval
 		for city: City in TradeRoutes.targets(_state, _rules, unit):
-			var rate: int = TradeRoutes.rate(_state, _rules, home, city, by_sea)
-			routes.append([city.id, "%s: +%s gold a turn" % [
-				city.name, TradeRoutes.amount_text(rate)
-			]])
+			var gives: String
+			if city.owner_id == player_id:
+				var cargo: Yields = TradeRoutes.supply(_state, _rules, home, by_sea)
+				gives = TradeRoutes.cargo_text(cargo.food, cargo.production)
+			else:
+				var rate: int = TradeRoutes.rate(_state, _rules, home, city, by_sea)
+				gives = "+%s gold" % TradeRoutes.amount_text(rate)
+			routes.append([city.id, "%s: %s a turn" % [city.name, gives]])
 		for city: City in _state.cities():
 			if city.owner_id == player_id and city.id != home.id \
 					and CityRules.coast_problem(_state, _rules, city, unit.type_id).is_empty():

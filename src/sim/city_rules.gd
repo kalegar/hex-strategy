@@ -76,7 +76,8 @@ static func faith_income(state: GameState, rules: Ruleset, player_id: int) -> in
 ## What the city gets each turn from its center, worked tiles and buildings. An
 ## array of `tiles` asks what it would get working those instead.
 static func yields(
-	state: GameState, rules: Ruleset, city: City, tiles: Variant = null
+	state: GameState, rules: Ruleset, city: City, tiles: Variant = null,
+	with_deliveries: bool = true
 ) -> Yields:
 	var worked: Array[Vector2i] = city.worked if tiles == null else tiles
 	var center: Yields = _tile_yields(state, rules, city.position, city.owner_id)
@@ -100,6 +101,11 @@ static func yields(
 	var unrest: int = Happiness.production_penalty(state, rules, city.owner_id)
 	if unrest > 0 and total.production > 0:
 		total.production = maxi(1, roundi(total.production * (100 - unrest) / 100.0))
+	# Added last, so that they arrive in full.
+	if with_deliveries:
+		var delivered: Yields = TradeRoutes.delivered(state, city)
+		total.food += delivered.food
+		total.production += delivered.production
 	total.gold += _project_share(rules, city, total.production, "gold_percent")
 	return total
 
