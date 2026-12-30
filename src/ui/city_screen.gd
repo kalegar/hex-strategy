@@ -61,8 +61,11 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 	var yields: Yields = CityRules.yields(state, rules, city)
 	var surplus: int = CityRules.food_surplus(state, rules, city)
 	var growth: String = "Not growing"
-	if surplus > 0:
-		var needed: int = CityRules.growth_cost(rules, city.population) - city.food_stored
+	var happiness: int = Happiness.of(state, rules, city.owner_id)
+	if surplus > 0 and happiness <= rules.city.very_unhappy:
+		pass
+	elif surplus > 0:
+		var needed: int = CityRules.growth_needed(state, rules, city) - city.food_stored
 		growth = "Grows in " + _turns(_turns_for(needed, surplus))
 	elif city.food_stored + surplus < 0 and city.population > 1:
 		growth = "Starving"
@@ -72,13 +75,14 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 			city.health, Combat.max_health(rules, city), roundi(Combat.city_strength(state, rules, city))
 		],
 		"Food %d/%d (%+d a turn)" % [
-			city.food_stored, CityRules.growth_cost(rules, city.population), surplus
+			city.food_stored, CityRules.growth_needed(state, rules, city), surplus
 		],
 		growth,
+		"Happiness " + Happiness.describe(rules, happiness),
 		"Production %d a turn" % yields.production,
 		"Gold %d a turn" % yields.gold,
 		"Science %d a turn" % Research.city_science(rules, city),
-		"Culture %+d a turn" % CityRules.culture(rules, city),
+		"Culture %+d a turn" % CityRules.culture_made(state, rules, city),
 		_describe_borders(state, city, rules),
 		"Faith %+d a turn" % CityRules.faith(rules, city),
 	]))
@@ -89,7 +93,9 @@ static func _describe_borders(state: GameState, city: City, rules: Ruleset) -> S
 	if CityRules.next_claim(state, rules, city) == null:
 		return "Borders: no land left to claim"
 	var cost: int = CityRules.border_cost(state, rules, city)
-	var turns: int = _turns_for(cost - city.border_progress, CityRules.culture(rules, city))
+	var turns: int = _turns_for(
+		cost - city.border_progress, CityRules.culture_made(state, rules, city)
+	)
 	return "Borders %d/%d, grows in %s" % [city.border_progress, cost, _turns(turns)]
 
 
@@ -99,6 +105,7 @@ static func describe_effects(building: BuildingType) -> String:
 		"food": building.food, "production": building.production,
 		"gold": building.gold, "science": building.science,
 		"Culture": building.culture, "Faith": building.faith,
+		"Happiness": building.happiness,
 	}
 	for label: String in amounts:
 		if amounts[label] != 0:

@@ -125,6 +125,7 @@ A **turn** ends when every living player has finished it.
 - Defensive buildings (section 4.4): Walls add 50% to a city's maximum health. A Castle requires Walls and adds another 50% health and 50% to the damage of the city's ranged attack. The bonuses add together. They are set in each building's data file (`city_health_percent`, `city_attack_percent`, `requires`).
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates Culture toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
+- **Happiness.** One number for each player, worked out from how things stand, and seen only by them. It starts at 5. Each different luxury they have, connected or received in a deal, adds 3, and further copies add nothing. An Alehouse, which can be built from the start, adds 2, and a Theatre (Calendar) adds 3. Each citizen takes off 1, each city after the first 2, and unpaid upkeep 3. At 5 or more the player is very happy: cities need 20% less food to grow, and each makes 1 more Culture. Below 0 they are unhappy: cities need twice the food to grow. At -5 or less their cities do not grow, though they can still starve, and produce 25% less. The turn bar shows the number, and on hover where it comes from. The numbers are in `data/rules/city.tres`, and a building's in its `happiness`.
 - **Faith.** Buildings give Faith each turn; a city makes none of its own. A Burial Site, which can be built from the start, gives 1. It adds to one total for its owner, which only they see, and which nothing spends until Religion is built (section 4.11). The City Screen shows each city's, and the turn bar the total once there is any.
 - **Culture.** Each city makes 1 Culture a turn, plus 1 for each citizen, plus what its buildings give (a Monument gives 2). The next tile costs 10, plus 3 for each tile the city holds above 7. The same Culture also adds to its owner's total, which only they see, and which nothing spends yet. A captured city loses its progress toward the next tile, and the total is kept. A city traded in a deal keeps its progress. The City Screen says when the border next grows, and the turn bar shows the total. The numbers are in `data/rules/city.tres`, and a building's in its `culture`.
 - A new city is named after its founder and numbered, taking the first number that gives a name no city has, so no two cities ever share one.
@@ -171,7 +172,7 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 
 - Until a player has the technology, the resource is hidden from them and gives them nothing.
 
-**Luxuries** are always visible, and pay before they are improved. For now they are only traded; Happiness will use them later.
+**Luxuries** are always visible, and pay before they are improved. They raise Happiness (section 4.5), and can be traded.
 
 | Luxuries | Bonus | Connected by |
 | --- | --- | --- |
@@ -206,7 +207,7 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - The technology tree screen opens from the Research button, and from the end turn button when something must be chosen. Columns follow the requirements, with a line to each one. Each technology is shown as researched, researching, queued, available or locked, with its cost, saved progress, turns until it would be done (counting what has to come first) and what it unlocks. Clicking one chooses it and closes the screen. The queue is listed at the top. The layout is worked out from the data.
 - Research is private: other players see none of it.
 - A unit, building or improvement can require a technology (`requires_technology` in its file). Until its owner has researched it, it is not offered in the production list or to workers, and the rules refuse to queue, buy or build it. A captured city keeps buildings its new owner has not researched, with their bonuses. What is already on the map stays usable, including the road a city is founded with.
-- Without any research a player can build the Settler, Warrior, Scout, Worker, Monument and Burial Site. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
+- Without any research a player can build the Settler, Warrior, Scout, Worker, Monument, Burial Site and Alehouse. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
 - Sailing also allows embarking (section 4.3).
 
 | Technology | Cost | Requires | Unlocks |

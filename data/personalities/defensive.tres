@@ -12,5 +12,5 @@ overrides = {
 "peace_price": 200,
 "defenders_per_city": 2,
 "research_order": ["mining", "masonry", "archery", "agriculture", "writing", "roads", "currency", "engineering", "iron_working", "animal_husbandry", "sailing"],
-"build_order": ["monument", "burial_site", "walls", "castle", "granary", "library", "workshop", "market"]
+"build_order": ["monument", "burial_site", "walls", "castle", "granary", "library", "workshop", "market", "alehouse", "theatre"]
 }

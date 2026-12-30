@@ -1,7 +1,7 @@
 class_name TurnBar
 extends VBoxContainer
-## Turn number, the player now at the screen, their gold, Culture, Faith and
-## research, the turn button and a list of the players they have met.
+## Turn number, the player now at the screen, their gold, Happiness, Culture,
+## Faith and research, the turn button and a list of the players they have met.
 
 signal end_turn_pressed
 signal diplomacy_pressed(player_id: int)
@@ -10,6 +10,7 @@ signal research_pressed
 var _title: Label = Label.new()
 var _gold: Label = Label.new()
 var _science: Label = Label.new()
+var _happiness: Label = Label.new()
 var _culture: Label = Label.new()
 var _faith: Label = Label.new()
 var _research: Button = Button.new()
@@ -29,6 +30,9 @@ func _ready() -> void:
 	_end_turn.pressed.connect(end_turn_pressed.emit)
 	add_child(_title)
 	add_child(_gold)
+	_happiness.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_happiness.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_happiness)
 	_culture.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_culture)
 	_faith.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -84,6 +88,11 @@ func show_state(state: GameState, rules: Ruleset, viewer_id: int) -> void:
 			or CityRules.faith_income(state, rules, viewer_id) > 0
 	_faith.text = describe_faith(state, rules, viewer_id) if _faith.visible else ""
 	# Nothing to say until there is a city to make Culture or science.
+	_happiness.visible = Research.has_city(state, viewer_id)
+	if _happiness.visible:
+		_happiness.text = "Happiness " \
+				+ Happiness.describe(rules, Happiness.of(state, rules, viewer_id))
+		_happiness.tooltip_text = describe_happiness(state, rules, viewer_id)
 	_culture.visible = Research.has_city(state, viewer_id)
 	_culture.text = describe_culture(state, rules, viewer_id) if _culture.visible else ""
 	var researching: bool = not rules.technologies.is_empty() and Research.has_city(state, viewer_id)
@@ -120,6 +129,16 @@ func _show_met(state: GameState, viewer_id: int) -> void:
 ## The color a player's units are drawn in.
 static func player_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
 	return UnitLayer.owner_color(state, rules, player_id)
+
+
+## Where the player's Happiness comes from, and goes.
+static func describe_happiness(state: GameState, rules: Ruleset, player_id: int) -> String:
+	var lines: PackedStringArray = []
+	var sources: Dictionary[String, int] = Happiness.sources(state, rules, player_id)
+	for source: String in sources:
+		if sources[source] != 0:
+			lines.append("%s %+d" % [source, sources[source]])
+	return "\n".join(lines)
 
 
 ## All the player's Culture so far, and what comes in.

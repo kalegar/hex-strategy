@@ -22,6 +22,26 @@ extends Resource
 ## citizen. It is what pays for the next tile.
 @export var culture_base: int = 1
 @export var culture_per_citizen: int = 1
+@export_group("Happiness")
+## A player's Happiness with nothing raising or lowering it.
+@export var happiness_base: int = 5
+## Added for each different luxury they have.
+@export var happiness_per_luxury: int = 3
+## Taken off for each citizen, for each city after the first, and while upkeep
+## is unpaid.
+@export var happiness_per_citizen: int = 1
+@export var happiness_per_city: int = 2
+@export var happiness_unpaid: int = 3
+## At this much or more a player is very happy, and below 0 unhappy.
+@export var very_happy: int = 5
+## At this much or less their cities do not grow, and produce less.
+@export var very_unhappy: int = -5
+## Food needed to grow, as a percent of the usual.
+@export var happy_growth_percent: int = 80
+@export var unhappy_growth_percent: int = 200
+## Culture each city of a very happy player makes on top.
+@export var happy_culture: int = 1
+@export var very_unhappy_production_penalty: int = 25
 @export_group("City center")
 ## The center tile yields at least this much.
 @export var center_food: int = 2

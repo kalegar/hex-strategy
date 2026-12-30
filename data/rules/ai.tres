@@ -67,5 +67,5 @@ buy_gold_reserve = 50
 buy_reserve_turns = 10
 buy_skip_turns = 3
 research_order = Array[String](["mining", "agriculture", "iron_working", "animal_husbandry", "roads", "sailing", "writing", "archery", "currency", "masonry"])
-build_order = Array[String](["monument", "burial_site", "granary", "workshop", "library", "market", "walls"])
+build_order = Array[String](["monument", "burial_site", "granary", "workshop", "library", "market", "walls", "alehouse", "theatre"])
 fleet = Array[String](["galley", "galley", "trireme"])

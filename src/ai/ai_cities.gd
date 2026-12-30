@@ -54,6 +54,12 @@ static func production(
 	var buildings: Array[String] = _buildings(view, rules, player_id)
 
 	var wanted: Array[String] = []
+	# An unhappy people comes before anything else.
+	var happiness: int = Happiness.of(view, rules, player_id)
+	if happiness < 0:
+		wanted.append_array(buildings.filter(
+			func(id: String) -> bool: return rules.buildings[id].happiness > 0
+		))
 	if affordable and soldiers < guards:
 		wanted.append_array(army)
 	# At war, or ready to start one, more soldiers come before growing. With enough
@@ -70,6 +76,7 @@ static func production(
 	# A settler only with somewhere for it to go.
 	if cities + settlers < target(view, rules) and settlers < rules.ai.max_settlers \
 			and not founders.is_empty() \
+			and _can_bear_another(rules, happiness, settlers + 1) \
 			and AiUnits.has_room(view, rules, player_id, founders[0], city):
 		wanted.append_array(founders)
 	# A worker only while there is a job that none of them could be doing.
@@ -91,6 +98,13 @@ static func production(
 		if command.validate(view, rules).is_empty():
 			result.append(command)
 	return result
+
+
+## Whether it would not be very unhappy with this many more cities, each of one
+## citizen.
+static func _can_bear_another(rules: Ruleset, happiness: int, more: int) -> bool:
+	var each: int = rules.city.happiness_per_city + rules.city.happiness_per_citizen
+	return happiness - more * each > rules.city.very_unhappy
 
 
 ## The trade units it can build and has a route for, cheapest first.
