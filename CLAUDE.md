@@ -9,6 +9,7 @@ A turn-based fantasy 4X game on a hex grid, in Godot 4.7. The design is in [docs
 - **Test-driven development.** First write failing tests that cover the GitHub issue's acceptance criteria, then implement, then confirm the tests pass. Don't adjust tests to fit the code. Tests fit the requirements: report any discrepancy to the developer, who decides how to proceed.
 - **Data-driven.** As far as possible, game features are data, so that non-programmers on the team can add and tweak things during development.
 - **2D and 3D in parity.** A change to what the map shows or does covers both views, or at least files a follow-up issue for the 3D view.
+- **The AI uses every system.** A change that adds a game system teaches the AI to use it, or at least files a follow-up issue.
 
 ## Working on an issue
 
