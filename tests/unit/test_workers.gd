@@ -222,6 +222,7 @@ func test_a_road_halves_the_cost_between_road_tiles() -> void:
 func test_the_road_cost_comes_from_data() -> void:
 	_rules.terrain.improvements["road"] = _rules.terrain.improvements["road"].duplicate()
 	_rules.terrain.improvements["road"].movement_cost = 0.25
+	_rules.terrain.improvements["road"].neutral_movement_cost = 0.25
 	_pave(1, 2, 12)
 	_see(_a, _at(6, 1))
 	_see(_a, _at(10, 1))
@@ -238,7 +239,7 @@ func test_the_discount_needs_a_road_at_both_ends() -> void:
 	assert_eq(float(warrior.moves_left), 1.0)
 
 
-func test_a_city_counts_as_road_and_enemies_may_use_roads() -> void:
+func test_a_city_counts_as_road_and_enemies_get_no_discount() -> void:
 	_state.diplomacy.declare_war(_a, _b)
 	_tile(_land).road_id = "road"
 	var mine: Unit = _add("warrior", _a, _city.position)
@@ -250,7 +251,7 @@ func test_a_city_counts_as_road_and_enemies_may_use_roads() -> void:
 	_state.claim(_at(2, 1), _a, _city.id)
 	_state.claim(_at(3, 1), _a, _city.id)
 	_simulation().submit(MoveUnitCommand.create(_b, theirs.id, _at(3, 1)))
-	assert_eq(float(theirs.moves_left), 1.5)
+	assert_eq(float(theirs.moves_left), 1.0)
 
 
 func test_a_city_is_founded_with_a_road() -> void:

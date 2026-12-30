@@ -12,8 +12,13 @@ extends Resource
 @export var turns: int = 1
 ## A road shares its tile with another improvement, and cities count as one.
 @export var road: bool = false
-## For a road: the movement points a step from road to road costs.
+## For a road: the movement points a step from road to road costs into the mover's
+## own land.
 @export var movement_cost: float = 0.5
+## The same into unowned land, or that of a player the mover is at peace with,
+## and into the land of one it is at war with. 0 means the road is no help there.
+@export var neutral_movement_cost: float = 0.5
+@export var enemy_movement_cost: float = 0.0
 ## Added to what the tile yields.
 @export var food: int
 @export var production: int
