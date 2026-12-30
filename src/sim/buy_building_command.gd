@@ -19,6 +19,17 @@ func type_name() -> String:
 
 
 func validate(state: GameState, rules: Ruleset) -> String:
+	var problem: String = problem_apart_from_gold(state, rules)
+	if not problem.is_empty():
+		return problem
+	if state.players[player_id].gold < Economy.price(rules, building_id):
+		return "Not enough gold"
+	return ""
+
+
+## Why the city could not be given the building however much gold there was, or an
+## empty string.
+func problem_apart_from_gold(state: GameState, rules: Ruleset) -> String:
 	var city: City = state.get_entity(city_id) as City
 	if city == null or city.owner_id != player_id:
 		return "No such city"
@@ -36,8 +47,6 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		return "%s needs %s" % [
 			rules.item_name(building_id), Resources.describe_needs(rules, building_id)
 		]
-	if state.players[player_id].gold < Economy.price(rules, building_id):
-		return "Not enough gold"
 	return ""
 
 

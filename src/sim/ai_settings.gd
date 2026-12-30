@@ -119,6 +119,15 @@ extends Resource
 ## A worker keeps settler_danger from an enemy in sight, and from where one was
 ## seen for this many turns after.
 @export var worker_caution_turns: int = 3
+## A city short of production or gold counts it for this percent of the usual when
+## placing citizens. So does food, where that would leave it starving.
+@export var work_need_percent: int = 300
+## A building is bought only with this much gold left after, and as many turns of
+## any gold being lost. None is bought that the city will finish within
+## buy_skip_turns.
+@export var buy_gold_reserve: int = 50
+@export var buy_reserve_turns: int = 10
+@export var buy_skip_turns: int = 3
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.

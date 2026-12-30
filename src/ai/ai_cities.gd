@@ -104,6 +104,53 @@ static func _caravans(view: GameState, rules: Ruleset, player_id: int) -> Array[
 	)
 
 
+## The building to buy now, if any: defences for a city under threat first, then
+## what earns gold while losing it, then the next in the order of building, the
+## larger city first. It saves up for that one rather than buy something after it.
+static func purchase(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
+	var loss: int = maxi(0, Economy.upkeep(view, rules, player_id)
+			- Economy.income(view, rules, player_id) - Economy.trade_balance(view, player_id))
+	var spare: int = view.players[player_id].gold - rules.ai.buy_gold_reserve \
+			- rules.ai.buy_reserve_turns * loss
+	# Looking at every city is dear, so not with too little for anything.
+	if not rules.buildings.keys().any(
+		func(id: String) -> bool: return Economy.price(rules, id) <= spare
+	):
+		return []
+	var order: Array[String] = _ordered(rules.buildings, rules.ai.build_order)
+	var threatened: Array[City] = AiWar.threatened(view, rules, player_id)
+	var losing: bool = is_losing_gold(view, rules, player_id)
+	var best: BuyBuildingCommand = null
+	var best_rank: Array = []
+	for city: City in view.cities():
+		if city.owner_id != player_id:
+			continue
+		for id: String in order:
+			var command: BuyBuildingCommand = BuyBuildingCommand.create(player_id, city.id, id)
+			if not command.problem_apart_from_gold(view, rules).is_empty() \
+					or _is_nearly_built(view, rules, city, id):
+				continue
+			var building: BuildingType = rules.buildings[id]
+			var tier: int = 2
+			if threatened.has(city) \
+					and (building.city_health_percent > 0 or building.city_attack_percent > 0):
+				tier = 0
+			elif losing and building.gold > 0:
+				tier = 1
+			var rank: Array = [tier, order.find(id), -city.population, city.id]
+			if best == null or rank < best_rank:
+				best = command
+				best_rank = rank
+	if best == null or Economy.price(rules, best.building_id) > spare:
+		return []
+	return [best]
+
+
+static func _is_nearly_built(view: GameState, rules: Ruleset, city: City, id: String) -> bool:
+	return not city.queue.is_empty() and city.queue[0] == id \
+			and CityRules.turns_to_finish(view, rules, city) <= rules.ai.buy_skip_turns
+
+
 ## Every technology still unknown: those the data asks for first, then the
 ## cheapest. Choosing one also queues what it rests on. With cities still wanted
 ## and nowhere to settle them, the one that lets units cross water goes first.
@@ -196,8 +243,15 @@ static func is_losing_gold(view: GameState, rules: Ruleset, player_id: int) -> b
 	return _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id)
 
 
+## Gold a turn coming in with every city on its usual tiles. Not on those it works
+## now, or working for gold would hide the need for it.
 static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
-	return Economy.income(view, rules, player_id) + Economy.trade_balance(view, player_id)
+	var total: int = Economy.trade_balance(view, player_id)
+	for city: City in view.cities():
+		if city.owner_id == player_id:
+			var tiles: Array[Vector2i] = AiCitizens.usual_tiles(view, rules, city)
+			total += CityRules.yields(view, rules, city, tiles).gold
+	return total
 
 
 ## Whether the treasury can carry one military unit more than `military`.
