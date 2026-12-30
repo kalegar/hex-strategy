@@ -125,6 +125,7 @@ A **turn** ends when every living player has finished it.
 - Defensive buildings (section 4.4): Walls add 50% to a city's maximum health. A Castle requires Walls and adds another 50% health and 50% to the damage of the city's ranged attack. The bonuses add together. They are set in each building's data file (`city_health_percent`, `city_attack_percent`, `requires`).
 - Tiles are assigned automatically, with manual override.
 - Borders expand as the city accumulates Culture toward its next tile, up to 3 tiles from the center. The first city to claim a tile keeps it.
+- **Faith.** Buildings give Faith each turn; a city makes none of its own. A Burial Site, which can be built from the start, gives 1. It adds to one total for its owner, which only they see, and which nothing spends until Religion is built (section 4.11). The City Screen shows each city's, and the turn bar the total once there is any.
 - **Culture.** Each city makes 1 Culture a turn, plus 1 for each citizen, plus what its buildings give (a Monument gives 2). The next tile costs 10, plus 3 for each tile the city holds above 7. The same Culture also adds to its owner's total, which only they see, and which nothing spends yet. A captured city loses its progress toward the next tile, and the total is kept. A city traded in a deal keeps its progress. The City Screen says when the border next grows, and the turn bar shows the total. The numbers are in `data/rules/city.tres`, and a building's in its `culture`.
 - A new city is named after its founder and numbered, taking the first number that gives a name no city has, so no two cities ever share one.
 - Cities are at least 4 tiles apart. A city the player has seen, even if it is now out of sight, counts: "Found city" is disabled and the rules refuse the order without costing the turn. A city the player has never seen still counts, but only trying reveals it, and that costs the settler its turn.
@@ -205,7 +206,7 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - The technology tree screen opens from the Research button, and from the end turn button when something must be chosen. Columns follow the requirements, with a line to each one. Each technology is shown as researched, researching, queued, available or locked, with its cost, saved progress, turns until it would be done (counting what has to come first) and what it unlocks. Clicking one chooses it and closes the screen. The queue is listed at the top. The layout is worked out from the data.
 - Research is private: other players see none of it.
 - A unit, building or improvement can require a technology (`requires_technology` in its file). Until its owner has researched it, it is not offered in the production list or to workers, and the rules refuse to queue, buy or build it. A captured city keeps buildings its new owner has not researched, with their bonuses. What is already on the map stays usable, including the road a city is founded with.
-- Without any research a player can build the Settler, Warrior, Scout, Worker and Monument. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
+- Without any research a player can build the Settler, Warrior, Scout, Worker, Monument and Burial Site. Each player starts with a Settler, a Warrior and a Worker (`data/rules/setup.tres`).
 - Sailing also allows embarking (section 4.3).
 
 | Technology | Cost | Requires | Unlocks |
@@ -275,6 +276,21 @@ A **Trade Caravan** (a trade unit, built in cities, 2 movement, no upkeep, needs
 
 Routes and their income are private. The numbers are in `data/rules/trade.tres`. Trade Ships, domestic routes and movement bonuses come later.
 
+
+### 4.11 Religion
+
+**Not yet built** (#203). Faith (section 4.5) is spent on it. All the numbers will be data.
+
+- **Founding** costs 60 Faith. The player picks a free religion, one follower belief, one founder belief, and a city with a Faith building, which becomes its holy city.
+- There can be half as many religions as players, and at least 2: the Ember Path, the Deep Roots, the Tidecallers and the Silent Stars.
+- A religion can gain one more belief of each kind, for 80 and then 120 Faith. No two religions share a belief.
+- **Follower beliefs** help any city that follows, whoever owns it: +1 food, +1 production, +2 Culture, or +25% city health.
+- **Founder beliefs** reward the founder for each following city: +1 gold, science, Faith or Culture.
+- A city follows at most one religion.
+- **Passive spread:** a city gains 1 pressure a turn from each follower city within 6 hexes, plus 1 by trade route. At 20 it follows the religion with the most. Holy cities never convert.
+- **Missionaries** are civilian units costing 40 Faith, with 2 uses of 20 pressure each. They respect closed borders and can be captured at war.
+- **Buying with Faith:** a Temple (+2 Faith) costs 60 Faith, in a city that follows a religion.
+- Religion has no effect on diplomacy until AI players remember how they have been treated (#176).
 
 ## 5. Victory
 

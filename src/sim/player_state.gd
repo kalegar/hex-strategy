@@ -12,6 +12,8 @@ var trade_fraction: int = 0
 var unpaid_turns: int = 0
 ## All the Culture the player's cities have made. Nothing spends it yet.
 var culture: int = 0
+## Saved up from the player's buildings. Nothing spends it yet.
+var faith: int = 0
 ## Technologies researched, in the order finished.
 var researched: Array[String] = []
 ## Technologies to research, the current one first. Empty while none is chosen.
@@ -36,7 +38,7 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
-		"culture": culture,
+		"culture": culture, "faith": faith,
 		"eliminated": eliminated, "ai": ai, "personality": personality, "researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
@@ -81,6 +83,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	if made == null:
 		return null
 	player.culture = made
+	# Likewise from before there was Faith.
+	var saved: Variant = PlainData.to_int_or_null(dictionary.get("faith", 0))
+	if saved == null:
+		return null
+	player.faith = saved
 	return player if player._read_research(dictionary) else null
 
 

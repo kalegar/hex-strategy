@@ -80,6 +80,7 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		"Science %d a turn" % Research.city_science(rules, city),
 		"Culture %+d a turn" % CityRules.culture(rules, city),
 		_describe_borders(state, city, rules),
+		"Faith %+d a turn" % CityRules.faith(rules, city),
 	]))
 
 
@@ -97,7 +98,7 @@ static func describe_effects(building: BuildingType) -> String:
 	var amounts: Dictionary[String, int] = {
 		"food": building.food, "production": building.production,
 		"gold": building.gold, "science": building.science,
-		"Culture": building.culture,
+		"Culture": building.culture, "Faith": building.faith,
 	}
 	for label: String in amounts:
 		if amounts[label] != 0:
