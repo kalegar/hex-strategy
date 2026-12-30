@@ -168,7 +168,10 @@ static func _spread(
 			if tile != null:
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
-				cost = _step_cost(rules, type, from, tile)
+				cost = _step_cost(
+					state, rules, unit, from, tile,
+					_known_owner(state, memory, visible, explored, next)
+				)
 			if threats.held.has(next) \
 					or _is_closed_as_known(state, unit, memory, visible, explored, next):
 				continue
@@ -233,7 +236,10 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 			if tile != null:
 				if not can_enter(state, rules, type, unit.owner_id, next, tile):
 					continue
-				cost = _step_cost(rules, type, from, tile)
+				cost = _step_cost(
+					state, rules, unit, from, tile,
+					_known_owner(state, memory, visible, explored, next)
+				)
 			if threats.held.has(next) \
 					or _is_closed_as_known(state, unit, memory, visible, explored, next):
 				continue
@@ -276,7 +282,9 @@ static func follow(
 		# Nobody puts to sea on finding that unexplored ground is water.
 		if crossing and rules.terrain.is_water(tile) and not known.has(path[i]):
 			break
-		moves = 0.0 if crossing else _spend(moves, _step_cost(rules, type, from, tile))
+		moves = 0.0 if crossing else _spend(
+			moves, _step_cost(state, rules, unit, from, tile, state.owner_of(path[i]))
+		)
 		# Judged on what is really there, so an enemy not yet seen still stops it.
 		if _in_enemy_zone(state, rules, unit, threats, path[i], tile):
 			moves = 0.0
@@ -311,6 +319,16 @@ static func _is_closed_as_known(
 	state: GameState, unit: Unit, memory: PlayerMemory, visible: Dictionary[Vector2i, bool],
 	explored: Dictionary, hex: Vector2i
 ) -> bool:
+	return Borders.is_closed(
+		state, unit.owner_id, _known_owner(state, memory, visible, explored, hex)
+	)
+
+
+## Who the unit's owner knows to hold the hex, or 0.
+static func _known_owner(
+	state: GameState, memory: PlayerMemory, visible: Dictionary[Vector2i, bool],
+	explored: Dictionary, hex: Vector2i
+) -> int:
 	var land_owner: int = 0
 	if visible.has(hex):
 		land_owner = state.owner_of(hex)
@@ -318,7 +336,7 @@ static func _is_closed_as_known(
 		# A player's view holds no memory: its borders already are what was seen.
 		land_owner = memory.territory.get(hex, Vector2i.ZERO).x if memory.tiles.has(hex) \
 				else state.owner_of(hex)
-	return Borders.is_closed(state, unit.owner_id, land_owner)
+	return land_owner
 
 
 ## Whether a unit of this type and owner can be on the hex, whose tile is given.
@@ -334,13 +352,24 @@ static func can_enter(
 	return city != null and city.owner_id == owner
 
 
-## The movement a step costs. `from` is null if nothing is known of it.
-static func _step_cost(rules: Ruleset, type: UnitType, from: Tile, to: Tile) -> float:
+## The movement a step costs. `from` is null if nothing is known of it, and
+## `land_owner` holds the tile entered.
+static func _step_cost(
+	state: GameState, rules: Ruleset, unit: Unit, from: Tile, to: Tile, land_owner: int
+) -> float:
+	var type: UnitType = rules.units[unit.type_id]
 	# Putting into port is a step like any other on the water.
 	if type.naval and not rules.terrain.is_water(to):
 		return 1.0
 	if from != null and not from.road_id.is_empty() and not to.road_id.is_empty():
-		return rules.terrain.improvements[to.road_id].movement_cost
+		var road: ImprovementType = rules.terrain.improvements[to.road_id]
+		var cost: float = road.neutral_movement_cost
+		if land_owner == unit.owner_id:
+			cost = road.movement_cost
+		elif land_owner != 0 and state.diplomacy.at_war(unit.owner_id, land_owner):
+			cost = road.enemy_movement_cost
+		if cost > 0.0:
+			return cost
 	return rules.terrain.movement_cost(to)
 
 

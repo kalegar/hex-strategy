@@ -159,11 +159,12 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 | Farm | 3 | +1 food | Grassland, plains or desert without hills or forest |
 | Mine | 4 | +1 production, +2 on hills | Hills, or plains or desert without forest |
 | Fort | 4 | +50% defence for military units | Any passable land |
-| Road | 2 | Half a movement point per step | Any passable land |
+| Road | 2 | Half a movement point per step, except in enemy land | Any passable land |
 
 - A tile holds one improvement and also a road. A new improvement replaces the old one.
 - Farms, mines and forts are built only in your own territory. Roads can also be built in unowned land. Nothing is built in another player's.
 - The road discount needs a road at both ends of the step. A city is founded with a road on its tile. Anyone may use any road.
+- What a road step costs depends on whose land the tile entered is in: the mover's own, neutral (unowned, or a player at peace) or enemy (a player at war). `movement_cost`, `neutral_movement_cost` and `enemy_movement_cost` in the road's file set the three: half a point, half a point and no discount (0). Paths go by the borders the player knows of; a move pays for the land as it is.
 - A Fort's bonus adds to the terrain and fortify bonuses, whoever owns the land.
 - Improvements cannot be damaged yet.
 
