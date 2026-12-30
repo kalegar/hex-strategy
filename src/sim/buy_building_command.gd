@@ -33,6 +33,8 @@ func problem_apart_from_gold(state: GameState, rules: Ruleset) -> String:
 	var city: City = state.get_entity(city_id) as City
 	if city == null or city.owner_id != player_id:
 		return "No such city"
+	if city.resistance > 0:
+		return "The city is in resistance"
 	if not rules.buildings.has(building_id):
 		return "Only buildings can be bought"
 	if city.buildings.has(building_id):

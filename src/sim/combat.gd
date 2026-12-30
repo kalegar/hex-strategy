@@ -432,16 +432,24 @@ static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: 
 			state.remove_entity(unit.id)
 	var loser: int = city.owner_id
 	city.owner_id = captor
+	city.occupied = captor != city.founder
+	city.resistance = 0
 	# Not turned on its former owner on the turn it falls.
 	city.has_fired = true
 	city.health = max_health(rules, city) / 2
 	city.population = maxi(1, city.population - 1)
+	if city.occupied:
+		city.resistance = CityRules.resistance_turns(rules, city.population)
 	city.queue.clear()
 	city.locked.clear()
 	city.saved_production.clear()
 	city.idle_turns.clear()
 	city.overflow = 0
 	city.border_progress = 0
+	# Each captor has to settle the people for themselves.
+	for id: String in city.buildings.duplicate():
+		if rules.buildings[id].ends_occupation:
+			city.buildings.erase(id)
 	for hex: Vector2i in state.tiles_of_city(city.id):
 		state.claim(hex, captor, city.id)
 	CityRules.assign_workers(state, rules, city)

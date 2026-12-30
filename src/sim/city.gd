@@ -5,6 +5,13 @@ extends SimEntity
 var name: String
 ## The player whose original capital this is, or 0. Kept when the city changes hands.
 var capital_of: int = 0
+## The player who founded it.
+var founder: int = 0
+## Taken by force by someone else, so its people are unhappy without a
+## Courthouse.
+var occupied: bool = false
+## Turns its people still resist their captor, and nothing is built.
+var resistance: int = 0
 var position: Vector2i
 var population: int = 1
 var health: int = 0
@@ -62,6 +69,9 @@ func public_copy() -> City:
 func write_data(data: Dictionary) -> void:
 	data["name"] = name
 	data["capital_of"] = capital_of
+	data["founder"] = founder
+	data["occupied"] = occupied
+	data["resistance"] = resistance
 	data["position"] = PlainData.hex_to_data(position)
 	data["population"] = population
 	data["health"] = health
@@ -99,6 +109,20 @@ func read_data(data: Dictionary) -> bool:
 	border_progress = progress
 	health = hit_points
 	has_fired = fired
+	# Saves from before cities could be occupied say neither. An original capital
+	# was founded by whose it is.
+	var first: Variant = PlainData.to_int_or_null(
+		data.get("founder", capital_of if capital_of != 0 else owner_id)
+	)
+	var taken: Variant = data.get("occupied", false)
+	if first == null or typeof(taken) != TYPE_BOOL:
+		return false
+	founder = first
+	occupied = taken
+	var resisting: Variant = PlainData.to_int_or_null(data.get("resistance", 0))
+	if resisting == null or resisting < 0:
+		return false
+	resistance = resisting
 	var traded: Variant = PlainData.read_int(data, "trade_gold")
 	if traded == null:
 		return false

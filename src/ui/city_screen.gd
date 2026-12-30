@@ -69,7 +69,7 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		growth = "Grows in " + _turns(_turns_for(needed, surplus))
 	elif city.food_stored + surplus < 0 and city.population > 1:
 		growth = "Starving"
-	return "\n".join(PackedStringArray([
+	var lines: PackedStringArray = PackedStringArray([
 		"Population %d" % city.population,
 		"Health %d/%d, defence %d" % [
 			city.health, Combat.max_health(rules, city), roundi(Combat.city_strength(state, rules, city))
@@ -85,7 +85,20 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		"Culture %+d a turn" % CityRules.culture_made(state, rules, city),
 		_describe_borders(state, city, rules),
 		"Faith %+d a turn" % CityRules.faith(rules, city),
-	]))
+	])
+	if city.resistance > 0:
+		lines.append("In resistance for %s: nothing can be built" % _turns(city.resistance))
+	if Happiness.is_unsettled(rules, city):
+		lines.append(_describe_unrest(rules))
+	return "\n".join(lines)
+
+
+static func _describe_unrest(rules: Ruleset) -> String:
+	var text: String = "Captured: -%d Happiness" % rules.city.happiness_per_captured
+	for id: String in rules.buildings:
+		if rules.buildings[id].ends_occupation:
+			return text + " until it has a " + rules.buildings[id].name
+	return text
 
 
 ## How far the city is toward its next tile, and when it gets there.
@@ -110,6 +123,8 @@ static func describe_effects(building: BuildingType) -> String:
 	for label: String in amounts:
 		if amounts[label] != 0:
 			effects.append("%+d %s" % [amounts[label], label])
+	if building.ends_occupation:
+		effects.append("ends a captured city's unrest")
 	if building.city_health_percent != 0:
 		effects.append("%+d%% city health" % building.city_health_percent)
 	if building.city_attack_percent != 0:

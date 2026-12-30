@@ -94,12 +94,13 @@ func check() -> Array[String]:
 	_require(combat.city_health > 0, "combat.tres: city_health must be more than 0", found)
 	for field: String in [
 		"min_distance", "max_radius", "food_per_citizen", "growth_cost_base",
-		"border_cost_base", "max_queue",
+		"border_cost_base", "max_queue", "resistance_citizens_per_turn",
 	]:
 		var value: int = city.get(field)
 		_require(value > 0, "city.tres: %s must be more than 0" % field, found)
 	for field: String in [
 		"happiness_per_luxury", "happiness_per_citizen", "happiness_per_city", "happiness_unpaid",
+		"happiness_per_captured", "resistance_base_turns",
 		"happy_culture", "very_unhappy_production_penalty",
 	]:
 		var points: int = city.get(field)

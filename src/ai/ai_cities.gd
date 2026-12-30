@@ -52,9 +52,18 @@ static func production(
 	var affordable: bool = _can_pay_another(view, rules, player_id, soldiers + ships)
 	var founders: Array[String] = _units(rules, func(type: UnitType) -> bool: return type.founds_cities)
 	var buildings: Array[String] = _buildings(view, rules, player_id)
+	# What settles a captured city is for those alone.
+	var settling: Array[String] = buildings.filter(
+		func(id: String) -> bool: return rules.buildings[id].ends_occupation
+	)
+	buildings = buildings.filter(
+		func(id: String) -> bool: return not rules.buildings[id].ends_occupation
+	)
 
 	var wanted: Array[String] = []
-	# An unhappy people comes before anything else.
+	# A captured city is settled first, and then an unhappy people.
+	if Happiness.is_unsettled(rules, city):
+		wanted.append_array(settling)
 	var happiness: int = Happiness.of(view, rules, player_id)
 	if happiness < 0:
 		wanted.append_array(buildings.filter(
@@ -119,7 +128,8 @@ static func _caravans(view: GameState, rules: Ruleset, player_id: int) -> Array[
 
 
 ## The building to buy now, if any: defences for a city under threat first, then
-## what earns gold while losing it, then the next in the order of building, the
+## what settles a captured
+## city, or earns gold while losing it, then the next in the order of building, the
 ## larger city first. It saves up for that one rather than buy something after it.
 static func purchase(view: GameState, rules: Ruleset, player_id: int) -> Array[Command]:
 	var loss: int = maxi(0, Economy.upkeep(view, rules, player_id)
@@ -145,11 +155,13 @@ static func purchase(view: GameState, rules: Ruleset, player_id: int) -> Array[C
 					or _is_nearly_built(view, rules, city, id):
 				continue
 			var building: BuildingType = rules.buildings[id]
+			if building.ends_occupation and not Happiness.is_unsettled(rules, city):
+				continue
 			var tier: int = 2
 			if threatened.has(city) \
 					and (building.city_health_percent > 0 or building.city_attack_percent > 0):
 				tier = 0
-			elif losing and building.gold > 0:
+			elif building.ends_occupation or (losing and building.gold > 0):
 				tier = 1
 			var rank: Array = [tier, order.find(id), -city.population, city.id]
 			if best == null or rank < best_rank:
