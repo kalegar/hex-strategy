@@ -134,9 +134,9 @@ func test_the_games_technologies_match_the_first_tree() -> void:
 		"archery": [30, [], ["Archer"]],
 		"sailing": [30, [], ["Galley", "Trireme", "Embarking"]],
 		"roads": [30, [], ["Trade Caravan", "Road"]],
-		"writing": [30, [], ["Library"]],
+		"writing": [30, [], ["Library", "Science Production"]],
 		"masonry": [60, ["mining"], ["Walls", "Fort"]],
-		"currency": [60, ["roads", "writing"], ["Market"]],
+		"currency": [60, ["roads", "writing"], ["Market", "Gold Production"]],
 		"engineering": [120, ["masonry", "currency"], ["Castle"]],
 	}
 	for id: String in tree:

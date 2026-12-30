@@ -26,9 +26,13 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	if queue.size() > rules.city.max_queue:
 		return "The queue is full"
 	var planned: Dictionary[String, bool] = {}
-	for item: String in queue:
+	for i: int in queue.size():
+		var item: String = queue[i]
 		if not rules.is_item(item):
 			return "Nothing called '%s' can be built" % item
+		# It is never finished, so nothing behind it would ever be started.
+		if rules.projects.has(item) and i < queue.size() - 1:
+			return "%s can only be last" % rules.item_name(item)
 		var inland: String = CityRules.coast_problem(state, rules, city, item)
 		if not inland.is_empty():
 			return inland

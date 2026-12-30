@@ -17,9 +17,11 @@ extends RefCounted
 func commands(view: GameState, shared: Ruleset, player_id: int) -> Array[Command]:
 	var rules: Ruleset = _rules_of(view, shared, player_id)
 	var result: Array[Command] = []
-	# The first idle city with something worth building. Others may stay idle.
+	# The first city with something to change to: an idle one, or one on a project,
+	# which may have something better to build by now.
 	for city: City in view.cities():
-		if city.owner_id == player_id and city.queue.is_empty():
+		if city.owner_id == player_id \
+				and (city.queue.is_empty() or CityRules.is_on_project(rules, city)):
 			result = AiCities.production(view, rules, player_id, city)
 			if not result.is_empty():
 				break

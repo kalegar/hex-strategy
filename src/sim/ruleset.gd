@@ -11,9 +11,11 @@ const MODS_DIR: String = "user://mods/"
 const SHARED_AI: Array[String] = ["memory_turns"]
 
 var terrain: TerrainCatalog = TerrainCatalog.new()
-## Unit and building IDs are all different, so an ID names one thing to build.
+## Unit, building and project IDs are all different, so an ID names one thing to
+## build.
 var units: Dictionary[String, UnitType] = {}
 var buildings: Dictionary[String, BuildingType] = {}
+var projects: Dictionary[String, ProjectType] = {}
 var technologies: Dictionary[String, TechnologyType] = {}
 var combat: CombatSettings = CombatSettings.new()
 var city: CitySettings = CitySettings.new()
@@ -58,6 +60,22 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 		_require(not building.name.is_empty(), label + ": the name is missing", found)
 		_require(not rules.units.has(id), label + ": a unit already has this id", found)
 		rules.buildings[id] = building
+	var projects_found: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "projects", ProjectType, "project", found
+	)
+	for label: String in projects_found:
+		var project: ProjectType = projects_found[label] as ProjectType
+		var id: String = label.get_file().get_basename()
+		_require(not project.name.is_empty(), label + ": the name is missing", found)
+		_require(
+			project.gold_percent >= 0 and project.science_percent >= 0,
+			label + ": a percent cannot be negative", found
+		)
+		_require(
+			not rules.units.has(id) and not rules.buildings.has(id),
+			label + ": a unit or building already has this id", found
+		)
+		rules.projects[id] = project
 	var technologies_found: Dictionary[String, Resource] = Definitions.gather(
 		dir, mods_dir, "technologies", TechnologyType, "technology", found
 	)
@@ -145,7 +163,7 @@ func check() -> Array[String]:
 	_check_technologies(found)
 	_check_resources(found)
 	_check_requirements(found)
-	for definitions: Dictionary in [units, buildings, terrain.improvements]:
+	for definitions: Dictionary in [units, buildings, projects, terrain.improvements]:
 		for id: String in definitions:
 			var needed: String = definitions[id].get("requires_technology")
 			_require(
@@ -356,15 +374,20 @@ func _check_requirements(found: Array[String]) -> void:
 
 ## Whether cities can build this unit or building ID.
 func is_item(id: String) -> bool:
-	return units.has(id) or buildings.has(id)
+	return units.has(id) or buildings.has(id) or projects.has(id)
 
 
 func item_name(id: String) -> String:
+	if projects.has(id):
+		return projects[id].name
 	return units[id].name if units.has(id) else buildings[id].name
 
 
-## Production needed to build a unit or building.
+## Production needed to build a unit or building. 0 for a project, which is never
+## finished.
 func item_cost(id: String) -> int:
+	if projects.has(id):
+		return 0
 	return units[id].cost if units.has(id) else buildings[id].cost
 
 

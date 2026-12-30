@@ -10,8 +10,9 @@ static func target(view: GameState, rules: Ruleset) -> int:
 	return clampi(by_size, rules.ai.min_cities, rules.ai.max_cities)
 
 
-## What to queue in an idle city, best first. Empty if nothing is worth building,
-## and the city is then left idle.
+## What to queue in a city that is idle or on a project, best first. With nothing
+## worth building it takes a project. Empty if there is neither, and for a city
+## already on the right project.
 static func production(
 	view: GameState, rules: Ruleset, player_id: int, city: City
 ) -> Array[Command]:
@@ -99,14 +100,43 @@ static func production(
 	if affordable and soldiers < guards + rules.ai.spare_military:
 		wanted.append_array(army)
 
+	var result: Array[Command] = _orders(view, rules, player_id, city, wanted)
+	if not result.is_empty():
+		return result
+	var projects: Array[Command] = _orders(
+		view, rules, player_id, city, _projects(view, rules, player_id)
+	)
+	if projects.is_empty() or city.queue == (projects[0] as SetProductionCommand).queue:
+		return result
+	return projects.slice(0, 1)
+
+
+## The orders for each of these the city could be given.
+static func _orders(
+	view: GameState, rules: Ruleset, player_id: int, city: City, items: Array[String]
+) -> Array[Command]:
 	var result: Array[Command] = []
-	for id: String in wanted:
+	for id: String in items:
 		var command: SetProductionCommand = SetProductionCommand.create(
 			player_id, city.id, [id] as Array[String]
 		)
 		if command.validate(view, rules).is_empty():
 			result.append(command)
 	return result
+
+
+## Projects, best first: gold while short of it, and otherwise science.
+static func _projects(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
+	var short: bool = view.players[player_id].gold < rules.ai.buy_gold_reserve \
+			or is_losing_gold(view, rules, player_id)
+	var ids: Array[String] = []
+	ids.assign(rules.projects.keys())
+	ids.sort()
+	var earning: Callable = func(id: String) -> bool:
+		return (rules.projects[id].gold_percent > 0) == short
+	return ids.filter(earning) + ids.filter(
+		func(id: String) -> bool: return not earning.call(id)
+	)
 
 
 ## Whether it would not be very unhappy with this many more cities, each of one
@@ -269,14 +299,15 @@ static func is_losing_gold(view: GameState, rules: Ruleset, player_id: int) -> b
 	return _income(view, rules, player_id) < Economy.upkeep(view, rules, player_id)
 
 
-## Gold a turn coming in with every city on its usual tiles. Not on those it works
-## now, or working for gold would hide the need for it.
+## Gold a turn coming in with every city on its usual tiles, and no project. Not
+## as things are, or working for gold would hide the need for it.
 static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
 	var total: int = Economy.trade_balance(view, player_id)
 	for city: City in view.cities():
 		if city.owner_id == player_id:
 			var tiles: Array[Vector2i] = AiCitizens.usual_tiles(view, rules, city)
-			total += CityRules.yields(view, rules, city, tiles).gold
+			total += CityRules.yields(view, rules, city, tiles).gold \
+					- CityRules.project_yields(view, rules, city).gold
 	return total
 
 

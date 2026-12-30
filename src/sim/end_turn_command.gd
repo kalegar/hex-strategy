@@ -21,15 +21,23 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		if not offers.is_empty():
 			return "Answer the offer from %s" % state.players[offers[0].from].name
 	var city: City = Orders.waiting_city(state, player_id)
-	# For now an AI may leave a city idle, as there is not always something worth
-	# building. To go once cities can turn production into gold or science (#127).
-	if city != null and not state.players[player_id].ai:
+	# An AI with nothing worth building may leave a city idle until it has a
+	# project to give it. To go once there is enough to build early on (#183).
+	if city != null and (not state.players[player_id].ai or _has_project(state, rules)):
 		return "%s has nothing to build" % city.name
 	if Research.needs_choice(state, rules, player_id):
 		return "Choose something to research"
 	if Orders.waiting_unit(state, player_id) != null:
 		return "A unit is waiting for orders"
 	return ""
+
+
+## Whether the player can put a city on something never finished.
+func _has_project(state: GameState, rules: Ruleset) -> bool:
+	return rules.projects.keys().any(
+		func(id: String) -> bool:
+			return Research.item_lock_problem(state, rules, player_id, id).is_empty()
+	)
 
 
 ## Queued moves go first. If one leaves a unit needing orders, the turn goes on.

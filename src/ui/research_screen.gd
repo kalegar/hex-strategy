@@ -114,8 +114,9 @@ static func describe(state: GameState, rules: Ruleset, viewer_id: int, id: Strin
 			if not player.researched.has(needed):
 				missing.append(rules.technologies[needed].name)
 	var gives: PackedStringArray = []
+	# Beside the cost, as the line below may have no room for it.
 	if not missing.is_empty():
-		gives.append("Needs " + ", ".join(missing))
+		amount += ". Needs " + ", ".join(missing)
 	var unlocked: PackedStringArray = Research.unlocks(rules, id)
 	if not unlocked.is_empty():
 		gives.append("Unlocks " + ", ".join(unlocked))

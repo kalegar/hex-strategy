@@ -21,12 +21,17 @@ static func city_science(rules: Ruleset, city: City) -> int:
 	return total
 
 
+## The science the city makes this turn, its project's included.
+static func city_science_made(state: GameState, rules: Ruleset, city: City) -> int:
+	return city_science(rules, city) + CityRules.project_yields(state, rules, city).science
+
+
 ## Science a turn from all the player's cities.
 static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
 	var total: int = 0
 	for city: City in state.cities():
 		if city.owner_id == player_id:
-			total += city_science(rules, city)
+			total += city_science_made(state, rules, city)
 	return total
 
 
@@ -163,19 +168,26 @@ static func lock_problem(
 	return "%s needs %s researched" % [title, rules.technologies[technology].name]
 
 
-## The same for a unit or building ID.
+## The same for a unit, building or project ID.
 static func item_lock_problem(
 	state: GameState, rules: Ruleset, player_id: int, item: String
 ) -> String:
-	var technology: String = rules.units[item].requires_technology if rules.units.has(item) \
-			else rules.buildings[item].requires_technology
+	var definitions: Dictionary = rules.units
+	if rules.buildings.has(item):
+		definitions = rules.buildings
+	elif rules.projects.has(item):
+		definitions = rules.projects
+	var technology: String = definitions[item].get("requires_technology")
 	return lock_problem(state, rules, player_id, rules.item_name(item), technology)
 
 
-## The names of what a technology unlocks: units, buildings, then improvements.
+## The names of what a technology unlocks: units, buildings, projects, then
+## improvements.
 static func unlocks(rules: Ruleset, technology: String) -> PackedStringArray:
 	var names: PackedStringArray = []
-	for definitions: Dictionary in [rules.units, rules.buildings, rules.terrain.improvements]:
+	for definitions: Dictionary in [
+		rules.units, rules.buildings, rules.projects, rules.terrain.improvements
+	]:
 		for id: String in definitions:
 			if definitions[id].get("requires_technology") == technology:
 				names.append(definitions[id].get("name"))

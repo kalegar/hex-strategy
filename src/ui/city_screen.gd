@@ -34,8 +34,11 @@ func _ready() -> void:
 	add_child(margin)
 
 
-## Hides the screen if there is no city.
+## Hides the screen if there is no city.## The rules of the city last shown.
+var _rules: Ruleset
+
 func show_city(state: GameState, city: City, rules: Ruleset) -> void:
+	_rules = rules
 	visible = city != null
 	if city == null:
 		return
@@ -81,7 +84,7 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 		"Happiness " + Happiness.describe(rules, happiness),
 		"Production %d a turn" % yields.production,
 		"Gold %d a turn" % yields.gold,
-		"Science %d a turn" % Research.city_science(rules, city),
+		"Science %d a turn" % Research.city_science_made(state, rules, city),
 		"Culture %+d a turn" % CityRules.culture_made(state, rules, city),
 		_describe_borders(state, city, rules),
 		"Faith %+d a turn" % CityRules.faith(rules, city),
@@ -110,6 +113,17 @@ static func _describe_borders(state: GameState, city: City, rules: Ruleset) -> S
 		cost - city.border_progress, CityRules.culture_made(state, rules, city)
 	)
 	return "Borders %d/%d, grows in %s" % [city.border_progress, cost, _turns(turns)]
+
+
+## What the city's project gives it each turn.
+static func describe_project(state: GameState, rules: Ruleset, city: City) -> String:
+	var made: Yields = CityRules.project_yields(state, rules, city)
+	var parts: PackedStringArray = []
+	if rules.projects[city.queue[0]].gold_percent > 0:
+		parts.append("+%d gold" % made.gold)
+	if rules.projects[city.queue[0]].science_percent > 0:
+		parts.append("+%d science" % made.science)
+	return ", ".join(parts)
 
 
 static func describe_effects(building: BuildingType) -> String:
@@ -141,7 +155,11 @@ func _add_queue(state: GameState, city: City, rules: Ruleset) -> void:
 		var item: String = city.queue[i]
 		var text: String = "%d. %s" % [i + 1, rules.item_name(item)]
 		var cost: int = rules.item_cost(item)
-		if i == 0:
+		if rules.projects.has(item):
+			# Its yield is only known once it is what the city works on.
+			text += ": %s a turn" % describe_project(state, rules, city) if i == 0 \
+					else ", once the rest is done"
+		elif i == 0:
 			text += " %d/%d, %s" % [
 				city.production_stored, cost,
 				"waiting for " + Resources.waiting_for(state, rules, city)
@@ -208,6 +226,28 @@ func _add_choices(state: GameState, city: City, rules: Ruleset) -> void:
 		row.add_child(button)
 		row.add_child(_buy_button(state, city, item, rules))
 		_body.add_child(row)
+	_add_projects(state, city, rules)
+
+
+func _add_projects(state: GameState, city: City, rules: Ruleset) -> void:
+	for id: String in rules.projects:
+		if city.queue.has(id) \
+				or not Research.item_lock_problem(state, rules, city.owner_id, id).is_empty():
+			continue
+		var project: ProjectType = rules.projects[id]
+		var shares: PackedStringArray = []
+		if project.gold_percent > 0:
+			shares.append("%d%% of production as gold" % project.gold_percent)
+		if project.science_percent > 0:
+			shares.append("%d%% of production as science" % project.science_percent)
+		var button: Button = _button(
+			"%s  %s" % [project.name, ", ".join(shares)], _append.bind(city, id)
+		)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Another project gives up its place, so even a full queue has room for it.
+		button.disabled = city.queue.size() >= rules.city.max_queue \
+				and not rules.projects.has(city.queue[-1])
+		_body.add_child(button)
 
 
 ## A button to buy a building outright, showing the price. Disabled if the player
@@ -222,16 +262,27 @@ func _buy_button(state: GameState, city: City, item: String, rules: Ruleset) -> 
 
 ## Whether moving one item leaves a current item that has its resources.
 func _can_reorder(state: GameState, city: City, rules: Ruleset, from: int, to: int) -> bool:
-	if to < 0 or to >= city.queue.size():
+	# A project stays last.
+	if to < 0 or to >= city.queue.size() or rules.projects.has(city.queue[from]) \
+			or rules.projects.has(city.queue[to]):
 		return false
 	var items: Array[String] = city.queue.duplicate()
 	items.insert(to, items.pop_at(from))
 	return SetProductionCommand.resource_problem(state, rules, city, items).is_empty()
 
 
+## Adds an item, ahead of a project if there is one, which stays last. A project
+## takes the place of another.
 func _append(city: City, item: String) -> void:
 	var queue: Array[String] = city.queue.duplicate()
-	queue.append(item)
+	if not queue.is_empty() and _rules.projects.has(queue[-1]):
+		if _rules.projects.has(item):
+			queue.pop_back()
+			queue.append(item)
+		else:
+			queue.insert(queue.size() - 1, item)
+	else:
+		queue.append(item)
 	queue_changed.emit(city.id, queue)
 
 
