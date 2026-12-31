@@ -16,6 +16,8 @@ var _search: Movement.Search
 var _routes: Movement.Routes
 ## The hexes the selected unit can attack.
 var _targets: Array[Vector2i] = []
+## The hexes of the units it can swap places with.
+var _swaps: Array[Vector2i] = []
 
 ## Sent when the selection, or what is selected, changes.
 signal selection_updated
@@ -227,12 +229,23 @@ func order(hex: Vector2i) -> void:
 			_session.submit(CityAttackCommand.create(player_id, city.id, hex))
 	elif _targets.has(hex):
 		_session.submit(AttackCommand.create(player_id, selected_id, hex))
-	elif _search != null and _search.destinations.has(hex):
+	elif _search != null and (_search.destinations.has(hex) or _swaps.has(hex) or _stops_short(hex)):
 		_session.submit(MoveUnitCommand.create(player_id, selected_id, hex))
 	elif _turns_to(hex) > 1:
 		_session.submit(QueueMoveCommand.create(player_id, selected_id, hex))
 	else:
 		_offer_war(hex)
+
+
+## Whether the hex holds a unit that cannot swap now, though the selected one
+## could get there this turn: the order takes it as far as it can.
+func _stops_short(hex: Vector2i) -> bool:
+	var unit: Unit = selected_unit()
+	if unit == null:
+		return false
+	var partner: Unit = Swap.partner_at(_state, _rules, unit, hex)
+	return partner != null \
+			and not Movement.search(_state, _rules, unit, partner).path_to(hex).is_empty()
 
 
 ## Declares war, then orders the selected unit to the hex. Onto their unit or
@@ -351,6 +364,9 @@ func _select(id: int) -> void:
 		_targets = Combat.targets(_state, _rules, unit)
 	elif city != null and city.owner_id == player_id:
 		_targets = Combat.city_targets(_state, _rules, city)
+	_swaps.clear()
+	if unit != null and _map_view.can_aim:
+		_swaps = Swap.hexes(_state, _rules, unit)
 	_map_view.units.select(selected_id)
 	_map_view.cities.select(selected_id)
 	_map_view.markings_changed.emit()
@@ -360,6 +376,7 @@ func _select(id: int) -> void:
 		_map_view.select(unit.position)
 	_map_view.show_reachable(reachable)
 	_map_view.show_targets(_targets)
+	_map_view.show_swaps(_swaps)
 	_map_view.show_queued(_queued_path(unit))
 	_preview()
 	selection_updated.emit()
@@ -388,6 +405,8 @@ func _preview() -> void:
 		var hovered: Vector2i = _map_view.hovered
 		var unit: Unit = selected_unit()
 		path = _search.path_to(hovered)
+		if _swaps.has(hovered):
+			path = Swap.path(_state, _rules, unit, Swap.partner_at(_state, _rules, unit, hovered))
 		# Beyond this turn's reach, show the way and how long it takes.
 		if path.is_empty() and not _targets.has(hovered):
 			# One search, on first need, answers every hex until something changes.
@@ -414,6 +433,9 @@ func _preview_attack() -> void:
 		elif city == null and _targets.has(hovered):
 			var unit: Unit = _state.get_entity(selected_id) as Unit
 			text = describe_forecast(Combat.forecast(_state, _rules, unit, hovered))
+		elif _swaps.has(hovered):
+			var partner: Unit = Swap.partner_at(_state, _rules, selected_unit(), hovered)
+			text = "Right-click to swap places with " + _rules.units[partner.type_id].name
 	forecast_changed.emit(text)
 
 
