@@ -146,11 +146,17 @@ func test_it_gives_no_city() -> void:
 	assert_false(_takes([GoldItem.new(100000)], [CityItem.new(second.id)]))
 
 
-func test_a_city_is_welcome_but_never_paid_for() -> void:
+func test_a_city_is_paid_for_up_to_what_it_is_worth() -> void:
 	var theirs: City = _city(1, 20, 0)
 	_show([theirs.position])
+	# A settler, its one citizen and a quarter of its market.
+	@warning_ignore("integer_division")
+	var worth: int = Economy.price(_rules, "settler") + _rules.ai.city_value_per_citizen \
+			+ Economy.price(_rules, "market") / 4
+	_state.players[2].gold = worth + 1
 	assert_true(_takes([CityItem.new(theirs.id)], []))
-	assert_false(_takes([CityItem.new(theirs.id)], [GoldItem.new(1)]))
+	assert_true(_takes([CityItem.new(theirs.id)], [GoldItem.new(worth)]))
+	assert_false(_takes([CityItem.new(theirs.id)], [GoldItem.new(worth + 1)]))
 
 
 func test_a_fair_deal_offered_to_it_is_carried_out() -> void:

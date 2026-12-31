@@ -37,13 +37,12 @@ func test_a_city_with_no_soldier_seen_is_taken_to_hold_a_warrior() -> void:
 func test_the_games_data_steers_peace() -> void:
 	var ai: AiSettings = Ruleset.load_from("res://data/").ai
 	assert_eq(
-		[ai.peace_outmatched_percent, ai.peace_offer_interval, ai.peace_price],
-		[67, 5, 100]
+		[ai.peace_outmatched_percent, ai.peace_offer_interval, ai.peace_price_percent],
+		[67, 5, 25]
 	)
 	assert_eq(
-		[ai.peace_resource_value, ai.peace_luxury_value, ai.peace_city_value,
-			ai.peace_citizen_value, ai.peace_borders_value],
-		[3, 2, 200, 50, 10]
+		[ai.peace_resource_value, ai.peace_luxury_value, ai.peace_borders_value],
+		[3, 2, 10]
 	)
 
 
@@ -58,18 +57,22 @@ func test_holding_its_own_it_wants_more_than_peace() -> void:
 
 
 func test_its_price_at_half_again_the_strength() -> void:
+	_cities_worth_400()
 	_strengths(3, 2)
 	assert_false(_is_accepted([GoldItem.new(99)]))
 	assert_true(_is_accepted([GoldItem.new(100)]))
 
 
 func test_the_stronger_it_is_the_more_it_asks() -> void:
+	_cities_worth_400()
 	_strengths(3, 1)
 	assert_false(_is_accepted([GoldItem.new(199)]))
 	assert_true(_is_accepted([GoldItem.new(200)]))
 
 
 func test_gold_each_turn_counts_for_as_long_as_peace_is_sure() -> void:
+	_cities_worth_400()
+	_rules.ai.city_value_building_percent = 0
 	_strengths(3, 2)
 	# Their city is taken to hold a warrior too, so it is 120 strong against 60,
 	# which makes the price 133.
@@ -86,6 +89,7 @@ func test_it_will_not_agree_to_give_what_it_has_not_got() -> void:
 
 
 func test_what_it_is_asked_for_is_taken_off() -> void:
+	_cities_worth_400()
 	_strengths(3, 2)
 	_state.players[2].gold = 100
 	assert_false(_is_accepted([GoldItem.new(150)], [GoldItem.new(60)]))
@@ -103,14 +107,14 @@ func test_what_things_are_worth() -> void:
 
 	var view: GameState = _view()
 	var worth: Callable = func(item: DealItem) -> int:
-		return AiPeace.value(view, _rules, item)
+		return AiPeace.value(view, _rules, 2, item)
 	assert_eq(
 		[
 			worth.call(GoldItem.new(7)), worth.call(GoldPerTurnItem.new(3)),
 			worth.call(ResourceItem.new("iron", 2)), worth.call(LuxuryItem.new("wine")),
 			worth.call(CityItem.new(city.id)), worth.call(OpenBordersItem.new()),
 		],
-		[7, 30, 60, 20, 350, 10]
+		[7, 30, 60, 20, Economy.price(_rules, "settler") + 90, 10]
 	)
 
 
@@ -171,6 +175,12 @@ func test_on_other_turns_an_outmatched_ai_still_fights() -> void:
 	_state.turn = 4
 	_play()
 	assert_null(_state.get_entity(enemy.id))
+
+
+## Makes a city of one citizen worth 400, so that a quarter of it, the neutral
+## share, is 100 gold.
+func _cities_worth_400() -> void:
+	_rules.ai.city_value_per_citizen = 400 - Economy.price(_rules, "settler")
 
 
 ## Gives the AI a city and so many warriors beside it, and has it remember so many

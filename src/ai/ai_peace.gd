@@ -43,19 +43,21 @@ static func accepts(view: GameState, rules: Ruleset, player_id: int, offer: Deal
 		return false
 	var balance: int = 0
 	for item: DealItem in offer.gives:
-		balance += value(view, rules, item)
+		balance += value(view, rules, player_id, item)
 	for item: DealItem in offer.asks:
-		balance -= value(view, rules, item)
+		balance -= value(view, rules, player_id, item)
 	if outmatched(view, rules, player_id, other):
 		return balance >= 0
-	# The price rises with how much the stronger it is.
+	# The price is a share of what the payer's cities are worth, and rises with how
+	# much the stronger it is.
 	var percent: float = AiWar.strength(view, rules, player_id) * 100.0 \
 			/ AiWar.reckoned(view, rules, player_id, other)
-	return balance >= percent * rules.ai.peace_price / rules.ai.war_strength_percent
+	return balance >= AiWorth.cities(view, rules, other) * rules.ai.peace_price_percent \
+			* percent / (100.0 * rules.ai.war_strength_percent)
 
 
-## What an item is worth in gold. Peace itself counts for nothing.
-static func value(view: GameState, rules: Ruleset, item: DealItem) -> int:
+## What an item is worth to the player in gold. Peace itself counts for nothing.
+static func value(view: GameState, rules: Ruleset, player_id: int, item: DealItem) -> int:
 	# Payments stop if war breaks out again, so only the turns peace is sure to
 	# last are counted.
 	var turns: int = rules.trade.peace_turns
@@ -69,8 +71,7 @@ static func value(view: GameState, rules: Ruleset, item: DealItem) -> int:
 		return rules.ai.peace_luxury_value * turns
 	if item is CityItem:
 		var city: City = view.get_entity((item as CityItem).city_id) as City
-		var citizens: int = 1 if city == null else city.population
-		return rules.ai.peace_city_value + citizens * rules.ai.peace_citizen_value
+		return AiWorth.to(view, rules, player_id, city)
 	if item is OpenBordersItem:
 		return rules.ai.peace_borders_value
 	return 0

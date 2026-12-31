@@ -76,16 +76,24 @@ extends Resource
 ## and then offers peace on every turn that is a multiple of the interval.
 @export var peace_outmatched_percent: int = 67
 @export var peace_offer_interval: int = 5
-## What it asks for peace when war_strength_percent as strong as the other, and
-## more the stronger it is.
-@export var peace_price: int = 100
+## The percent of what the other's cities are worth that it asks for peace when
+## war_strength_percent as strong as them, and more the stronger it is.
+@export var peace_price_percent: int = 25
 ## What things offered for peace are worth in gold. Those given each turn count
 ## for each turn peace is sure to last.
 @export var peace_resource_value: int = 3
 @export var peace_luxury_value: int = 2
-@export var peace_city_value: int = 200
-@export var peace_citizen_value: int = 50
 @export var peace_borders_value: int = 10
+## What a city is worth, besides what a settler would cost to buy: each citizen,
+## each strategic and luxury resource seen in its land, and this percent of the
+## price of its buildings.
+@export var city_value_per_citizen: int = 30
+@export var city_value_strategic: int = 30
+@export var city_value_luxury: int = 20
+@export var city_value_building_percent: int = 25
+## A city that would change hands is worth less by the gold its distance from the
+## capital would cost over this many turns.
+@export var city_value_upkeep_turns: int = 15
 ## Deals at peace are judged by the values above. What comes to it over time counts
 ## for this many turns, as war can end it, and what it gives for all of them.
 @export var deal_receive_turns: int = 15
