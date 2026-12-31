@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CivilizationType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/civilization_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "elves"
+name = "Elves"
+color = Color(0.122, 0.541, 0.541, 1)
+city_names = Array[String](["Ilvaren", "Silverbough", "Caelith", "Moonmere", "Thessaly Glade", "Aerindel", "Starfen", "Willowmarch", "Nimriel", "Dawnspire", "Lothwen", "Evenshade"])

@@ -28,6 +28,8 @@ var eliminated: bool = false
 var ai: bool = false
 ## The ID of the personality an AI player has, or none. Private to it.
 var personality: String = ""
+## The ID of the civilization the player leads, or none.
+var civilization: String = ""
 
 
 func _init(player_id: int = 0, player_name: String = "") -> void:
@@ -39,7 +41,8 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
 		"culture": culture, "faith": faith,
-		"eliminated": eliminated, "ai": ai, "personality": personality, "researched": researched.duplicate(),
+		"eliminated": eliminated, "ai": ai, "personality": personality,
+		"civilization": civilization, "researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
 	}
@@ -78,6 +81,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	if typeof(character) != TYPE_STRING:
 		return null
 	player.personality = character
+	# Missing from saves made before there were civilizations.
+	var people: Variant = dictionary.get("civilization", "")
+	if typeof(people) != TYPE_STRING:
+		return null
+	player.civilization = people
 	# Missing from saves made before there was Culture.
 	var made: Variant = PlainData.to_int_or_null(dictionary.get("culture", 0))
 	if made == null:

@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://src/ui/offer_list.gd" id="17"]
 [ext_resource type="Script" path="res://src/ui/war_prompt.gd" id="18"]
 [ext_resource type="Script" path="res://src/ui/message_label.gd" id="19"]
+[ext_resource type="Script" path="res://src/ui/setup_screen.gd" id="setup_screen"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -204,6 +205,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9")
+
+[node name="Setup" type="ColorRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("setup_screen")
 
 [node name="Handover" type="ColorRect" parent="Hud"]
 visible = false

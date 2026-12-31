@@ -188,6 +188,12 @@ static func badge(unit: Unit) -> String:
 
 
 ## The color a player's units and cities are drawn in.
-static func owner_color(_state: GameState, rules: Ruleset, player_id: int) -> Color:
+static func owner_color(state: GameState, rules: Ruleset, player_id: int) -> Color:
+	var player: PlayerState = state.players.get(player_id)
+	var civilization: CivilizationType = null if player == null \
+			else rules.civilizations.get(player.civilization)
+	if civilization != null:
+		return civilization.color
+	# By seat, as in games from before there were civilizations.
 	var colors: Array[Color] = rules.setup.player_colors
 	return colors[(player_id - 1) % colors.size()]

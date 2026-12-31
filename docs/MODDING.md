@@ -14,11 +14,12 @@ mods/
     technologies/
     resources/
     personalities/
+    civilizations/
 ```
 
 Mods use JSON only. A mod can add new definitions, but not replace existing ones. Mistakes are listed on the start screen with the mod and file, and no game starts until they are fixed.
 
-Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `project_type.gd`, `resource_type.gd`, `personality_type.gd`); the files in `data/` are examples.
+Each file is named after its `id`. Fields left out keep their defaults. The fields are those of the definition scripts in `src/sim/` (`unit_type.gd`, `building_type.gd`, `terrain_type.gd`, `feature_type.gd`, `improvement_type.gd`, `technology_type.gd`, `project_type.gd`, `resource_type.gd`, `personality_type.gd`, `civilization_type.gd`); the files in `data/` are examples.
 
 ```json
 {"id": "pikeman", "name": "Pikeman", "symbol": "P", "cost": 18, "strength": 25}
@@ -35,6 +36,12 @@ A personality is a way for an AI player to behave. Its `overrides` change any of
 ```json
 {"id": "raider", "name": "Raider",
  "overrides": {"war_turn": 10, "build_order": ["monument", "walls"]}}
+```
+
+A civilization is what a player leads. It has a `color`, and `city_names` for its cities in the order founded:
+
+```json
+{"id": "gnomes", "name": "Gnomes", "color": "#10a0f0", "city_names": ["Cogwheel", "Springford"]}
 ```
 
 An improvement is something workers build. It goes on any passable land with `anywhere`, and otherwise on the `terrains` listed (when the tile has no feature) and on the `features` listed. `bonuses` adds yields on some ground:

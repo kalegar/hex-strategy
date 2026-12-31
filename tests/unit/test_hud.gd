@@ -37,6 +37,9 @@ func test_starting_with_names() -> void:
 	(edits[0] as LineEdit).text = "  Ada  "
 	var button: Button = start.find_children("*", "Button", true, false)[0]
 	button.pressed.emit()
+	for node: Node in _main.get_node("Hud/Setup").find_children("*", "Button", true, false):
+		if (node as Button).text == "Start game":
+			(node as Button).pressed.emit()
 	assert_false(start.visible)
 	assert_true(_handover.visible)
 	assert_eq((_bar.get_child(0) as Label).text, "Turn 1: Ada")

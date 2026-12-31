@@ -171,7 +171,12 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 	for memory: PlayerMemory in state.memory.values():
 		if not _memory_fits(memory, state, rules):
 			return false
+	var taken: Dictionary[String, bool] = {}
 	for player: PlayerState in state.players.values():
+		if not player.civilization.is_empty():
+			if not rules.civilizations.has(player.civilization) or taken.has(player.civilization):
+				return false
+			taken[player.civilization] = true
 		var amounts: Array = [
 			player.gold, player.trade_fraction, player.unpaid_turns, player.culture,
 			player.faith, player.science_stored,

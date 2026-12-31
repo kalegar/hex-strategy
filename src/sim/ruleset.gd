@@ -26,6 +26,8 @@ var setup: SetupSettings = SetupSettings.new()
 var ai: AiSettings = AiSettings.new()
 ## The ways AI players differ, by ID.
 var personalities: Dictionary[String, PersonalityType] = {}
+## The peoples players can lead, by ID. A game without any leaves players without.
+var civilizations: Dictionary[String, CivilizationType] = {}
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
 
@@ -100,6 +102,7 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	rules.setup = _load_settings(dir + "rules/setup.tres", rules.setup, found) as SetupSettings
 	rules.ai = _load_settings(dir + "rules/ai.tres", rules.ai, found) as AiSettings
 	rules._load_personalities(dir, mods_dir, found)
+	rules._load_civilizations(dir, mods_dir, found)
 	found.append_array(rules.check())
 	return rules
 
@@ -235,6 +238,22 @@ func _load_personalities(dir: String, mods_dir: String, found: Array[String]) ->
 			_require(problem.is_empty(), "%s: %s %s" % [label, field, problem], found)
 		_check_ai(changed, label, found)
 		personalities[label.get_file().get_basename()] = personality
+
+
+func _load_civilizations(dir: String, mods_dir: String, found: Array[String]) -> void:
+	var gathered: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "civilizations", CivilizationType, "civilization", found
+	)
+	for label: String in gathered:
+		var civilization: CivilizationType = gathered[label] as CivilizationType
+		_require(not civilization.name.is_empty(), label + ": the name is missing", found)
+		_require(
+			civilization.city_names.all(
+				func(city: String) -> bool: return not city.strip_edges().is_empty()
+			),
+			label + ": a city name is blank", found
+		)
+		civilizations[label.get_file().get_basename()] = civilization
 
 
 ## Sets one AI setting from plain data. Returns why the value will not do, or an

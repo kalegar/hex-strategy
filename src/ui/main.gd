@@ -44,6 +44,7 @@ const AI_FRAME_MSEC: int = 8
 @onready var _forecast: Label = $Hud/Forecast
 @onready var _unit_panel: UnitPanel = $Hud/UnitPanel
 @onready var _start: StartScreen = $Hud/Start
+@onready var _setup: SetupScreen = $Hud/Setup
 @onready var _handover: HandoverScreen = $Hud/Handover
 @onready var _settings_menu: SettingsMenu = $Hud/Settings
 @onready var _settings_button: Button = $Hud/SettingsButton
@@ -72,7 +73,10 @@ func _ready() -> void:
 		_trade, _diplomacy, _research, _war_prompt, _settings_menu, _save_menu
 	]:
 		screen.visibility_changed.connect(_present_offer_soon)
-	_start.start_pressed.connect(start_game)
+	_start.start_pressed.connect(_open_setup)
+	_setup.start_pressed.connect(start_game)
+	_setup.back_pressed.connect(_close_setup)
+	_diplomacy.rules = _rules
 	_settings = UserSettings.new(settings_path)
 	_map_view_3d.follow(_map_view, _camera)
 	_map_view.can_aim_changed.connect(
@@ -129,12 +133,27 @@ func _process(_delta: float) -> void:
 		_session.advance(AI_FRAME_MSEC)
 
 
+func _open_setup(names: Array[String], ai_seats: Array[int]) -> void:
+	if not _rules.problems.is_empty():
+		return
+	_start.hide()
+	_setup.open_for(_rules, names, ai_seats)
+
+
+func _close_setup() -> void:
+	_setup.hide()
+	_start.show()
+
+
 ## Sets up a new game and hands the screen to the first human player.
-func start_game(names: Array[String] = StartScreen.DEFAULT_NAMES, ai_seats: Array[int] = []) -> void:
+func start_game(
+	names: Array[String] = StartScreen.DEFAULT_NAMES, ai_seats: Array[int] = [],
+	civilizations: Array[String] = []
+) -> void:
 	if not _rules.problems.is_empty():
 		return
 	var game: GameSetup.Result = GameSetup.new_local_game(
-		_rules.setup.map_path, names, randi(), _rules, ai_seats
+		_rules.setup.map_path, names, randi(), _rules, ai_seats, civilizations
 	)
 	if game.session == null:
 		_error.text = "Could not start the game: " + game.error
@@ -198,6 +217,7 @@ func _begin(session: GameSession) -> void:
 	_forecast.text = ""
 	_outcome.hide()
 	_start.hide()
+	_setup.hide()
 	_map_view.show_map(_view.map)
 	_show_view()
 	_restore_camera()

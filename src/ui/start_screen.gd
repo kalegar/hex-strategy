@@ -1,6 +1,6 @@
 class_name StartScreen
 extends OverlayScreen
-## Where a new game is started.
+## Where a new game is begun. SetupScreen finishes setting it up.
 
 ## ai_seats holds the players, numbered from 1, the computer plays.
 signal start_pressed(player_names: Array[String], ai_seats: Array[int])
