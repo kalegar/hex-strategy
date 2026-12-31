@@ -6,6 +6,8 @@
 script = ExtResource("1")
 free_military_units = 10
 military_upkeep = 1
+capital_free_distance = 6
+distance_per_gold = 4
 building_price_multiple = 4
 unpaid_damage_penalty = 5
 unpaid_damage_penalty_max = 40

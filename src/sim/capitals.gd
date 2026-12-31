@@ -3,6 +3,14 @@ class_name Capitals
 ## moves it, and domination counts original capitals wherever it has gone.
 
 
+## The player's capital, or null if they have none.
+static func of(state: GameState, player_id: int) -> City:
+	for city: City in state.cities():
+		if city.owner_id == player_id and city.capital:
+			return city
+	return null
+
+
 ## Gives the player a capital if they have cities and none is: their original one
 ## if they hold it, and otherwise their largest, the oldest of equals.
 static func settle(state: GameState, rules: Ruleset, player_id: int) -> void:

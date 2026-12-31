@@ -211,6 +211,9 @@ static func describe_gold(state: GameState, rules: Ruleset, player_id: int) -> S
 		state.players[player_id].gold, "-" if net < 0 else "+",
 		TradeRoutes.amount_text(absi(net)), income, upkeep
 	]
+	var distant: int = Economy.distance_upkeep(state, rules, player_id)
+	if distant > 0:
+		text += " (%d for distance from the capital)" % distant
 	if traded != 0:
 		text += ", trade %+d" % traded
 	if routes > 0:

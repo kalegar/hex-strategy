@@ -1,6 +1,9 @@
 class_name Economy
 ## What a player earns and spends in gold each turn, and what buildings cost to buy.
 
+## Further than any two tiles are apart.
+const UNLIMITED_DISTANCE: int = 1 << 30
+
 
 ## Gold a turn from all the player's cities.
 static func income(state: GameState, rules: Ruleset, player_id: int) -> int:
@@ -16,11 +19,41 @@ static func pay_connections(state: GameState, rules: Ruleset, player_id: int) ->
 	TradeRoutes.pay(state, player_id, Connections.total(state, rules, player_id))
 
 
-## Gold a turn for the player's military units beyond the free ones, and for
-## their roads. Civilians cost nothing.
+## Gold a turn for the player's military units beyond the free ones, for their
+## roads, and for cities far from their capital. Civilians cost nothing.
 static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 	var extra: int = military_units(state, rules, player_id).size() - rules.economy.free_military_units
-	return maxi(0, extra) * rules.economy.military_upkeep + road_upkeep(state, rules, player_id)
+	return maxi(0, extra) * rules.economy.military_upkeep + road_upkeep(state, rules, player_id) \
+			+ distance_upkeep(state, rules, player_id)
+
+
+## Gold a turn for all the player's cities that are far from their capital.
+static func distance_upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
+	var capital: City = Capitals.of(state, player_id)
+	if capital == null:
+		return 0
+	var total: int = 0
+	for city: City in state.cities():
+		if city.owner_id == player_id:
+			total += cost_at_distance(rules, state.map.distance(capital.position, city.position))
+	return total
+
+
+## Gold a turn this city costs for its distance from the capital.
+static func city_distance_upkeep(state: GameState, rules: Ruleset, city: City) -> int:
+	var capital: City = Capitals.of(state, city.owner_id)
+	if capital == null:
+		return 0
+	return cost_at_distance(rules, state.map.distance(capital.position, city.position))
+
+
+static func cost_at_distance(rules: Ruleset, distance: int) -> int:
+	var per: int = rules.economy.distance_per_gold
+	var beyond: int = distance - rules.economy.capital_free_distance
+	if per <= 0 or beyond <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	return (beyond + per - 1) / per
 
 
 ## Gold a turn for the roads the player pays for.

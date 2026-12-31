@@ -144,7 +144,8 @@ static func _settle(
 			return []
 		return explore(view, rules, player_id, unit, danger)
 	var found: FoundCityCommand = FoundCityCommand.create(player_id, unit.id)
-	if not danger.has(unit.position) and found.validate(view, rules).is_empty():
+	if not danger.has(unit.position) and found.validate(view, rules).is_empty() \
+			and _affordable(view, rules, player_id).call(unit.position):
 		var here: int = _site_value(view, rules, player_id, unit.position)
 		if here * 100 >= sites[0][0] * rules.ai.site_good_enough_percent:
 			return [found]
@@ -162,13 +163,18 @@ static func _settle(
 
 
 ## Whether a settler of this type from this city would have anywhere to go: a site
-## to settle, or ground still to look at.
+## to settle, or ground still to look at. With `payable`, only where the AI can
+## pay for a city's distance from its capital.
 static func has_room(
-	view: GameState, rules: Ruleset, player_id: int, type_id: String, city: City
+	view: GameState, rules: Ruleset, player_id: int, type_id: String, city: City,
+	payable: bool = true
 ) -> bool:
 	var seen: Dictionary = view.explored.get(player_id, {})
 	var cities: Array[City] = view.cities()
+	var affordable: Callable = _affordable(view, rules, player_id)
 	var wanted: Callable = func(hex: Vector2i) -> bool:
+		if payable and not affordable.call(hex):
+			return false
 		return not seen.has(hex) or _can_settle(view, rules, player_id, hex, cities)
 	var settler: Unit = Unit.create(rules.units[type_id], player_id, city.position)
 	return not path(view, rules, player_id, settler, wanted).is_empty()
@@ -201,6 +207,16 @@ static func _can_settle(
 	)
 
 
+## Tells whether the AI can pay for a city on a hex, going by its distance from
+## the capital. Anywhere will do for a first city.
+static func _affordable(view: GameState, rules: Ruleset, player_id: int) -> Callable:
+	var capital: City = Capitals.of(view, player_id)
+	if capital == null:
+		return func(_hex: Vector2i) -> bool: return true
+	var reach: int = AiCities.settle_range(view, rules, player_id)
+	return func(hex: Vector2i) -> bool: return view.map.distance(capital.position, hex) <= reach
+
+
 ## The places among these hexes where a city could be founded, as [value, hex],
 ## best first. None in a hex to avoid.
 static func _sites(
@@ -208,9 +224,11 @@ static func _sites(
 	avoid: Dictionary
 ) -> Array[Array]:
 	var cities: Array[City] = view.cities()
+	var affordable: Callable = _affordable(view, rules, player_id)
 	var result: Array[Array] = []
 	for hex: Vector2i in hexes:
-		if avoid.has(hex) or not _can_settle(view, rules, player_id, hex, cities):
+		if avoid.has(hex) or not _can_settle(view, rules, player_id, hex, cities) \
+				or not affordable.call(hex):
 			continue
 		var value: int = _site_value(view, rules, player_id, hex) \
 				- rules.ai.site_distance_penalty * view.map.distance(unit.position, hex)
