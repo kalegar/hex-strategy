@@ -39,6 +39,7 @@ const OUTLINE_COLOR: Color = Color(0.0, 0.0, 0.0, 0.25)
 const HOVER_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const SELECTION_COLOR: Color = Color("ffd84a")
 const REACHABLE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.25)
+const FIRING_COLOR: Color = Color("ff7a1a")
 const PATH_COLOR: Color = Color.WHITE
 const QUEUED_COLOR: Color = Color("5ad1ff")
 const TARGET_COLOR: Color = Color(1.0, 0.1, 0.1, 0.45)
@@ -78,6 +79,7 @@ var _highlights: Node2D = Node2D.new()
 var _reachable: Array[Vector2i] = []
 var _targets: Array[Vector2i] = []
 var _swaps: Array[Vector2i] = []
+var _firing: Array[Vector2i] = []
 var _path: Array[Vector2i] = []
 ## Set while a unit that can be ordered to move is selected. The right button
 ## then aims the move for as long as it is held.
@@ -210,6 +212,12 @@ func show_targets(hexes: Array[Vector2i]) -> void:
 	_redraw_markings()
 
 
+## Outlines where the selected unit or city can fire. Empty to clear.
+func show_firing(hexes: Array[Vector2i]) -> void:
+	_firing = hexes
+	_redraw_markings()
+
+
 ## Highlights the units the selected one could swap places with. Empty to clear.
 func show_swaps(hexes: Array[Vector2i]) -> void:
 	_swaps = hexes
@@ -331,6 +339,23 @@ func target_hexes() -> Array[Vector2i]:
 
 func swap_hexes() -> Array[Vector2i]:
 	return _swaps
+
+
+func firing_hexes() -> Array[Vector2i]:
+	return _firing
+
+
+## The edges around a group of hexes, each as [a hex in it, the one across].
+static func outer_edges(map: GameMap, hexes: Array[Vector2i]) -> Array[Array]:
+	var inside: Dictionary[Vector2i, bool] = {}
+	for hex: Vector2i in hexes:
+		inside[hex] = true
+	var result: Array[Array] = []
+	for hex: Vector2i in hexes:
+		for next: Vector2i in Hex.neighbors(hex):
+			if not inside.has(map.wrapped(next)):
+				result.append([hex, next])
+	return result
 
 
 func path_shown() -> Array[Vector2i]:
@@ -517,6 +542,16 @@ func _draw_highlights() -> void:
 		_highlights.draw_colored_polygon(layout.corners(hex), TARGET_COLOR)
 	for hex: Vector2i in _swaps:
 		_highlights.draw_colored_polygon(layout.corners(hex), SWAP_COLOR)
+	# Dashed, on the very edge, to tell it from a border.
+	for edge: Array in outer_edges(_map, _firing) if not _firing.is_empty() else []:
+		var center: Vector2 = layout.hex_to_pixel(edge[0])
+		var toward: Vector2 = (layout.hex_to_pixel(edge[1]) - center).normalized()
+		var ends: Array[Vector2] = []
+		for corner: Vector2 in layout.corners(edge[0]):
+			if (corner - center).normalized().dot(toward) > 0.8:
+				ends.append(corner)
+		if ends.size() == 2:
+			_highlights.draw_dashed_line(ends[0], ends[1], FIRING_COLOR, 4.0, 10.0)
 	if queued_path.size() > 1:
 		_draw_route(queued_path, QUEUED_COLOR)
 		_highlights.draw_arc(layout.hex_to_pixel(queued_path.back()), HEX_SIZE * 0.35, 0.0, TAU,

@@ -535,7 +535,7 @@ static func _can_fire_from(
 		if view.map.distance(hex, foe.position) > type.attack_range:
 			continue
 		if sight.is_empty():
-			sight = Visibility.unit_sight(view, rules, there)
+			sight = Visibility.sight_from(view.map, rules, hex, type.attack_range)
 		if not sight.has(foe.position):
 			continue
 		if Combat.forecast(view, rules, there, foe.position).dealt_min >= foe.health:

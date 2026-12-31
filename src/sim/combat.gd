@@ -44,6 +44,8 @@ static func check(
 	var reach: int = type.attack_range if is_ranged(type) else 1
 	if state.map.distance(attacker.position, hex) > reach:
 		return "Out of range"
+	if not Visibility.sight_from(state.map, rules, attacker.position, reach).has(hex):
+		return "Something blocks the line of fire"
 	if Embarking.is_embarked(state, rules, attacker):
 		if is_ranged(type) or rules.terrain.is_water(state.map.get_tile(hex)):
 			return "Embarked units can only attack by landing"
@@ -69,6 +71,32 @@ static func targets(state: GameState, rules: Ruleset, attacker: Unit) -> Array[V
 	var result: Array[Vector2i] = []
 	for hex: Vector2i in state.map.hexes_in_range(attacker.position, maxi(1, type.attack_range)):
 		if check(state, rules, attacker, hex, visible).is_empty():
+			result.append(hex)
+	return result
+
+
+## The hexes a ranged unit can fire into: those in its range that it has a clear
+## line to and its owner can see, along with its own. Empty for any other unit,
+## and for an embarked one.
+static func firing_area(state: GameState, rules: Ruleset, unit: Unit) -> Array[Vector2i]:
+	var type: UnitType = rules.units[unit.type_id]
+	if not is_ranged(type) or Embarking.is_embarked(state, rules, unit):
+		return []
+	return _area(state, rules, unit.owner_id, unit.position, type.attack_range)
+
+
+## The same for a city.
+static func city_firing_area(state: GameState, rules: Ruleset, city: City) -> Array[Vector2i]:
+	return _area(state, rules, city.owner_id, city.position, rules.combat.city_range)
+
+
+static func _area(
+	state: GameState, rules: Ruleset, owner_id: int, from: Vector2i, reach: int
+) -> Array[Vector2i]:
+	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, owner_id)
+	var result: Array[Vector2i] = []
+	for hex: Vector2i in Visibility.sight_from(state.map, rules, from, reach):
+		if visible.has(hex) and state.map.get_tile(hex) != null:
 			result.append(hex)
 	return result
 
@@ -254,6 +282,10 @@ static func city_check(
 		return "You are not at war with them"
 	if state.map.distance(city.position, hex) > rules.combat.city_range:
 		return "Out of range"
+	if not Visibility.sight_from(
+		state.map, rules, city.position, rules.combat.city_range
+	).has(hex):
+		return "Something blocks the line of fire"
 	if rules.units[unit.type_id].unit_class == UnitType.UnitClass.CIVILIAN:
 		return "Ranged units cannot attack civilians"
 	return ""

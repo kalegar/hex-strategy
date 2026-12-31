@@ -76,15 +76,22 @@ static func _city_sight(state: GameState, rules: Ruleset, city_id: int) -> int:
 static func unit_sight(
 	state: GameState, rules: Ruleset, unit: Unit
 ) -> Dictionary[Vector2i, bool]:
-	var reach: int = rules.units[unit.type_id].sight
-	if not state.map.keeps_sights:
-		return _trace(state.map, rules, unit.position, reach)
-	var key: Vector3i = Vector3i(unit.position.x, unit.position.y, reach)
-	if not state.map.sights.has(key):
-		var traced: Dictionary[Vector2i, bool] = _trace(state.map, rules, unit.position, reach)
+	return sight_from(state.map, rules, unit.position, rules.units[unit.type_id].sight)
+
+
+## The hexes within `reach` that have a clear line from this one. Read-only if the
+## map keeps it.
+static func sight_from(
+	map: GameMap, rules: Ruleset, from: Vector2i, reach: int
+) -> Dictionary[Vector2i, bool]:
+	if not map.keeps_sights:
+		return _trace(map, rules, from, reach)
+	var key: Vector3i = Vector3i(from.x, from.y, reach)
+	if not map.sights.has(key):
+		var traced: Dictionary[Vector2i, bool] = _trace(map, rules, from, reach)
 		traced.make_read_only()
-		state.map.sights[key] = traced
-	return state.map.sights[key]
+		map.sights[key] = traced
+	return map.sights[key]
 
 
 static func _trace(

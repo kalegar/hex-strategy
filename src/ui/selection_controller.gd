@@ -377,6 +377,12 @@ func _select(id: int) -> void:
 	_map_view.show_reachable(reachable)
 	_map_view.show_targets(_targets)
 	_map_view.show_swaps(_swaps)
+	var firing: Array[Vector2i] = []
+	if unit != null and unit.owner_id == player_id:
+		firing = Combat.firing_area(_state, _rules, unit)
+	elif city != null and city.owner_id == player_id:
+		firing = Combat.city_firing_area(_state, _rules, city)
+	_map_view.show_firing(firing)
 	_map_view.show_queued(_queued_path(unit))
 	_preview()
 	selection_updated.emit()

@@ -523,6 +523,7 @@ func _build_markings() -> void:
 		_add_patch("target", hex, MapView.TARGET_COLOR)
 	for hex: Vector2i in _map_view.swap_hexes():
 		_add_patch("swap", hex, MapView.SWAP_COLOR)
+	_add_firing_outline()
 	_add_route("queued", _map_view.queued_path, MapView.QUEUED_COLOR)
 	_add_route("path", _map_view.path_shown(), MapView.PATH_COLOR)
 	if not _map_view.queued_path.is_empty():
@@ -539,6 +540,24 @@ func _build_markings() -> void:
 		for hex: Vector2i in city.worked:
 			var color: Color = MapView.SELECTION_COLOR if city.locked.has(hex) else Color.WHITE
 			_add_ring("worked", hex, color, 0.3)
+
+
+## Two dashes along each outer edge of where the selection can fire.
+func _add_firing_outline() -> void:
+	if _map_view.firing_hexes().is_empty():
+		return
+	for edge: Array in MapView.outer_edges(_map_view.shown_map(), _map_view.firing_hexes()):
+		var middle: Vector3 = ground(edge[0])
+		var toward: Vector3 = (hex_to_world(edge[1]) - hex_to_world(edge[0])).normalized()
+		var across: Vector3 = toward.cross(Vector3.UP)
+		var center: Vector3 = middle + toward * (sqrt(3.0) / 2.0) + Vector3(0.0, LINE_HEIGHT, 0.0)
+		var dashes: Node3D = Node3D.new()
+		for side: float in [-1.0, 1.0]:
+			dashes.add_child(_bar(
+				center + across * side * 0.1, center + across * side * 0.4, 0.08,
+				_flat(MapView.FIRING_COLOR)
+			))
+		_mark("firing", dashes)
 
 
 func _add_patch(kind: String, hex: Vector2i, color: Color) -> void:
