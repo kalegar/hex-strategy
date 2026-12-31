@@ -8,10 +8,14 @@ class_name Connections
 
 
 ## The IDs of the player's cities connected to their capital, which is not one.
-static func connected(state: GameState, rules: Ruleset, player_id: int) -> Dictionary[int, bool]:
+## With `capital`, as things would be if it were the capital.
+static func connected(
+	state: GameState, rules: Ruleset, player_id: int, capital: City = null
+) -> Dictionary[int, bool]:
 	var result: Dictionary[int, bool] = {}
 	var cities: Array[City] = _cities_of(state, player_id)
-	var capital: City = _capital(cities)
+	if capital == null:
+		capital = _capital(cities)
 	if capital == null:
 		return result
 	var reached: Dictionary[Vector2i, bool] = {capital.position: true}
@@ -21,12 +25,12 @@ static func connected(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 	var unreached: Array[City] = []
 	for city: City in cities:
 		towns[city.position] = city
-		if city != capital and _is_port(state, rules, city):
+		if city != capital and _is_port(state, rules, city, capital):
 			unreached.append(city)
 	while not open.is_empty():
 		var hex: Vector2i = open.pop_back()
 		var here: City = towns.get(hex)
-		if here != null and not unreached.is_empty() and _is_port(state, rules, here):
+		if here != null and not unreached.is_empty() and _is_port(state, rules, here, capital):
 			var waters: Array[int] = _waters(state, rules, here)
 			for city: City in unreached.duplicate():
 				if reached.has(city.position):
@@ -57,11 +61,15 @@ static func gold(state: GameState, rules: Ruleset, city: City) -> int:
 	return amount(rules, city, _capital(_cities_of(state, city.owner_id)))
 
 
-## What the connections of all the player's cities earn a turn.
-static func total(state: GameState, rules: Ruleset, player_id: int) -> int:
+## What the connections of all the player's cities earn a turn, or would if
+## `capital` were their capital.
+static func total(
+	state: GameState, rules: Ruleset, player_id: int, capital: City = null
+) -> int:
 	var cities: Array[City] = _cities_of(state, player_id)
-	var capital: City = _capital(cities)
-	var linked: Dictionary[int, bool] = connected(state, rules, player_id)
+	if capital == null:
+		capital = _capital(cities)
+	var linked: Dictionary[int, bool] = connected(state, rules, player_id, capital)
 	var result: int = 0
 	for city: City in cities:
 		if linked.has(city.id):
@@ -102,7 +110,7 @@ static func would_link(state: GameState, rules: Ruleset, city: City) -> bool:
 		return others.any(joined)
 	# One way onto this water is enough.
 	if others.any(func(other: City) -> bool:
-		return joined.call(other) and _is_port(state, rules, other)
+		return joined.call(other) and _is_port(state, rules, other, capital)
 	):
 		return false
 	return others.any(func(other: City) -> bool: return not joined.call(other))
@@ -123,10 +131,10 @@ static func _capital(cities: Array[City]) -> City:
 	return null
 
 
-static func _is_port(state: GameState, rules: Ruleset, city: City) -> bool:
+static func _is_port(state: GameState, rules: Ruleset, city: City, capital: City) -> bool:
 	if city.buildings.any(func(id: String) -> bool: return rules.buildings[id].sea_link):
 		return true
-	return city.capital and CityRules.is_coastal(state, rules, city.position)
+	return city == capital and CityRules.is_coastal(state, rules, city.position)
 
 
 ## The bodies of explored water the city is on.

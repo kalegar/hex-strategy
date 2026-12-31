@@ -100,6 +100,7 @@ static func production(
 	# A caravan for each route it may run, once there is somebody to trade with.
 	if caravans < TradeRoutes.limit(view, rules, player_id):
 		wanted.append_array(_caravans(view, rules, player_id))
+	wanted.append_array(_palace(view, rules, player_id, city, coming))
 	wanted.append_array(buildings)
 	if affordable and soldiers < guards + rules.ai.spare_military:
 		wanted.append_array(army)
@@ -113,6 +114,45 @@ static func production(
 	if projects.is_empty() or city.queue == (projects[0] as SetProductionCommand).queue:
 		return result
 	return projects.slice(0, 1)
+
+
+## What would make this city the capital, if it is the city where that would
+## leave most gold, by enough, and nothing of the kind is on the way. None is
+## started under threat.
+static func _palace(
+	view: GameState, rules: Ruleset, player_id: int, city: City, coming: Array[String]
+) -> Array[String]:
+	var moving: Callable = func(id: String) -> bool:
+		return rules.buildings.has(id) and rules.buildings[id].moves_capital
+	if coming.any(moving):
+		return []
+	# Weighing every city is dear, so only with something to build.
+	var palaces: Array[String] = _ordered(rules.buildings, []).filter(func(id: String) -> bool:
+		return moving.call(id) and Research.item_lock_problem(view, rules, player_id, id).is_empty()
+	)
+	if palaces.is_empty():
+		return []
+	var best: City = null
+	var most: int = 0
+	var now: int = _capital_worth(view, rules, player_id, Capitals.of(view, player_id))
+	for other: City in view.cities():
+		if other.owner_id != player_id or other.capital:
+			continue
+		var gain: int = _capital_worth(view, rules, player_id, other) - now
+		if gain > most:
+			best = other
+			most = gain
+	if best != city or most < rules.ai.palace_min_gain * 100 \
+			or AiWar.threatened(view, rules, player_id).has(city):
+		return []
+	return palaces
+
+
+## What the gold that hangs on where the capital is comes to with it here, in
+## hundredths a turn: what connections earn, less what distance costs.
+static func _capital_worth(view: GameState, rules: Ruleset, player_id: int, capital: City) -> int:
+	return Connections.total(view, rules, player_id, capital) \
+			- 100 * Economy.distance_upkeep(view, rules, player_id, capital)
 
 
 ## The orders for each of these the city could be given.
@@ -294,7 +334,7 @@ static func _units(rules: Ruleset, wanted: Callable) -> Array[String]:
 ## Buildings in the order to build them. Those that earn gold go first while the
 ## AI is losing it.
 static func _buildings(view: GameState, rules: Ruleset, player_id: int) -> Array[String]:
-	# Where the capital is makes no difference yet, so it is left where it is.
+	# Whether to move the capital is judged apart. See _palace.
 	var result: Array[String] = _ordered(rules.buildings, rules.ai.build_order).filter(
 		func(id: String) -> bool: return not rules.buildings[id].moves_capital
 	)

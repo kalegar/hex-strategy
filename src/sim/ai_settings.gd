@@ -131,6 +131,9 @@ extends Resource
 @export var buy_gold_reserve: int = 50
 @export var buy_reserve_turns: int = 10
 @export var buy_skip_turns: int = 3
+## A Palace is built only where moving the capital there would leave this much
+## more gold a turn, counting what distance costs and what connections earn.
+@export var palace_min_gain: int = 2
 ## Technology IDs to research, first wanted first. Then the cheapest.
 @export var research_order: Array[String] = []
 ## Building IDs to build, first wanted first. Then the cheapest.
