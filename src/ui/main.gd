@@ -14,12 +14,12 @@ var _focus: TurnFocus
 var settings_path: String = UserSettings.PATH
 var _settings: UserSettings
 ## Per player, news of other players that they have yet to read.
-var _notices: Dictionary[int, String] = {}
+var _notices: Dictionary[int, Array] = {}
 ## Per player, attacks on them that they have yet to be told of.
 var _kept_attacks: Dictionary[int, Array] = {}
-## The message being shown: its words, and the attacks summed up after them, so
+## The message being shown: its lines, and the attacks summed up after them, so
 ## that later ones can be added.
-var _told: String = ""
+var _told: Array[MessageLine] = []
 var _attacks: Array[Dictionary] = []
 ## Offers, by ID, that have been put in front of their player.
 var _presented: Dictionary[int, bool] = {}
@@ -39,7 +39,7 @@ const AI_FRAME_MSEC: int = 8
 @onready var _tile_panel: TilePanel = $Hud/TilePanel
 @onready var _turn_bar: TurnBar = $Hud/TurnBar
 @onready var _city_screen: CityScreen = $Hud/CityScreen
-@onready var _error: Label = $Hud/Error
+@onready var _error: MessageLabel = $Hud/Error
 @onready var _outcome: OutcomeScreen = $Hud/Outcome
 @onready var _forecast: Label = $Hud/Forecast
 @onready var _unit_panel: UnitPanel = $Hud/UnitPanel
@@ -66,6 +66,7 @@ func _ready() -> void:
 		push_error(report)
 	_hotseat = Hotseat.new(_camera)
 	_keep_the_wheel_off_the_map()
+	_error.place_chosen.connect(_go_to_place)
 	# An offer waits for whatever covers the screen to go.
 	for screen: Control in [
 		_trade, _diplomacy, _research, _war_prompt, _settings_menu, _save_menu
@@ -371,6 +372,11 @@ func _present_offer() -> void:
 			return
 
 
+## To what a clicked message is about.
+func _go_to_place(hex: Vector2i) -> void:
+	_camera.center_on(_map_view.to_global(_map_view.layout.hex_to_pixel(hex)))
+
+
 ## Takes a fresh view of the game and shows it.
 func _refresh() -> void:
 	_view = _session.get_view(_viewer_id)
@@ -378,7 +384,7 @@ func _refresh() -> void:
 
 
 func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
-	var news: String = _news(player_id, events)
+	var news: Array[MessageLine] = _news(player_id, events)
 	var attacks: Array[Dictionary] = _attacks_on(events)
 	# Players sharing the screen hear again, at their next turn, what happened after
 	# they finished.
@@ -391,16 +397,19 @@ func _on_events_received(player_id: int, events: Array[GameEvent]) -> void:
 	if player_id != _viewer_id:
 		return
 	_present_offer_soon()
-	# Others, such as an AI, may act after the viewer. Each batch adds to the last.
-	if not done:
-		_clear_message()
-	_told = _join(_told, _join(describe_events(events, _viewer_id), news))
-	_attacks.append_array(attacks)
-	_show_message()
 	# Taken before the view is refreshed, to see what this changed.
 	var selected: int = _selection.selected_id
 	var was_waiting: bool = TurnFocus.needs_decision(_view, selected)
 	_view = _session.get_view(_viewer_id)
+	# Others, such as an AI, may act after the viewer. Each batch adds to the last.
+	if not done:
+		_clear_message()
+	var own: MessageLine = describe_events(events, _viewer_id, _view)
+	if own != null:
+		_told.append(own)
+	_told.append_array(news)
+	_attacks.append_array(attacks)
+	_show_message()
 	var new_turn: bool = events.any(
 		func(event: GameEvent) -> bool: return event.type == "turn_started"
 	)
@@ -471,7 +480,7 @@ func _hand_over(previous: int) -> void:
 ## The player has taken the screen.
 func _begin_turn() -> void:
 	_restore_camera()
-	_told = _notices.get(_viewer_id, "")
+	_told.assign(_notices.get(_viewer_id, []))
 	_attacks.assign(_kept_attacks.get(_viewer_id, []))
 	_notices.erase(_viewer_id)
 	_kept_attacks.erase(_viewer_id)
@@ -533,88 +542,108 @@ const NEWS_OF_OTHERS: Array[String] = [
 	"deal_withdrawn", "deal_lapsed", "agreement_cancelled",
 ]
 
-## What to tell the player about these events, or an empty string.
-static func describe_events(events: Array[GameEvent], player_id: int) -> String:
+## What to tell the player about these events, or null. The view is as they left
+## it.
+static func describe_events(
+	events: Array[GameEvent], player_id: int, view: GameState
+) -> MessageLine:
 	var text: String = ""
+	# Those of every event that says the same, by what it says.
+	var lines: Dictionary[String, MessageLine] = {}
 	for event: GameEvent in events:
+		var said: String = ""
 		if event.data.get("blocked", false):
-			text = "The unit stopped short"
+			said = "The unit stopped short"
 		match event.type:
 			"city_blocked":
-				text = "Too close to another city"
+				said = "Too close to another city"
 			"queue_blocked":
-				text = "A queued move was blocked"
+				said = "A queued move was blocked"
 			"upkeep_unpaid":
-				text = "Out of gold: upkeep is unpaid"
+				said = "Out of gold: upkeep is unpaid"
 			"unit_woken":
-				text = "A unit on alert has seen an enemy"
+				said = "A unit on alert has seen an enemy"
 			"combat":
 				if event.data["attacker"] == player_id:
-					text = describe_combat(event.data)
-	return text
+					said = describe_combat(event.data)
+		if said.is_empty():
+			continue
+		text = said
+		var line: MessageLine = lines.get_or_add(said, MessageLine.new(said))
+		line.add_place(MessageLine.place_of(event.data, view))
+	return lines.get(text)
 
 
 ## What these events say about other players, and about research, for the player
 ## they were sent to.
-func _news(player_id: int, events: Array[GameEvent]) -> String:
-	var lines: PackedStringArray = []
+func _news(player_id: int, events: Array[GameEvent]) -> Array[MessageLine]:
+	var lines: Array[MessageLine] = []
 	var view: GameState = null
 	for event: GameEvent in events:
 		# Kept with the news, so that it is not lost when the screen is handed over.
 		if event.type == "technology_researched":
-			lines.append("Researched %s" % _rules.technologies[event.data["technology_id"]].name)
+			lines.append(MessageLine.new(
+				"Researched %s" % _rules.technologies[event.data["technology_id"]].name
+			))
 			continue
-		if event.type == "unit_expelled":
-			lines.append("A unit was moved out of closed territory")
-			continue
-		if event.type == "resource_missing":
-			lines.append("%s is waiting for %s to build a %s" % [
-				event.data["city"], event.data["resource"], event.data["item"]
-			])
-			continue
-		if event.type == "route_plundered":
-			lines.append(describe_plunder(event.data, player_id))
-			continue
-		if event.type == "city_starved":
-			lines.append("%s lost a citizen to hunger" % event.data["city"])
+		var about: String = ""
+		match event.type:
+			"unit_expelled":
+				about = "A unit was moved out of closed territory"
+			"resource_missing":
+				about = "%s is waiting for %s to build a %s" % [
+					event.data["city"], event.data["resource"], event.data["item"]
+				]
+			"route_plundered":
+				about = describe_plunder(event.data, player_id)
+			"city_starved":
+				about = "%s lost a citizen to hunger" % event.data["city"]
+		if not about.is_empty():
+			if view == null:
+				view = _session.get_view(player_id)
+			var line: MessageLine = MessageLine.new(about)
+			line.add_place(MessageLine.place_of(event.data, view))
+			lines.append(line)
 			continue
 		if event.type not in NEWS_OF_OTHERS:
 			continue
 		if view == null:
 			view = _session.get_view(player_id)
 		if event.type == "players_met":
-			lines.append("You have met %s" % view.players[event.data["other_id"]].name)
+			lines.append(MessageLine.new("You have met %s" % view.players[event.data["other_id"]].name))
 			continue
 		var actor: int = event.data["player_id"]
 		var target: int = event.data["target_id"]
 		if actor == player_id:
 			# Accepting an offer that has lapsed needs saying to whoever tried.
 			if event.type == "deal_lapsed":
-				lines.append("The deal could not be honoured and has lapsed")
+				lines.append(MessageLine.new("The deal could not be honoured and has lapsed"))
 			continue
 		var who: String = view.players[actor].name
 		var whom: String = "you" if target == player_id else view.players[target].name
+		var said: String = ""
 		match event.type:
 			"war_declared":
-				lines.append("%s declared war on %s" % [who, whom])
+				said = "%s declared war on %s" % [who, whom]
 			"deal_accepted":
-				lines.append("%s accepted your offer" % who)
+				said = "%s accepted your offer" % who
 			"deal_rejected":
-				lines.append("%s turned down your offer" % who)
+				said = "%s turned down your offer" % who
 			"deal_withdrawn":
-				lines.append("%s withdrew their offer" % who)
+				said = "%s withdrew their offer" % who
 			"deal_lapsed":
-				lines.append("The deal with %s could not be honoured and has lapsed" % who)
+				said = "The deal with %s could not be honoured and has lapsed" % who
 			"agreement_cancelled":
-				lines.append("%s ended an agreement with you" % who)
+				said = "%s ended an agreement with you" % who
 			"peace_made":
-				lines.append("%s made peace with %s" % [who, whom])
-	return "\n".join(lines)
+				said = "%s made peace with %s" % [who, whom]
+		lines.append(MessageLine.new(said))
+	return lines
 
 
-func _keep_news(player_id: int, news: String) -> void:
+func _keep_news(player_id: int, news: Array[MessageLine]) -> void:
 	if not news.is_empty():
-		_notices[player_id] = _join(_notices.get(player_id, ""), news)
+		_notices.get_or_add(player_id, []).append_array(news)
 
 
 ## The attacks among these events that were made on the player they were sent to,
@@ -633,7 +662,7 @@ func _keep_attacks(player_id: int, attacks: Array[Dictionary]) -> void:
 
 
 func _clear_message() -> void:
-	_told = ""
+	_told.clear()
 	_attacks.clear()
 	_error.text = ""
 
@@ -642,7 +671,9 @@ func _show_message() -> void:
 	var names: Dictionary[int, String] = {}
 	for id: int in _view.players:
 		names[id] = _view.players[id].name
-	_error.text = _join(_told, AttackReport.summarize(_attacks, _rules, names))
+	var lines: Array[MessageLine] = _told.duplicate()
+	lines.append_array(AttackReport.lines(_attacks, _rules, names))
+	_error.show_lines(lines)
 
 
 ## Below the message, however many lines it takes: the offers, then the forecast.
@@ -652,12 +683,6 @@ func _place_forecast() -> void:
 	if _offers.visible:
 		below += _offers.get_combined_minimum_size().y + 5.0
 	_forecast.position.y = below
-
-
-static func _join(first: String, second: String) -> String:
-	if first.is_empty() or second.is_empty():
-		return first + second
-	return first + "\n" + second
 
 
 static func describe_plunder(data: Dictionary, player_id: int) -> String:

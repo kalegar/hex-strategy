@@ -9,13 +9,26 @@ class_name AttackReport
 static func summarize(
 	reports: Array[Dictionary], rules: Ruleset, names: Dictionary[int, String]
 ) -> String:
+	return "\n".join(lines(reports, rules, names).map(
+		func(line: MessageLine) -> String: return line.text
+	))
+
+
+## A line for each attacker, leading to what they hit. Never to where they fired
+## from.
+static func lines(
+	reports: Array[Dictionary], rules: Ruleset, names: Dictionary[int, String]
+) -> Array[MessageLine]:
 	var by_attacker: Dictionary[int, Array] = {}
 	for report: Dictionary in reports:
 		by_attacker.get_or_add(report["attacker"], []).append(report)
-	var sentences: PackedStringArray = []
+	var result: Array[MessageLine] = []
 	for attacker: int in by_attacker:
-		sentences.append(_sentence(names[attacker], by_attacker[attacker], rules))
-	return ". ".join(sentences)
+		var line: MessageLine = MessageLine.new(_sentence(names[attacker], by_attacker[attacker], rules))
+		for report: Dictionary in by_attacker[attacker]:
+			line.add_place(MessageLine.place_of(report, null))
+		result.append(line)
+	return result
 
 
 static func _sentence(who: String, reports: Array, rules: Ruleset) -> String:

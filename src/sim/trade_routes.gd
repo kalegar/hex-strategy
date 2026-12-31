@@ -329,6 +329,7 @@ static func _plunder(
 		audience.append(raider)
 	return GameEvent.for_each(audience, "route_plundered", {
 		"player_id": unit.owner_id, "raider_id": raider, "gold": value / 100,
+		"at": PlainData.hex_to_data(unit.position),
 	})
 
 

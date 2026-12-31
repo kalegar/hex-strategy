@@ -112,6 +112,7 @@ A **turn** ends when every living player has finished it.
 - A city can fire once a turn on an enemy military unit within its range (2) that its owner can see and that it has a clear line to from its own tile, without return fire. Its strength falls as it is wounded. It cannot fire on civilians or cities. Select the city and right-click the target; the damage is previewed. Range and strength are in `data/rules/combat.tres`. Cities do not fire on their own.
 - An attack uses up the unit's turn.
 - A player is told when they are attacked: what was hit and what they lost, with several attacks summed up for each attacker. The message never says where an attack came from. In hotseat it waits for their turn. A city losing a citizen to hunger is reported too.
+- **Finding the place.** Clicking a message about something on the map takes the camera there. Each line is clicked on its own, and one summing up several places goes to each in turn. Each attacker has its own line, which leads to what was hit, never to where the attack came from. Messages with no place take no click.
 
 ### 4.5 Cities
 
