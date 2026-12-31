@@ -298,9 +298,11 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		if state.winner == 0 and not seen.has(id) and not state.diplomacy.has_met(player_id, id):
 			continue
 		var player: PlayerState = PlayerState.new(id, state.players[id].name)
+		player.short_name = state.players[id].short_name
 		player.eliminated = state.players[id].eliminated
 		player.ai = state.players[id].ai
 		player.civilization = state.players[id].civilization
+		player.leader = state.players[id].leader
 		# Other players' treasuries stay private.
 		if id == player_id:
 			player.personality = state.players[id].personality

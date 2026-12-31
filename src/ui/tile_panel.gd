@@ -38,7 +38,7 @@ static func upkeep_line(state: GameState, rules: Ruleset, hex: Vector2i) -> Stri
 	var cost: int = rules.terrain.improvements[state.map.get_tile(hex).road_id].upkeep
 	if cost == 0:
 		return ""
-	return "Road upkeep %d gold a turn, paid by %s" % [cost, state.players[payer].name]
+	return "Road upkeep %d gold a turn, paid by %s" % [cost, state.players[payer].called()]
 
 
 static func describe(tile: Tile, catalog: TerrainCatalog, connected: bool = false) -> String:

@@ -142,7 +142,7 @@ func show_answer(accepted: bool, text: String) -> void:
 func show_terms(deal: Deal) -> void:
 	if not visible:
 		return
-	var who: String = _state.players[other_id].name
+	var who: String = _state.players[other_id].called()
 	if deal == null:
 		_answer.text = "No terms would satisfy %s" % who
 	else:
@@ -179,14 +179,14 @@ func _fill() -> void:
 	var theirs: bool = offer != null and offer.from == other_id
 	var status: PackedStringArray = []
 	if theirs:
-		status.append("%s has made you an offer" % other.name)
+		status.append("%s has made you an offer" % other.called())
 	elif offer != null:
 		status.append("Your offer is waiting for an answer")
 	if _state.diplomacy.at_war(_viewer, other_id):
 		status.append("At war: a deal must include a peace treaty")
 	_status.text = "\n".join(status)
 	_answer.visible = not _answer.text.is_empty()
-	_fill_side(false, other.name, other_id, _viewer)
+	_fill_side(false, other.called(), other_id, _viewer)
 	_fill_side(true, "You", _viewer, other_id)
 	_show_buttons()
 

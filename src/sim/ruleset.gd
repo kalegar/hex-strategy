@@ -28,6 +28,8 @@ var ai: AiSettings = AiSettings.new()
 var personalities: Dictionary[String, PersonalityType] = {}
 ## The peoples players can lead, by ID. A game without any leaves players without.
 var civilizations: Dictionary[String, CivilizationType] = {}
+## Who leads them, by ID.
+var leaders: Dictionary[String, LeaderType] = {}
 ## What is wrong with the files that were loaded. A game needs this to be empty.
 var problems: Array[String] = []
 
@@ -103,6 +105,7 @@ static func load_from(dir: String, mods_dir: String = "") -> Ruleset:
 	rules.ai = _load_settings(dir + "rules/ai.tres", rules.ai, found) as AiSettings
 	rules._load_personalities(dir, mods_dir, found)
 	rules._load_civilizations(dir, mods_dir, found)
+	rules._load_leaders(dir, mods_dir, found)
 	found.append_array(rules.check())
 	return rules
 
@@ -254,6 +257,35 @@ func _load_civilizations(dir: String, mods_dir: String, found: Array[String]) ->
 			label + ": a city name is blank", found
 		)
 		civilizations[label.get_file().get_basename()] = civilization
+
+
+## Needs the civilizations and personalities loaded first.
+func _load_leaders(dir: String, mods_dir: String, found: Array[String]) -> void:
+	var gathered: Dictionary[String, Resource] = Definitions.gather(
+		dir, mods_dir, "leaders", LeaderType, "leader", found
+	)
+	for label: String in gathered:
+		var leader: LeaderType = gathered[label] as LeaderType
+		_require(not leader.name.is_empty(), label + ": the name is missing", found)
+		_require(
+			civilizations.has(leader.civilization),
+			"%s: there is no civilization '%s'" % [label, leader.civilization], found
+		)
+		_require(
+			personalities.has(leader.personality),
+			"%s: there is no personality '%s'" % [label, leader.personality], found
+		)
+		leaders[label.get_file().get_basename()] = leader
+
+
+## The IDs of those who lead a civilization, in order.
+func leaders_of(civilization: String) -> Array[String]:
+	var found: Array[String] = []
+	for id: String in leaders:
+		if leaders[id].civilization == civilization:
+			found.append(id)
+	found.sort()
+	return found
 
 
 ## Sets one AI setting from plain data. Returns why the value will not do, or an

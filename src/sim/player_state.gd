@@ -4,6 +4,8 @@ extends RefCounted
 
 var id: int
 var name: String
+## What a sentence calls them, where that is shorter than the name. See called().
+var short_name: String = ""
 ## Shared by all of the player's cities.
 var gold: int = 0
 ## Hundredths of a gold earned by trade routes, not yet enough to make one.
@@ -30,6 +32,8 @@ var ai: bool = false
 var personality: String = ""
 ## The ID of the civilization the player leads, or none.
 var civilization: String = ""
+## The ID of that civilization's leader the player is, or none.
+var leader: String = ""
 
 
 func _init(player_id: int = 0, player_name: String = "") -> void:
@@ -37,12 +41,19 @@ func _init(player_id: int = 0, player_name: String = "") -> void:
 	name = player_name
 
 
+## The name to use in a sentence: "Galand", where `name` is "Elves (Galand)".
+func called() -> String:
+	return name if short_name.is_empty() else short_name
+
+
 func to_dict() -> Dictionary:
 	return {
-		"id": id, "name": name, "gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
+		"id": id, "name": name, "short_name": short_name,
+		"gold": gold, "trade_fraction": trade_fraction, "unpaid_turns": unpaid_turns,
 		"culture": culture, "faith": faith,
 		"eliminated": eliminated, "ai": ai, "personality": personality,
-		"civilization": civilization, "researched": researched.duplicate(),
+		"civilization": civilization, "leader": leader,
+		"researched": researched.duplicate(),
 		"research_queue": research_queue.duplicate(),
 		"research_points": research_points.duplicate(), "science_stored": science_stored,
 	}
@@ -65,6 +76,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	var name_string: String = player_name
 	var player: PlayerState = PlayerState.new(id_number, name_string)
 	player.gold = treasury
+	# Missing from saves made before names had a short form.
+	var short: Variant = dictionary.get("short_name", "")
+	if typeof(short) != TYPE_STRING:
+		return null
+	player.short_name = short
 	var fraction: Variant = PlainData.read_int(dictionary, "trade_fraction")
 	if fraction == null:
 		return null
@@ -86,6 +102,11 @@ static func from_dict(input: Variant) -> PlayerState:
 	if typeof(people) != TYPE_STRING:
 		return null
 	player.civilization = people
+	# Missing from saves made before there were leaders.
+	var head: Variant = dictionary.get("leader", "")
+	if typeof(head) != TYPE_STRING:
+		return null
+	player.leader = head
 	# Missing from saves made before there was Culture.
 	var made: Variant = PlainData.to_int_or_null(dictionary.get("culture", 0))
 	if made == null:
