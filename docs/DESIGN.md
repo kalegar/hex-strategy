@@ -346,7 +346,7 @@ Simulation (rules and game state; no nodes, no rendering, no input)
 - All randomness comes from a generator stored in the game state.
 - Entities refer to each other by integer ID, not object reference.
 - The whole state serializes to plain data, for saves, reconnection and tests.
-- Saves are versioned JSON files. A file is checked before use, and only registered types can be created from it.
+- Saves are versioned JSON files. A file is checked before use, and only registered types can be created from it. One that names what does not exist, or holds an amount play could not lead to, is refused as damaged. A file may be up to 256 MB, and a game too large for that is not written.
 - It runs headless, so a dedicated server uses the same code.
 
 ### 7.3 Multiplayer readiness

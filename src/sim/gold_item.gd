@@ -21,6 +21,10 @@ func has_amount() -> bool:
 	return true
 
 
+func fits(_state: GameState, _rules: Ruleset) -> bool:
+	return amount > 0
+
+
 func public_problem(_state: GameState, _rules: Ruleset, _giver: int, _receiver: int) -> String:
 	return "" if amount > 0 else "The amount must be more than 0"
 
