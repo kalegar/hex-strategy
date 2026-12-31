@@ -31,12 +31,11 @@ static func embarked_movement(state: GameState, rules: Ruleset, owner: int) -> i
 			+ Research.bonus(state, rules, owner, Research.EMBARKED_MOVEMENT)
 
 
-## Whether two units of one player are too alike to share the hex. Trade units
-## never are. On water a ship
-## and an embarked unit of the same class can.
+## Whether two units of one player are too alike to share the hex, which only
+## military units are. On water a ship and an embarked unit can share.
 static func crowds(
 	state: GameState, rules: Ruleset, a: UnitType, b: UnitType, hex: Vector2i
 ) -> bool:
-	if a.unit_class != b.unit_class or a.unit_class == UnitType.UnitClass.TRADE:
+	if a.unit_class != b.unit_class or a.unit_class != UnitType.UnitClass.MILITARY:
 		return false
 	return a.naval == b.naval or not rules.terrain.is_water(state.map.get_tile(hex))
