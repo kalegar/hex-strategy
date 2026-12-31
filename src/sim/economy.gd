@@ -26,9 +26,15 @@ static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 ## Gold a turn for the roads the player pays for.
 static func road_upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 	var total: int = 0
+	# Gathered once, as asking for the city on each road would look through every
+	# unit each time.
+	var towns: Dictionary[Vector2i, bool] = {}
+	for city: City in state.cities():
+		towns[city.position] = true
 	for hex: Vector2i in state.map.tiles:
 		var tile: Tile = state.map.tiles[hex]
-		if not tile.road_id.is_empty() and road_payer(state, hex) == player_id:
+		if not tile.road_id.is_empty() and not towns.has(hex) \
+				and _holder_or_builder(state, hex) == player_id:
 			total += rules.terrain.improvements[tile.road_id].upkeep
 	return total
 
@@ -39,8 +45,12 @@ static func road_payer(state: GameState, hex: Vector2i) -> int:
 	var tile: Tile = state.map.get_tile(hex)
 	if tile.road_id.is_empty() or state.city_at(hex) != null:
 		return 0
+	return _holder_or_builder(state, hex)
+
+
+static func _holder_or_builder(state: GameState, hex: Vector2i) -> int:
 	var owner: int = state.owner_of(hex)
-	return owner if owner != 0 else tile.road_builder
+	return owner if owner != 0 else state.map.get_tile(hex).road_builder
 
 
 ## The whole gold a turn the player is better off by, after upkeep and what they

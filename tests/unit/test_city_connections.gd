@@ -141,6 +141,33 @@ func test_road_and_sea_links_chain() -> void:
 	assert_true(Connections.connected(_state, _rules, _a).has(inland.id))
 
 
+func test_newly_explored_water_is_counted() -> void:
+	_town.buildings.append("lighthouse")
+	var gap: Array[Vector2i] = []
+	for row: int in range(6, 9):
+		gap.append(_at(7, row))
+		_state.explored[_a].erase(gap[-1])
+	assert_false(_connected())
+	for hex: Vector2i in gap:
+		_state.explored[_a][hex] = true
+	assert_true(_connected())
+
+
+func test_ports_on_two_seas_connect() -> void:
+	# A second sea along the top, with its own pair of ports.
+	for column: int in 20:
+		_state.map.get_tile(_at(column, 0)).terrain_id = "water"
+	var north: City = CityRules.found(_state, _rules, _a, _at(3, 1))
+	var far: City = CityRules.found(_state, _rules, _a, _at(12, 1))
+	for row: int in range(2, 5):
+		_state.map.get_tile(_at(3, row)).road_id = "road"
+	_see_all()
+	for city: City in [north, far, _town, _state.city_at(_at(3, 5))]:
+		city.buildings.append("lighthouse")
+	var linked: Dictionary[int, bool] = Connections.connected(_state, _rules, _a)
+	assert_eq([linked.has(_town.id), linked.has(north.id), linked.has(far.id)], [true, true, true])
+
+
 func test_a_lighthouse_needs_the_coast() -> void:
 	var inland: City = CityRules.found(_state, _rules, _a, _at(10, 1))
 	assert_ne(

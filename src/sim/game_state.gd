@@ -26,6 +26,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Set on a snapshot that nothing will change, such as a player's view, so that
 ## what a player can see is worked out once. See Visibility.visible_hexes.
 var keeps_sight: bool = false
+## What Connections has worked out about each player's explored water, by player
+## ID. A session shares it with the views it makes.
+var water_bodies: Dictionary[int, Array] = {}
 ## What has been worked out, by player.
 var kept_sight: Dictionary[int, Dictionary] = {}
 ## The tiles each city would work left to the rules, by city ID, kept likewise.
