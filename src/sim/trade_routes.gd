@@ -323,6 +323,7 @@ static func _plunder(
 		value = rules.trade.domestic_plunder_gold * 100 if unit.route.is_domestic() \
 				else unit.route.rate * unit.route.turns
 		pay(state, raider, value)
+		WarScore.unit_lost(state, rules, unit.type_id, unit.owner_id, raider)
 	state.remove_entity(unit.id)
 	var audience: Array[int] = [unit.owner_id]
 	if raider != unit.owner_id:

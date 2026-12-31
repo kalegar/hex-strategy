@@ -18,6 +18,9 @@ extends Resource
 ## How far a city can fire, once a turn, on an enemy unit it can see.
 @export var city_range: int = 2
 @export var city_ranged_strength: int = 15
+@export_group("War score")
+## What a turn of spending more gold than comes in takes from a war score.
+@export var war_score_losing_gold: int = 10
 @export_group("Units")
 ## Health regained each turn by a unit that does nothing, by whose territory it
 ## stands in. Hostile is a player at war with the unit's owner; neutral is

@@ -94,6 +94,11 @@ extends Resource
 ## A city that would change hands is worth less by the gold its distance from the
 ## capital would cost over this many turns.
 @export var city_value_upkeep_turns: int = 15
+## What it asks for peace moves by this percent of its war score.
+@export var war_score_price_percent: int = 50
+## With a war score this far below nothing, it gives in: it takes and offers plain
+## peace, however its army compares.
+@export var war_score_give_in: int = 300
 ## Deals at peace are judged by the values above. What comes to it over time counts
 ## for this many turns, as war can end it, and what it gives for all of them.
 @export var deal_receive_turns: int = 15
