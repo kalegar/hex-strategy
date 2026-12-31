@@ -27,9 +27,13 @@ static func upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
 			+ distance_upkeep(state, rules, player_id)
 
 
-## Gold a turn for all the player's cities that are far from their capital.
-static func distance_upkeep(state: GameState, rules: Ruleset, player_id: int) -> int:
-	var capital: City = Capitals.of(state, player_id)
+## Gold a turn for all the player's cities that are far from their capital, or
+## would be if `capital` were it.
+static func distance_upkeep(
+	state: GameState, rules: Ruleset, player_id: int, capital: City = null
+) -> int:
+	if capital == null:
+		capital = Capitals.of(state, player_id)
 	if capital == null:
 		return 0
 	var total: int = 0

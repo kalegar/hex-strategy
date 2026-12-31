@@ -48,6 +48,7 @@ peace_luxury_value = 2
 peace_city_value = 200
 peace_citizen_value = 50
 peace_borders_value = 10
+palace_min_gain = 2
 workers_per_city = 0
 research_order = Array[String]([])
 build_order = Array[String](["monument", "granary", "workshop", "market", "walls"])
