@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://src/ui/trade_screen.gd" id="16"]
 [ext_resource type="Script" path="res://src/ui/offer_list.gd" id="17"]
 [ext_resource type="Script" path="res://src/ui/war_prompt.gd" id="18"]
+[ext_resource type="Script" path="res://src/ui/message_label.gd" id="19"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1")
@@ -132,7 +133,10 @@ offset_left = 12.0
 offset_top = 40.0
 offset_right = 1000.0
 offset_bottom = 63.0
+mouse_filter = 0
+mouse_default_cursor_shape = 2
 autowrap_mode = 3
+script = ExtResource("19")
 
 [node name="Offers" type="VBoxContainer" parent="Hud"]
 visible = false

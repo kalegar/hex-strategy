@@ -128,6 +128,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			drag(-motion.relative / zoom.x)
 
 
+## Centers on a point, as far as the area allows.
+func center_on(point: Vector2) -> void:
+	_move_to(point)
+
+
 ## Centers on a point, unless it is already comfortably on screen.
 func bring_into_view(point: Vector2) -> void:
 	if period > 0.0:

@@ -251,7 +251,9 @@ static func process_turn(
 		city.food_stored = 0
 		if city.population > 1:
 			city.population -= 1
-			events.append(GameEvent.new("city_starved", {"city": city.name}, city.owner_id))
+			events.append(GameEvent.new(
+				"city_starved", {"city_id": city.id, "city": city.name}, city.owner_id
+			))
 	var made: int = culture(rules, city) + Happiness.culture_bonus(rules, happiness)
 	state.players[city.owner_id].culture += made
 	state.players[city.owner_id].faith += faith(rules, city)

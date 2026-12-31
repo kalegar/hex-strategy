@@ -143,7 +143,7 @@ func test_several_attacks_without_losses_name_what_was_hit() -> void:
 func test_each_attacker_is_told_apart() -> void:
 	assert_eq(_say([
 		_report(1, {"id": 7, "unit": "warrior"}, 5), _report(3, {"id": 7, "unit": "warrior"}, 6),
-	]), "Ada attacked your Warrior (5 damage). Cy attacked your Warrior (6 damage)")
+	]), "Ada attacked your Warrior (5 damage)\nCy attacked your Warrior (6 damage)")
 
 
 # Starving
