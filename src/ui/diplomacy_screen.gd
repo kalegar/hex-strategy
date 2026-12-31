@@ -10,6 +10,8 @@ signal cancel_agreement_pressed(target_id: int, kind: String, giver_id: int)
 
 ## The player being dealt with.
 var other_id: int = 0
+## Set before the screen is used, to name civilizations.
+var rules: Ruleset
 
 var _title: Label
 var _status: Label = Label.new()
@@ -47,6 +49,10 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	var other: PlayerState = state.players[other_id]
 	var at_war: bool = state.diplomacy.at_war(viewer_id, other_id)
 	_title.text = other.name
+	var civilization: CivilizationType = null if rules == null \
+			else rules.civilizations.get(other.civilization)
+	if civilization != null:
+		_title.text += " (%s)" % civilization.name
 	_status.text = "At war" if at_war else "At peace"
 	var truce: int = state.diplomacy.truce_turns(viewer_id, other_id)
 	if truce > 0:

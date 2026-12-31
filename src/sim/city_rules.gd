@@ -152,7 +152,7 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 	city.founder = owner
 	city.position = hex
 	city.health = rules.combat.city_health
-	city.name = _new_name(state, owner)
+	city.name = _new_name(state, rules, owner)
 	# Cities are never destroyed, so an existing capital means this is not the first.
 	if not state.cities().any(func(c: City) -> bool: return c.capital_of == owner):
 		city.capital_of = owner
@@ -174,8 +174,13 @@ static func found(state: GameState, rules: Ruleset, owner: int, hex: Vector2i) -
 
 ## The player's first numbered name that no city has. Cities are never
 ## destroyed, so every name used is still on one of them.
-static func _new_name(state: GameState, owner: int) -> String:
+static func _new_name(state: GameState, rules: Ruleset, owner: int) -> String:
 	var used: Array = state.cities().map(func(c: City) -> String: return c.name)
+	var civilization: CivilizationType = rules.civilizations.get(state.players[owner].civilization)
+	if civilization != null:
+		for name: String in civilization.city_names:
+			if not used.has(name):
+				return name
 	var number: int = 1
 	while used.has("%s city %d" % [state.players[owner].name, number]):
 		number += 1

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CivilizationType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/civilization_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "humans"
+name = "Humans"
+color = Color(0.753, 0.224, 0.169, 1)
+city_names = Array[String](["Aldermont", "Kingsbridge", "Harrowfield", "Westmere", "Coldbrook", "Fairhaven", "Oakhurst", "Ravensford", "Millbury", "Highcastle", "Ashby Cross", "Thornwick"])

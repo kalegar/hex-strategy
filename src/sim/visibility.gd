@@ -252,10 +252,10 @@ static func view_data(
 	# Borders are as they are in sight, and as last seen elsewhere.
 	for hex: Vector2i in state.territory:
 		if visible.has(hex):
-			_claim_in_view(view, hex, state.territory[hex])
+			_claim_in_view(state, view, hex, state.territory[hex])
 	for hex: Vector2i in memory.territory:
 		if not visible.has(hex) and memory.territory[hex].x != player_id:
-			_claim_in_view(view, hex, memory.territory[hex])
+			_claim_in_view(state, view, hex, memory.territory[hex])
 	# The real counter would hint at how much others have built.
 	view._next_id = highest_id + 1
 	view.explored[player_id] = explored
@@ -300,6 +300,7 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 		var player: PlayerState = PlayerState.new(id, state.players[id].name)
 		player.eliminated = state.players[id].eliminated
 		player.ai = state.players[id].ai
+		player.civilization = state.players[id].civilization
 		# Other players' treasuries stay private.
 		if id == player_id:
 			player.personality = state.players[id].personality
@@ -327,8 +328,13 @@ static func _add_players(state: GameState, view: GameState, player_id: int) -> v
 
 
 ## A border in sight shows even if its owner has not been met, but not their
-## name. The city is left out of a claim if the view does not include it.
-static func _claim_in_view(view: GameState, hex: Vector2i, claim: Vector2i) -> void:
+## name. Their civilization is told, as the border is in its color. The city is
+## left out of a claim if the view does not include it.
+static func _claim_in_view(
+	state: GameState, view: GameState, hex: Vector2i, claim: Vector2i
+) -> void:
 	if not view.players.has(claim.x):
-		view.players[claim.x] = PlayerState.new(claim.x, "")
+		var unnamed: PlayerState = PlayerState.new(claim.x, "")
+		unnamed.civilization = state.players[claim.x].civilization
+		view.players[claim.x] = unnamed
 	view.claim(hex, claim.x, claim.y if view.entities.has(claim.y) else 0)

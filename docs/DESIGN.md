@@ -325,7 +325,11 @@ A player with no cities and no settlers is eliminated, and their remaining units
 
 ## 6. Civilizations
 
-The full game has distinct fantasy civilizations, each with a unique ability and at least one unique unit or building. The MVP has two that differ only in name and colour. The roster is still to be designed.
+The full game has distinct fantasy civilizations, each with a unique ability and at least one unique unit or building. So far there are four, Humans, Elves, Dwarves and Orcs, which differ only in name, colour and city names. Abilities, units and buildings are still to be designed.
+
+Each player's civilization is chosen on the setup screen when a new game is begun, and no two players have the same one. Random, the default, takes one that is not in use, decided by the game's seed; this is also how a computer player gets one unless one is chosen for it. A player's units, cities and borders are in their civilization's colour, and their cities take its names in the order founded, then numbers once those run out. A civilization is shown on the diplomacy screen for a player who has been met. The border of one not yet met is in their colour, which tells that much.
+
+Games saved before there were civilizations keep colours by seat and numbered cities. Civilizations are data, in `data/civilizations/`.
 
 ## 7. Technical architecture
 

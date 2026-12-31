@@ -14,7 +14,7 @@ In the Godot project manager, choose **Import** and select `project.godot`. Pres
 
 ## Playing
 
-The start screen offers a two-player game, with both players at this machine taking turns, or a game against the computer. Enter names first if you like.
+The start screen offers a two-player game, with both players at this machine taking turns, or a game against the computer. Enter names first if you like. Then choose each player's civilization, or leave it at Random, and start the game.
 
 The computer opponent is still being built: it founds cities, builds, researches, improves its land, explores, trades, uses ships, makes deals and goes to war.
 

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CivilizationType" format=3]
+
+[ext_resource type="Script" path="res://src/sim/civilization_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "orcs"
+name = "Orcs"
+color = Color(0.424, 0.231, 0.71, 1)
+city_names = Array[String](["Gorzug", "Skullmoor", "Vargash", "Bloodfen", "Krag Muzga", "Ashmaw", "Drokk Hold", "Bonepit", "Urzak", "Blackfang", "Snagrot", "Mogdura"])

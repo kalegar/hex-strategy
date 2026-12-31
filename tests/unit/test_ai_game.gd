@@ -28,6 +28,7 @@ func after_all() -> void:
 
 func test_the_start_screen_offers_a_computer_opponent() -> void:
 	_button(_main.get_node("Hud/Start"), VERSUS).pressed.emit()
+	_button(_main.get_node("Hud/Setup"), "Start game").pressed.emit()
 	assert_false((_main.get_node("Hud/Start") as StartScreen).visible)
 	assert_false(_state().players[1].ai)
 	assert_true(_state().players[2].ai)
@@ -40,12 +41,14 @@ func test_names_entered_are_used_against_the_computer() -> void:
 	(edits[0] as LineEdit).text = "Ada"
 	(edits[1] as LineEdit).text = "Deep"
 	_button(_main.get_node("Hud/Start"), VERSUS).pressed.emit()
+	_button(_main.get_node("Hud/Setup"), "Start game").pressed.emit()
 	assert_eq(_state().players[1].name, "Ada")
 	assert_eq(_state().players[2].name, "Deep")
 
 
 func test_the_two_player_game_is_still_between_humans() -> void:
 	_button(_main.get_node("Hud/Start"), "New two-player game").pressed.emit()
+	_button(_main.get_node("Hud/Setup"), "Start game").pressed.emit()
 	assert_false(_state().players[2].ai)
 	assert_true(_handover().visible)
 
