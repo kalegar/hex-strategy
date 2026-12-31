@@ -13,7 +13,9 @@ const VERSION: int = 11
 const ALSO_LOADS: Array[int] = [4, 5, 6, 7, 8, 9, 10]
 const DIR: String = "user://saves"
 const EXTENSION: String = ".json"
-const MAX_BYTES: int = 16 * 1024 * 1024
+## Far above any real game, to leave room for mods: the largest map with 8
+## players, fully explored, is 19 MB. It stops a huge file from being read in.
+const MAX_BYTES: int = 256 * 1024 * 1024
 
 
 class Result:
@@ -54,8 +56,13 @@ static func list(dir: String) -> Array[String]:
 
 
 ## Returns why it failed, or an empty string. A failure leaves any earlier save
-## of the same name as it was.
-static func write(path: String, state: GameState) -> String:
+## of the same name as it was. A game too large to load is not written.
+static func write(path: String, state: GameState, max_bytes: int = MAX_BYTES) -> String:
+	var text: String = JSON.stringify(
+		{"format": FORMAT, "version": VERSION, "state": state.to_dict()}
+	)
+	if text.to_utf8_buffer().size() > max_bytes:
+		return "The game is too large to save"
 	var made: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if made != OK:
 		return "Could not create the save folder: " + error_string(made)
@@ -63,9 +70,7 @@ static func write(path: String, state: GameState) -> String:
 	var file: FileAccess = FileAccess.open(partial, FileAccess.WRITE)
 	if file == null:
 		return "Could not write the save: " + error_string(FileAccess.get_open_error())
-	var stored: bool = file.store_string(JSON.stringify(
-		{"format": FORMAT, "version": VERSION, "state": state.to_dict()}
-	))
+	var stored: bool = file.store_string(text)
 	file.close()
 	if not stored:
 		DirAccess.remove_absolute(partial)
@@ -109,11 +114,14 @@ static func read(path: String, rules: Ruleset, entity_types: TypeRegistry) -> Re
 	return result
 
 
-## Whether everything the state refers to exists, in the rules or on its map.
+## Whether everything the state refers to exists, in the rules, on its map or in
+## the game, and every amount is one that play could have led to.
 static func _fits(state: GameState, rules: Ruleset) -> bool:
 	if state.players.is_empty() or (state.winner != 0 and not state.players.has(state.winner)):
 		return false
 	if state.map.tiles.is_empty() or not state.map.validate(rules.terrain).is_empty():
+		return false
+	if state.turn < 1 or not _diplomacy_fits(state, rules):
 		return false
 	for remembered: Dictionary in state.sightings.values():
 		for seen: Sighting in remembered.values():
@@ -127,9 +135,9 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 		if unit != null:
 			if not rules.units.has(unit.type_id) or not state.map.tiles.has(unit.position):
 				return false
-			if unit.route != null and not unit.route.path.all(
-				func(hex: Vector2i) -> bool: return state.map.tiles.has(hex)
-			):
+			if unit.health < 1 or unit.moves_left < 0:
+				return false
+			if unit.route != null and not _route_fits(unit.route, state):
 				return false
 			if unit.goal != null and not state.map.tiles.has(unit.goal):
 				return false
@@ -138,6 +146,15 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 				return false
 		elif city != null:
 			if not state.map.tiles.has(city.position):
+				return false
+			if city.population < 1 or city.health < 1 or city.food_stored < 0 \
+					or city.border_progress < 0:
+				return false
+			# Either may be 0, for none.
+			for player_id: int in [city.founder, city.capital_of]:
+				if player_id != 0 and not state.players.has(player_id):
+					return false
+			if not city.holding.is_empty() and not rules.is_item(city.holding):
 				return false
 			for item: String in city.queue + city.saved_production.keys():
 				if not rules.is_item(item):
@@ -155,6 +172,12 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 		if not _memory_fits(memory, state, rules):
 			return false
 	for player: PlayerState in state.players.values():
+		var amounts: Array = [
+			player.gold, player.trade_fraction, player.unpaid_turns, player.culture,
+			player.faith, player.science_stored,
+		] + player.research_points.values()
+		if amounts.any(func(amount: int) -> bool: return amount < 0):
+			return false
 		if not player.personality.is_empty() and not rules.personalities.has(player.personality):
 			return false
 		var named: Array = player.researched + player.research_queue + player.research_points.keys()
@@ -162,6 +185,31 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			return false
 		if player.research_queue.any(func(id: String) -> bool: return player.researched.has(id)):
 			return false
+	return true
+
+
+static func _route_fits(route: TradeRoute, state: GameState) -> bool:
+	return state.get_entity(route.home_id) is City and state.get_entity(route.target_id) is City \
+			and route.turns_left > 0 and route.rate >= 0 and route.food >= 0 \
+			and route.production >= 0 \
+			and route.path.all(func(hex: Vector2i) -> bool: return state.map.tiles.has(hex))
+
+
+static func _diplomacy_fits(state: GameState, rules: Ruleset) -> bool:
+	for agreement: Agreement in state.diplomacy.agreements():
+		if agreement.amount < 0 or agreement.turns_left < 1:
+			return false
+		if agreement.kind.begins_with(Agreement.RESOURCE_PREFIX) and not rules.terrain.resources.has(
+			agreement.kind.trim_prefix(Agreement.RESOURCE_PREFIX)
+		):
+			return false
+	for a: int in state.players:
+		for b: int in state.players:
+			var offer: Deal = state.diplomacy.offer_between(a, b) if a < b else null
+			if offer != null and not (offer.gives + offer.asks).all(
+				func(item: DealItem) -> bool: return item.fits(state, rules)
+			):
+				return false
 	return true
 
 
@@ -173,5 +221,5 @@ static func _memory_fits(memory: PlayerMemory, state: GameState, rules: Ruleset)
 		if not state.map.tiles.has(hex):
 			return false
 	return memory.cities.values().all(
-		func(city: City) -> bool: return state.map.tiles.has(city.position)
+		func(city: City) -> bool: return state.map.tiles.has(city.position) and city.population >= 1
 	)

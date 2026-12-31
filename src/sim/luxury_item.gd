@@ -22,6 +22,11 @@ func label(_state: GameState) -> String:
 	return "%s (luxury)" % resource_id.capitalize()
 
 
+func fits(_state: GameState, rules: Ruleset) -> bool:
+	var type: ResourceType = rules.terrain.resources.get(resource_id)
+	return type != null and type.kind == ResourceType.Kind.LUXURY
+
+
 ## What the giver has is private. What they already give the receiver is not.
 func public_problem(state: GameState, rules: Ruleset, giver: int, receiver: int) -> String:
 	var type: ResourceType = rules.terrain.resources.get(resource_id)

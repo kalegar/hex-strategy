@@ -56,6 +56,12 @@ static func problem_with_side(
 @abstract func options(state: GameState, rules: Ruleset, giver: int) -> Array[DealItem]
 
 
+## Whether what it names exists and its amount makes sense, so that a saved
+## offer holding it can be played.
+func fits(_state: GameState, _rules: Ruleset) -> bool:
+	return true
+
+
 ## Items with the same key cannot both be on one side of a deal.
 func key() -> String:
 	return type_name()

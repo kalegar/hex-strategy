@@ -24,6 +24,10 @@ func label(state: GameState) -> String:
 	return "City: " + (city.name if city != null else city_name)
 
 
+func fits(state: GameState, _rules: Ruleset) -> bool:
+	return state.get_entity(city_id) is City
+
+
 ## A receiver can only name a city they know of, so that guessing IDs tells
 ## nothing.
 func public_problem(state: GameState, _rules: Ruleset, giver: int, _receiver: int) -> String:

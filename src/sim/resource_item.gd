@@ -27,6 +27,11 @@ func has_amount() -> bool:
 	return true
 
 
+func fits(_state: GameState, rules: Ruleset) -> bool:
+	var type: ResourceType = rules.terrain.resources.get(resource_id)
+	return type != null and type.kind == ResourceType.Kind.STRATEGIC and amount > 0
+
+
 ## What the giver has is private, so it is not judged here.
 func public_problem(_state: GameState, rules: Ruleset, _giver: int, _receiver: int) -> String:
 	var type: ResourceType = rules.terrain.resources.get(resource_id)
