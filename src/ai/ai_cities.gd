@@ -258,8 +258,9 @@ static func _is_boxed_in(view: GameState, rules: Ruleset, player_id: int) -> boo
 	)
 	if founders.is_empty() or own.is_empty() or own.size() >= target(view, rules):
 		return false
+	# Land it cannot pay for yet is still land, so money does not come into it.
 	return not own.any(func(city: City) -> bool:
-		return AiUnits.has_room(view, rules, player_id, founders[0], city)
+		return AiUnits.has_room(view, rules, player_id, founders[0], city, false)
 	)
 
 
@@ -360,6 +361,17 @@ static func _income(view: GameState, rules: Ruleset, player_id: int) -> int:
 	return total
 
 
+## How far from its capital the AI can pay for another city, counting what that
+## city's own tile would bring in. One that costs nothing is always within it.
+static func settle_range(view: GameState, rules: Ruleset, player_id: int) -> int:
+	var per: int = rules.economy.distance_per_gold
+	if per <= 0:
+		return Economy.UNLIMITED_DISTANCE
+	var spare: int = _income(view, rules, player_id) + rules.city.center_gold \
+			- Economy.upkeep(view, rules, player_id) - rules.ai.min_gold_per_turn
+	return rules.economy.capital_free_distance + maxi(0, spare) * per
+
+
 ## Whether the treasury can carry one military unit more than `military`.
 static func _can_pay_another(
 	view: GameState, rules: Ruleset, player_id: int, military: int
@@ -368,5 +380,6 @@ static func _can_pay_another(
 	if paid <= 0:
 		return true
 	var left: int = _income(view, rules, player_id) - paid * rules.economy.military_upkeep \
-			- Economy.road_upkeep(view, rules, player_id)
+			- Economy.road_upkeep(view, rules, player_id) \
+			- Economy.distance_upkeep(view, rules, player_id)
 	return left >= rules.ai.min_gold_per_turn

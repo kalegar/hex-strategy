@@ -99,6 +99,12 @@ static func describe_stats(state: GameState, city: City, rules: Ruleset) -> Stri
 			if Connections.connected(state, rules, city.owner_id).has(city.id)
 			else "Not connected to the capital"
 		)
+	var distant: int = Economy.city_distance_upkeep(state, rules, city)
+	if distant > 0:
+		lines.insert(
+			lines.find("Gold %d a turn" % (yields.gold + Connections.whole(link))) + 1,
+			"Distance from the capital: -%d gold" % distant
+		)
 	var delivered: Yields = TradeRoutes.delivered(state, city)
 	if delivered.food > 0 or delivered.production > 0:
 		# Under the production, where it is part of the figure above.

@@ -7,6 +7,11 @@ extends Resource
 @export var free_military_units: int = 10
 ## Gold a turn for each military unit beyond that.
 @export var military_upkeep: int = 1
+## A city this many tiles from its owner's capital, or nearer, costs nothing.
+@export var capital_free_distance: int = 6
+## Beyond that, a gold a turn for every this many tiles, or part of them. 0 for
+## no such cost.
+@export var distance_per_gold: int = 4
 @export_group("Buying")
 ## A building costs this many times its production cost in gold.
 @export var building_price_multiple: int = 4
