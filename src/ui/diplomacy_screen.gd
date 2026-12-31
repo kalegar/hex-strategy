@@ -60,6 +60,11 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	_leader.visible = leader != null and not other.name.contains("(%s)" % leader.name)
 	_leader.text = "Led by " + leader.name if _leader.visible else ""
 	_status.text = "At war" if at_war else "At peace"
+	if at_war:
+		_status.text += "\nWar score: you %+d, %s %+d" % [
+			state.diplomacy.war_score(viewer_id, other_id), other.called(),
+			state.diplomacy.war_score(other_id, viewer_id),
+		]
 	var truce: int = state.diplomacy.truce_turns(viewer_id, other_id)
 	if truce > 0:
 		_status.text += "\n" + DeclareWarCommand.held_by_peace(truce)

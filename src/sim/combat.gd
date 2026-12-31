@@ -233,6 +233,7 @@ static func resolve(
 		outcome["dealt"] = mini(dealt, unit.health)
 		unit.health -= dealt
 		if unit.health <= 0:
+			WarScore.unit_lost(state, rules, unit.type_id, unit.owner_id, attacker.owner_id)
 			state.remove_entity(unit.id)
 			outcome["destroyed"] = true
 			# The winner of a fight survives it.
@@ -246,6 +247,7 @@ static func resolve(
 	attacker.health -= taken
 	outcome["taken"] = taken
 	if attacker.health <= 0:
+		WarScore.unit_lost(state, rules, attacker.type_id, attacker.owner_id, target.owner_id)
 		state.remove_entity(attacker.id)
 		outcome["lost"] = true
 	return outcome
@@ -335,6 +337,7 @@ static func city_resolve(
 	outcome["dealt"] = mini(dealt, unit.health)
 	unit.health -= dealt
 	if unit.health <= 0:
+		WarScore.unit_lost(state, rules, unit.type_id, unit.owner_id, city.owner_id)
 		state.remove_entity(unit.id)
 		outcome["destroyed"] = true
 	return outcome
@@ -452,6 +455,7 @@ static func _advance(state: GameState, rules: Ruleset, attacker: Unit, hex: Vect
 static func _capture_units(state: GameState, rules: Ruleset, captor: int, hex: Vector2i) -> void:
 	for other: Unit in state.units_at(hex):
 		if other.owner_id != captor and not TradeRoutes.is_trade(rules, other):
+			WarScore.unit_lost(state, rules, other.type_id, other.owner_id, captor)
 			other.owner_id = captor
 			other.moves_left = 0
 			other.stir()
@@ -459,8 +463,10 @@ static func _capture_units(state: GameState, rules: Ruleset, captor: int, hex: V
 
 ## The city and its land change hands. A unit stationed there is lost.
 static func _capture_city(state: GameState, rules: Ruleset, city: City, captor: int) -> void:
+	WarScore.city_lost(state, rules, city, captor)
 	for unit: Unit in state.units_at(city.position):
 		if rules.units[unit.type_id].unit_class == UnitType.UnitClass.MILITARY:
+			WarScore.unit_lost(state, rules, unit.type_id, unit.owner_id, captor)
 			state.remove_entity(unit.id)
 	var loser: int = city.owner_id
 	# What made it a capital does not serve a captor.

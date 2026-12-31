@@ -9,13 +9,23 @@ static func outmatched(view: GameState, rules: Ruleset, player_id: int, other: i
 			< AiWar.reckoned(view, rules, player_id, other) * rules.ai.peace_outmatched_percent
 
 
+## Whether the war has gone badly enough for the player to give in.
+static func beaten(view: GameState, rules: Ruleset, player_id: int, other: int) -> bool:
+	return view.diplomacy.war_score(player_id, other) <= -rules.ai.war_score_give_in
+
+
+## Whether the player would end the war for nothing.
+static func yielding(view: GameState, rules: Ruleset, player_id: int, other: int) -> bool:
+	return outmatched(view, rules, player_id, other) or beaten(view, rules, player_id, other)
+
+
 ## Whether this is a turn on which the player offers the other peace, and so
 ## leaves them be: fighting would take the offer back.
 static func suing(view: GameState, rules: Ruleset, player_id: int, other: int) -> bool:
 	# Only a human is offered it. An AI answers at once, and would be asked again.
 	return view.diplomacy.at_war(player_id, other) and not view.players[other].ai \
 			and view.turn % rules.ai.peace_offer_interval == 0 \
-			and outmatched(view, rules, player_id, other)
+			and yielding(view, rules, player_id, other)
 
 
 ## A plain peace treaty for each player to be offered one.
@@ -31,8 +41,8 @@ static func offers(view: GameState, rules: Ruleset, player_id: int) -> Array[Com
 	return result
 
 
-## Whether to take a peace that has been offered: when outmatched, unless it costs
-## something on balance, and otherwise only for enough in return.
+## Whether to take a peace that has been offered: when outmatched or beaten,
+## unless it costs something on balance, and otherwise only for enough in return.
 static func accepts(view: GameState, rules: Ruleset, player_id: int, offer: Deal) -> bool:
 	var other: int = offer.from
 	if not view.diplomacy.at_war(player_id, other) \
@@ -46,14 +56,16 @@ static func accepts(view: GameState, rules: Ruleset, player_id: int, offer: Deal
 		balance += value(view, rules, player_id, item)
 	for item: DealItem in offer.asks:
 		balance -= value(view, rules, player_id, item)
-	if outmatched(view, rules, player_id, other):
+	if yielding(view, rules, player_id, other):
 		return balance >= 0
-	# The price is a share of what the payer's cities are worth, and rises with how
-	# much the stronger it is.
+	# The price is a share of what the payer's cities are worth, rises with how much
+	# the stronger it is, and moves with how the war has gone.
 	var percent: float = AiWar.strength(view, rules, player_id) * 100.0 \
 			/ AiWar.reckoned(view, rules, player_id, other)
-	return balance >= AiWorth.cities(view, rules, other) * rules.ai.peace_price_percent \
+	var price: float = AiWorth.cities(view, rules, other) * rules.ai.peace_price_percent \
 			* percent / (100.0 * rules.ai.war_strength_percent)
+	price += view.diplomacy.war_score(player_id, other) * rules.ai.war_score_price_percent / 100.0
+	return balance >= maxf(0.0, price)
 
 
 ## What an item is worth to the player in gold. Peace itself counts for nothing.

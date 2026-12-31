@@ -8,6 +8,8 @@ var _met: Dictionary[Vector2i, bool] = {}
 var _wars: Dictionary[Vector2i, bool] = {}
 ## Turns left in which war cannot be declared, by pair.
 var _truces: Dictionary[Vector2i, int] = {}
+## The war scores of each pair at war: the lower player ID's, then the other's.
+var _scores: Dictionary[Vector2i, Vector2i] = {}
 ## The standing offer between a pair, at most one.
 var _offers: Dictionary[Vector2i, Deal] = {}
 var _agreements: Array[Agreement] = []
@@ -32,6 +34,8 @@ func at_war(a: int, b: int) -> bool:
 func declare_war(a: int, b: int) -> void:
 	assert(a != b, "A player cannot fight themselves")
 	meet(a, b)
+	if not at_war(a, b):
+		_scores.erase(_pair(a, b))
 	_wars[_pair(a, b)] = true
 	_truces.erase(_pair(a, b))
 	withdraw_offers(a, b)
@@ -46,9 +50,25 @@ func truce_turns(a: int, b: int) -> int:
 
 func make_peace(a: int, b: int, truce: int = 0) -> void:
 	_wars.erase(_pair(a, b))
+	_scores.erase(_pair(a, b))
 	if truce > 0:
 		_truces[_pair(a, b)] = truce
 	withdraw_offers(a, b)
+
+
+## How well `player` is doing in their war with `against`. 0 at peace.
+func war_score(player: int, against: int) -> int:
+	var both: Vector2i = _scores.get(_pair(player, against), Vector2i.ZERO)
+	return both.x if player < against else both.y
+
+
+## Nothing to players at peace.
+func add_war_score(player: int, against: int, amount: int) -> void:
+	if not at_war(player, against):
+		return
+	var both: Vector2i = _scores.get(_pair(player, against), Vector2i.ZERO)
+	both += Vector2i(amount, 0) if player < against else Vector2i(0, amount)
+	_scores[_pair(player, against)] = both
 
 
 ## The offer standing between two players, whichever made it, or null.
@@ -156,6 +176,8 @@ func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> Diplomacy:
 	for pair: Vector2i in _wars:
 		if known.has(pair.x) and known.has(pair.y):
 			result._wars[pair] = true
+			if _scores.has(pair) and (pair.x == player_id or pair.y == player_id):
+				result._scores[pair] = _scores[pair]
 	for pair: Vector2i in _truces:
 		if (pair.x == player_id or pair.y == player_id) and known.has(pair.x) and known.has(pair.y):
 			result._truces[pair] = _truces[pair]
@@ -172,6 +194,11 @@ func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> Diplomacy:
 func write_data(data: Dictionary) -> void:
 	data["met"] = _pairs_data(_met)
 	data["wars"] = _pairs_data(_wars)
+	var scored: Array[Vector2i] = _scores.keys()
+	scored.sort()
+	data["war_scores"] = scored.map(func(pair: Vector2i) -> Array[int]:
+		return [pair.x, pair.y, _scores[pair].x, _scores[pair].y]
+	)
 	var pairs: Array[Vector2i] = _offers.keys()
 	pairs.sort()
 	data["offers"] = pairs.map(func(pair: Vector2i) -> Dictionary: return _offers[pair].to_dict())
@@ -195,7 +222,8 @@ static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -
 	var next_offer: Variant = PlainData.read_int(data, "next_offer")
 	# Older saves have none.
 	var truces: Variant = _read_truces(data.get("truces", []), players)
-	if truces == null or met == null or wars == null or offers == null or held == null or next_offer == null:
+	var scores: Variant = _read_scores(data.get("war_scores", []), players)
+	if scores == null or truces == null or met == null or wars == null or offers == null or held == null or next_offer == null:
 		return null
 	var result: Diplomacy = Diplomacy.new()
 	var met_pairs: Array = met
@@ -218,6 +246,23 @@ static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -
 		result._agreements.append(agreement)
 	result._next_offer = next_offer
 	result._truces = truces
+	result._scores = scores
+	return result
+
+
+## War scores by pair, from a list of [player, player, score, score], or null.
+static func _read_scores(input: Variant, players: Dictionary[int, PlayerState]) -> Variant:
+	if typeof(input) != TYPE_ARRAY:
+		return null
+	var result: Dictionary[Vector2i, Vector2i] = {}
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_ARRAY or (entry_input as Array).size() != 4:
+			return null
+		var values: Array = (entry_input as Array).map(PlainData.to_int_or_null)
+		if values.has(null) or not _between_two(values[0], values[1], players):
+			return null
+		result[_pair(values[0], values[1])] = Vector2i(values[2], values[3])
 	return result
 
 

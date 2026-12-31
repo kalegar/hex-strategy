@@ -79,6 +79,8 @@ func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 		events.append_array(TradeRoutes.advance(state, rules))
 		for player_id: int in state.living_player_ids():
 			Economy.pay_connections(state, rules, player_id)
+		# Before the agreements count down, so that this turn's payments count.
+		WarScore.count_losses(state, rules)
 		# Before upkeep, so that a payment that empties the treasury is felt.
 		Economy.pay_agreements(state)
 		# After the cities, so that this turn's income can pay for it.
