@@ -155,6 +155,7 @@ func _view_data(player_id: int) -> Dictionary:
 func _snapshot(data: Dictionary) -> GameState:
 	var view: GameState = GameState.from_dict(data, _entity_types, true)
 	view.keeps_sight = true
+	view.water_bodies = _simulation.state.water_bodies
 	return view
 
 

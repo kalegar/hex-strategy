@@ -16,17 +16,25 @@ static func connected(state: GameState, rules: Ruleset, player_id: int) -> Dicti
 		return result
 	var reached: Dictionary[Vector2i, bool] = {capital.position: true}
 	var open: Array[Vector2i] = [capital.position]
-	var sailed: Dictionary[Vector2i, bool] = {}
+	# Gathered once, as this is asked very often and an AI has many units.
+	var towns: Dictionary[Vector2i, City] = {}
+	var unreached: Array[City] = []
+	for city: City in cities:
+		towns[city.position] = city
+		if city != capital and _is_port(state, rules, city):
+			unreached.append(city)
 	while not open.is_empty():
 		var hex: Vector2i = open.pop_back()
-		var here: City = state.city_at(hex)
-		if here != null and here.owner_id == player_id and _is_port(state, rules, here):
-			var waters: Dictionary[Vector2i, bool] = _waters(state, rules, here, sailed)
-			for other: City in cities:
-				if not reached.has(other.position) and _is_port(state, rules, other) \
-						and _borders_on(state, other, waters):
-					reached[other.position] = true
-					open.append(other.position)
+		var here: City = towns.get(hex)
+		if here != null and not unreached.is_empty() and _is_port(state, rules, here):
+			var waters: Array[int] = _waters(state, rules, here)
+			for city: City in unreached.duplicate():
+				if reached.has(city.position):
+					unreached.erase(city)
+				elif _waters(state, rules, city).any(waters.has):
+					unreached.erase(city)
+					reached[city.position] = true
+					open.append(city.position)
 		for next: Vector2i in state.map.neighbors(hex):
 			var tile: Tile = state.map.get_tile(next)
 			if tile == null or tile.road_id.is_empty() or reached.has(next):
@@ -85,9 +93,9 @@ static func would_link(state: GameState, rules: Ruleset, city: City) -> bool:
 	if capital == null:
 		return false
 	var linked: Dictionary[int, bool] = connected(state, rules, city.owner_id)
-	var waters: Dictionary[Vector2i, bool] = _waters(state, rules, city, {})
+	var waters: Array[int] = _waters(state, rules, city)
 	var others: Array = cities.filter(func(other: City) -> bool:
-		return other != city and _borders_on(state, other, waters)
+		return other != city and _waters(state, rules, other).any(waters.has)
 	)
 	var joined: Callable = func(other: City) -> bool: return other == capital or linked.has(other.id)
 	if not linked.has(city.id):
@@ -121,26 +129,43 @@ static func _is_port(state: GameState, rules: Ruleset, city: City) -> bool:
 	return city.capital and CityRules.is_coastal(state, rules, city.position)
 
 
-## The explored water the city is on, leaving out what `sailed` already holds,
-## which it adds to.
-static func _waters(
-	state: GameState, rules: Ruleset, city: City, sailed: Dictionary[Vector2i, bool]
-) -> Dictionary[Vector2i, bool]:
-	var explored: Dictionary = state.explored.get(city.owner_id, {})
-	var result: Dictionary[Vector2i, bool] = {}
-	var open: Array[Vector2i] = [city.position]
-	while not open.is_empty():
-		for next: Vector2i in state.map.neighbors(open.pop_back()):
-			var tile: Tile = state.map.get_tile(next)
-			if tile != null and explored.has(next) and not sailed.has(next) \
-					and rules.terrain.is_water(tile):
-				sailed[next] = true
-				result[next] = true
-				open.append(next)
+## The bodies of explored water the city is on.
+static func _waters(state: GameState, rules: Ruleset, city: City) -> Array[int]:
+	var bodies: Dictionary[Vector2i, int] = _water_bodies(state, rules, city.owner_id)
+	var result: Array[int] = []
+	for hex: Vector2i in state.map.neighbors(city.position):
+		if bodies.has(hex) and not result.has(bodies[hex]):
+			result.append(bodies[hex])
 	return result
 
 
-static func _borders_on(state: GameState, city: City, waters: Dictionary[Vector2i, bool]) -> bool:
-	return state.map.neighbors(city.position).any(
-		func(hex: Vector2i) -> bool: return waters.has(hex)
-	)
+## Which body of water each water tile the player has explored is part of, going
+## by explored tiles alone. Terrain never changes and explored tiles stay so, so
+## it is worked out again only once there are more of them.
+static func _water_bodies(
+	state: GameState, rules: Ruleset, player_id: int
+) -> Dictionary[Vector2i, int]:
+	var explored: Dictionary = state.explored.get(player_id, {})
+	var kept: Array = state.water_bodies.get(player_id, [])
+	if not kept.is_empty() and kept[0] == explored.size():
+		return kept[1]
+	var result: Dictionary[Vector2i, int] = {}
+	var count: int = 0
+	for start: Vector2i in explored:
+		if result.has(start) or not _is_water(state, rules, start):
+			continue
+		count += 1
+		result[start] = count
+		var open: Array[Vector2i] = [start]
+		while not open.is_empty():
+			for next: Vector2i in state.map.neighbors(open.pop_back()):
+				if not result.has(next) and explored.has(next) and _is_water(state, rules, next):
+					result[next] = count
+					open.append(next)
+	state.water_bodies[player_id] = [explored.size(), result]
+	return result
+
+
+static func _is_water(state: GameState, rules: Ruleset, hex: Vector2i) -> bool:
+	var tile: Tile = state.map.get_tile(hex)
+	return tile != null and rules.terrain.is_water(tile)
