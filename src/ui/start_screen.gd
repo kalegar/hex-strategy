@@ -8,8 +8,6 @@ signal settings_pressed
 signal load_pressed
 
 const DEFAULT_NAMES: Array[String] = ["Player 1", "Player 2"]
-## The opponent's name against the computer, if none is entered.
-const COMPUTER_NAME: String = "Computer"
 const BACKGROUND: Color = Color("14141c")
 
 var _names: Array[LineEdit] = []
@@ -44,12 +42,11 @@ func show_problem(text: String) -> void:
 	_problem.show()
 
 
-## The names entered, with the default for any left blank.
+## The names entered, empty for any left blank.
 func player_names() -> Array[String]:
 	var result: Array[String] = []
 	for i: int in _names.size():
-		var entered: String = _names[i].text.strip_edges()
-		result.append(DEFAULT_NAMES[i] if entered.is_empty() else entered)
+		result.append(_names[i].text.strip_edges())
 	return result
 
 
@@ -59,7 +56,4 @@ func _start() -> void:
 
 ## The person takes the first seat and the computer the second.
 func _start_against_computer() -> void:
-	var names: Array[String] = player_names()
-	if _names[1].text.strip_edges().is_empty():
-		names[1] = COMPUTER_NAME
-	start_pressed.emit(names, [2] as Array[int])
+	start_pressed.emit(player_names(), [2] as Array[int])

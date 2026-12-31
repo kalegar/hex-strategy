@@ -19,7 +19,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 	if not state.players[player_id].ai:
 		var offers: Array[Deal] = Orders.waiting_offers(state, player_id)
 		if not offers.is_empty():
-			return "Answer the offer from %s" % state.players[offers[0].from].name
+			return "Answer the offer from %s" % state.players[offers[0].from].called()
 	var city: City = Orders.waiting_city(state, player_id)
 	# An AI with nothing worth building may leave a city idle until it has a
 	# project to give it. To go once there is enough to build early on (#183).

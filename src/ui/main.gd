@@ -147,13 +147,13 @@ func _close_setup() -> void:
 
 ## Sets up a new game and hands the screen to the first human player.
 func start_game(
-	names: Array[String] = StartScreen.DEFAULT_NAMES, ai_seats: Array[int] = [],
-	civilizations: Array[String] = []
+	names: Array[String] = ["", ""], ai_seats: Array[int] = [],
+	civilizations: Array[String] = [], leaders: Array[String] = []
 ) -> void:
 	if not _rules.problems.is_empty():
 		return
 	var game: GameSetup.Result = GameSetup.new_local_game(
-		_rules.setup.map_path, names, randi(), _rules, ai_seats, civilizations
+		_rules.setup.map_path, names, randi(), _rules, ai_seats, civilizations, leaders
 	)
 	if game.session == null:
 		_error.text = "Could not start the game: " + game.error
@@ -308,7 +308,7 @@ func _declare_war(target_id: int) -> void:
 
 
 func _ask_about_war(owner_id: int, hex: Vector2i) -> void:
-	_war_prompt.ask(_view.players[owner_id].name, owner_id, hex)
+	_war_prompt.ask(_view.players[owner_id].called(), owner_id, hex)
 
 
 ## From the diplomacy screen.
@@ -467,7 +467,7 @@ func _show_deal_answer(events: Array[GameEvent]) -> void:
 		if event.type not in ["deal_accepted", "deal_rejected", "deal_lapsed"] \
 				or event.data["player_id"] != _trade.other_id or event.data["target_id"] != _viewer_id:
 			continue
-		var who: String = _view.players[_trade.other_id].name
+		var who: String = _view.players[_trade.other_id].called()
 		var text: String = "%s turned down your offer" % who
 		if event.type == "deal_accepted":
 			text = "%s accepted your offer" % who
@@ -639,8 +639,8 @@ func _news(player_id: int, events: Array[GameEvent]) -> Array[MessageLine]:
 			if event.type == "deal_lapsed":
 				lines.append(MessageLine.new("The deal could not be honoured and has lapsed"))
 			continue
-		var who: String = view.players[actor].name
-		var whom: String = "you" if target == player_id else view.players[target].name
+		var who: String = view.players[actor].called()
+		var whom: String = "you" if target == player_id else view.players[target].called()
 		var said: String = ""
 		match event.type:
 			"war_declared":
@@ -690,7 +690,7 @@ func _clear_message() -> void:
 func _show_message() -> void:
 	var names: Dictionary[int, String] = {}
 	for id: int in _view.players:
-		names[id] = _view.players[id].name
+		names[id] = _view.players[id].called()
 	var lines: Array[MessageLine] = _told.duplicate()
 	lines.append_array(AttackReport.lines(_attacks, _rules, names))
 	_error.show_lines(lines)

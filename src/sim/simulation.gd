@@ -34,7 +34,7 @@ func submit(command: Command) -> CommandResult:
 		if ahead != 0:
 			var who: String = "another player"
 			if state.diplomacy.has_met(command.player_id, ahead):
-				who = state.players[ahead].name
+				who = state.players[ahead].called()
 			return CommandResult.new("Waiting for %s to finish" % who)
 	var error: String = command.validate(state, rules)
 	if not error.is_empty():

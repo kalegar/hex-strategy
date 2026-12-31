@@ -234,9 +234,7 @@ func test_the_start_screen_leads_to_the_setup_screen() -> void:
 func test_every_seat_offers_random_and_each_civilization() -> void:
 	var main: Node = _main_screen()
 	_press(main.get_node("Hud/Start"), "New two-player game")
-	var choices: Array[Node] = main.get_node("Hud/Setup").find_children(
-		"*", "OptionButton", true, false
-	)
+	var choices: Array[Node] = _civilization_choices(main.get_node("Hud/Setup"))
 	assert_eq(choices.size(), 2)
 	for node: Node in choices:
 		var choice: OptionButton = node as OptionButton
@@ -250,9 +248,7 @@ func test_every_seat_offers_random_and_each_civilization() -> void:
 func test_a_civilization_chosen_for_one_seat_is_not_offered_to_the_other() -> void:
 	var main: Node = _main_screen()
 	_press(main.get_node("Hud/Start"), "New two-player game")
-	var choices: Array[Node] = main.get_node("Hud/Setup").find_children(
-		"*", "OptionButton", true, false
-	)
+	var choices: Array[Node] = _civilization_choices(main.get_node("Hud/Setup"))
 	_choose(choices[0], "Orcs")
 	assert_true((choices[1] as OptionButton).is_item_disabled(4))
 	_choose(choices[0], "Random")
@@ -263,7 +259,7 @@ func test_the_game_starts_with_what_was_chosen() -> void:
 	var main: Node = _main_screen()
 	_press(main.get_node("Hud/Start"), "New game against the computer")
 	var setup: Node = main.get_node("Hud/Setup")
-	var choices: Array[Node] = setup.find_children("*", "OptionButton", true, false)
+	var choices: Array[Node] = _civilization_choices(setup)
 	_choose(choices[0], "Dwarves")
 	_choose(choices[1], "Elves")
 	_press(setup, "Start game")
@@ -324,6 +320,15 @@ func _main_screen() -> Node:
 	main.set("mods_dir", "")
 	add_child_autofree(main)
 	return main
+
+
+## Each seat lists its civilization, then its leader.
+func _civilization_choices(setup: Node) -> Array[Node]:
+	var all: Array[Node] = setup.find_children("*", "OptionButton", true, false)
+	var found: Array[Node] = []
+	for i: int in range(0, all.size(), 2):
+		found.append(all[i])
+	return found
 
 
 func _press(screen: Node, text: String) -> void:

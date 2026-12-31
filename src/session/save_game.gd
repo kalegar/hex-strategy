@@ -177,6 +177,9 @@ static func _fits(state: GameState, rules: Ruleset) -> bool:
 			if not rules.civilizations.has(player.civilization) or taken.has(player.civilization):
 				return false
 			taken[player.civilization] = true
+		if not player.leader.is_empty() and (not rules.leaders.has(player.leader)
+				or rules.leaders[player.leader].civilization != player.civilization):
+			return false
 		var amounts: Array = [
 			player.gold, player.trade_fraction, player.unpaid_turns, player.culture,
 			player.faith, player.science_stored,

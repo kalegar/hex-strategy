@@ -14,6 +14,7 @@ var other_id: int = 0
 var rules: Ruleset
 
 var _title: Label
+var _leader: Label = Label.new()
 var _status: Label = Label.new()
 var _agreements: VBoxContainer = VBoxContainer.new()
 var _war: Button
@@ -24,11 +25,12 @@ func _ready() -> void:
 	color = Color(0.05, 0.05, 0.08, 0.92)
 	var column: VBoxContainer = add_column(12, 420.0)
 	_title = make_heading(32)
+	_leader.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_war = make_button("Declare war", func() -> void: declare_war_pressed.emit(other_id))
 	_trade = make_button("Trade", func() -> void: trade_pressed.emit(other_id))
 	var close: Button = make_button("Close (Esc)", hide)
-	for child: Control in [_title, _status, _agreements, _war, _trade, close]:
+	for child: Control in [_title, _leader, _status, _agreements, _war, _trade, close]:
 		column.add_child(child)
 
 
@@ -51,14 +53,18 @@ func show_state(state: GameState, viewer_id: int) -> void:
 	_title.text = other.name
 	var civilization: CivilizationType = null if rules == null \
 			else rules.civilizations.get(other.civilization)
-	if civilization != null:
+	# In games from before players went by it, the name does not say.
+	if civilization != null and not other.name.begins_with(civilization.name):
 		_title.text += " (%s)" % civilization.name
+	var leader: LeaderType = null if rules == null else rules.leaders.get(other.leader)
+	_leader.visible = leader != null and not other.name.contains("(%s)" % leader.name)
+	_leader.text = "Led by " + leader.name if _leader.visible else ""
 	_status.text = "At war" if at_war else "At peace"
 	var truce: int = state.diplomacy.truce_turns(viewer_id, other_id)
 	if truce > 0:
 		_status.text += "\n" + DeclareWarCommand.held_by_peace(truce)
 	if state.diplomacy.has_offered(other_id, viewer_id):
-		_status.text += "\n%s has made you an offer" % other.name
+		_status.text += "\n%s has made you an offer" % other.called()
 	var waiting: bool = not state.turns.can_act(viewer_id)
 	_war.visible = not at_war
 	_war.disabled = waiting or truce > 0
@@ -85,7 +91,7 @@ func show_state(state: GameState, viewer_id: int) -> void:
 ## One agreement, as told to one of the two in it.
 static func describe(state: GameState, viewer_id: int, agreement: Agreement) -> String:
 	var mine: bool = agreement.from == viewer_id
-	var other: String = state.players[agreement.to if mine else agreement.from].name
+	var other: String = state.players[agreement.to if mine else agreement.from].called()
 	var text: String
 	if agreement.kind == Agreement.OPEN_BORDERS:
 		text = "Your borders are open to %s" % other if mine \

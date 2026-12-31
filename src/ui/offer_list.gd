@@ -15,7 +15,7 @@ func show_state(state: GameState, viewer_id: int) -> void:
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
 		var label: Label = Label.new()
-		label.text = "%s makes you an offer" % state.players[offer.from].name
+		label.text = "%s makes you an offer" % state.players[offer.from].called()
 		var button: Button = Button.new()
 		button.text = "View offer"
 		# Without focus, the arrow keys keep panning the map.

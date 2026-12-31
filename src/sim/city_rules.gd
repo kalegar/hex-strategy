@@ -182,9 +182,9 @@ static func _new_name(state: GameState, rules: Ruleset, owner: int) -> String:
 			if not used.has(name):
 				return name
 	var number: int = 1
-	while used.has("%s city %d" % [state.players[owner].name, number]):
+	while used.has("%s city %d" % [state.players[owner].called(), number]):
 		number += 1
-	return "%s city %d" % [state.players[owner].name, number]
+	return "%s city %d" % [state.players[owner].called(), number]
 
 
 ## Whether a citizen of this city may work the tile.
