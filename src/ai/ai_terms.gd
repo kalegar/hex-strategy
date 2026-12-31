@@ -175,7 +175,7 @@ static func _dearest(
 	for i: int in asks.size():
 		if asks[i].is_mutual():
 			continue
-		var value: int = AiPeace.value(view, rules, asks[i]) if at_war \
+		var value: int = AiPeace.value(view, rules, ai, asks[i]) if at_war \
 				else AiDeals.cost(view, rules, ai, asks[i])
 		if asks[i] is CityItem:
 			value += 1000000

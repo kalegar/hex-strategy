@@ -36,13 +36,13 @@ func test_the_games_data_has_four() -> void:
 		var ai: AiSettings = rules.for_personality(id).ai
 		found[id] = [
 			ai.starts_wars, ai.war_turn, ai.war_strength_percent, ai.war_min_soldiers,
-			ai.peace_outmatched_percent, ai.peace_price, ai.defenders_per_city,
+			ai.peace_outmatched_percent, ai.peace_price_percent, ai.defenders_per_city,
 		]
-	assert_eq(found["aggressive"], [true, 15, 110, 3, 50, 150, 1])
-	assert_eq(found["neutral"], [true, 30, 150, 4, 67, 100, 1])
-	assert_eq(found["wary"], [true, 50, 200, 4, 90, 80, 1])
+	assert_eq(found["aggressive"], [true, 15, 110, 3, 50, 40, 1])
+	assert_eq(found["neutral"], [true, 30, 150, 4, 67, 25, 1])
+	assert_eq(found["wary"], [true, 50, 200, 4, 90, 20, 1])
 	assert_eq(found["defensive"].slice(0, 1), [false])
-	assert_eq(found["defensive"].slice(2, 3) + found["defensive"].slice(4), [150, 80, 200, 2])
+	assert_eq(found["defensive"].slice(2, 3) + found["defensive"].slice(4), [150, 80, 50, 2])
 	assert_eq(rules.ai.war_turn, 30, "the shared numbers are untouched")
 
 
@@ -132,10 +132,11 @@ func test_each_accepts_peace_when_outmatched_enough_for_it() -> void:
 
 func test_each_asks_its_own_price_for_peace() -> void:
 	# At equal strength.
-	for entry: Array in [["aggressive", 137], ["neutral", 67], ["wary", 40], ["defensive", 134]]:
+	for entry: Array in [["aggressive", 146], ["neutral", 67], ["wary", 40], ["defensive", 134]]:
 		var id: String = entry[0]
 		var price: int = entry[1]
 		_war(id, 3, 4)
+		_cities_worth_400()
 		assert_false(_is_accepted(price - 1), id)
 		assert_true(_is_accepted(price), id)
 
@@ -328,6 +329,12 @@ func _is_accepted(gold: int) -> bool:
 	_session.submit(OfferDealCommand.create(1, 2, given, [PeaceItem.new()] as Array[DealItem]))
 	assert_null(_state.diplomacy.offer_between(1, 2), "it answers at once")
 	return not _state.diplomacy.at_war(1, 2)
+
+
+## Makes a city of one citizen worth 400, so that a quarter of it, the neutral
+## share, is 100 gold.
+func _cities_worth_400() -> void:
+	_rules.ai.city_value_per_citizen = 400 - Economy.price(_rules, "settler")
 
 
 ## The human ends a turn and the AI takes its own.

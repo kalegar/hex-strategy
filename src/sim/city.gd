@@ -26,6 +26,9 @@ var locked: Array[Vector2i] = []
 var worked: Array[Vector2i] = []
 ## IDs of the buildings here.
 var buildings: Array[String] = []
+## In another player's view, the buildings last seen here. Kept apart from
+## `buildings`, so that only what asks for them goes by them. Empty otherwise.
+var seen_buildings: Array[String] = []
 ## IDs of the units and buildings to build, the current one first.
 var queue: Array[String] = []
 ## Production saved toward each item, by ID, whether or not it is queued.
@@ -70,6 +73,8 @@ func public_copy() -> City:
 	copy.position = position
 	copy.population = population
 	copy.health = health
+	# A copy of a copy keeps what was seen.
+	copy.seen_buildings = buildings + seen_buildings
 	return copy
 
 
@@ -88,6 +93,7 @@ func write_data(data: Dictionary) -> void:
 	data["locked"] = locked.map(PlainData.hex_to_data)
 	data["worked"] = worked.map(PlainData.hex_to_data)
 	data["buildings"] = buildings.duplicate()
+	data["seen_buildings"] = seen_buildings.duplicate()
 	data["queue"] = queue.duplicate()
 	data["saved_production"] = saved_production.duplicate()
 	data["idle_turns"] = idle_turns.duplicate()
@@ -147,6 +153,9 @@ func read_data(data: Dictionary) -> bool:
 		return false
 	link_gold = linked
 	if not _read_strings(data, "buildings", buildings) or not _read_strings(data, "queue", queue):
+		return false
+	# Missing from saves made before they were seen.
+	if data.has("seen_buildings") and not _read_strings(data, "seen_buildings", seen_buildings):
 		return false
 	if not _read_production(data):
 		return false

@@ -9,7 +9,7 @@ name = "Defensive"
 overrides = {
 "starts_wars": false,
 "peace_outmatched_percent": 80,
-"peace_price": 200,
+"peace_price_percent": 50,
 "defenders_per_city": 2,
 "research_order": ["mining", "masonry", "archery", "agriculture", "writing", "roads", "currency", "engineering", "iron_working", "animal_husbandry", "sailing", "navigation"],
 "build_order": ["monument", "burial_site", "walls", "castle", "granary", "library", "workshop", "market", "palisade", "watchtower", "well", "forge", "hunting_lodge", "trading_post", "alehouse", "theatre"]

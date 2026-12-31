@@ -90,6 +90,8 @@ static func _worth(
 	var turns: int = rules.ai.deal_receive_turns
 	if item is GoldItem:
 		return (item as GoldItem).amount
+	if item is CityItem:
+		return AiPeace.value(view, rules, player_id, item)
 	if item is GoldPerTurnItem:
 		return (item as GoldPerTurnItem).amount * turns
 	if item is ResourceItem:
