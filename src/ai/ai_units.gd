@@ -259,7 +259,8 @@ static func _tile_value(rules: Ruleset, tile: Tile) -> int:
 
 ## A move as far as this turn allows along the shortest way to a hex that is a
 ## goal, not stopping on a hex to avoid. If units in the way leave no step to take
-## on it, the shortest way round them is tried. Empty if there is no way, or no
+## on it, it swaps places with a resting unit on the way, and failing that the
+## shortest way round them is tried. Empty if there is no way, or no
 ## step can be taken. With `cover`, a move that ends near an enemy ends on the
 ## best defended ground that loses no time.
 static func go(
@@ -277,6 +278,10 @@ static func go(
 		return seen.has(hex) and reachable.has(hex) and not avoid.has(hex)
 	var step: int = _last(way, can_stop)
 	if step < 0:
+		var swap: int = _last(way, _can_swap.bind(view, rules, unit, avoid))
+		if swap >= 0:
+			result.append(MoveUnitCommand.create(player_id, unit.id, way[swap]))
+			return result
 		way = path(view, rules, player_id, unit, is_goal, 0, true)
 		step = _last(way, can_stop)
 	if step >= 0:
@@ -285,6 +290,19 @@ static func go(
 			stop = _best_ground(view, rules, player_id, way, step, reachable.filter(can_stop), is_goal)
 		result.append(MoveUnitCommand.create(player_id, unit.id, stop))
 	return result
+
+
+## Whether to change places with the unit on a hex ahead. Only one at rest, which
+## is going nowhere and so is not set back, and which holds no city or Fort. The
+## swap ends its rest, so the two do not change back.
+static func _can_swap(
+	hex: Vector2i, view: GameState, rules: Ruleset, unit: Unit, avoid: Dictionary
+) -> bool:
+	var other: Unit = Swap.partner_at(view, rules, unit, hex)
+	return other != null and other.is_resting() and not avoid.has(hex) \
+			and view.city_at(hex) == null \
+			and rules.terrain.improvement_defence(view.map.get_tile(hex)) <= 0 \
+			and not Swap.path(view, rules, unit, other).is_empty()
 
 
 ## The hex to stop on in place of way[step], if there is an enemy near it: the
