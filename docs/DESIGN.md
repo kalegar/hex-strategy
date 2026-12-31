@@ -25,7 +25,7 @@ A turn-based 4X strategy game on a hex grid, set in an original fantasy world. E
 | Players | Full game targets 2 to 12+ |
 | Turns | Hybrid: simultaneous at peace, alternating between players at war. AI players always go after the humans |
 | Online hosting | Player-hosted and dedicated server, running the same rules code |
-| Unit stacking | One military and one civilian unit per hex, and any number of trade units |
+| Unit stacking | One military unit per hex, and any number of civilian and trade units |
 | Combat | Instant, both sides take damage, small randomness |
 | Cities | Population works nearby hexes; borders expand |
 | MVP opponent | Hotseat (two humans, one machine) |
@@ -69,7 +69,7 @@ A **turn** ends when every living player has finished it.
 
 ### 4.3 Units
 
-- Military, civilian and trade classes. A hex holds at most one military and one civilian unit per owner, and units of different owners never share a hex, except during a capture. Trade units (section 4.10) are the exception to both: any number of them share a hex with anyone.
+- Military, civilian and trade classes. A hex holds at most one military unit per owner and any number of that owner's civilians, and units of different owners never share a hex, except during a capture, which takes every civilian there. Trade units (section 4.10) are the exception: any number of them share a hex with anyone.
 - A unit can move through another player's units unless the two players are at war.
 - **Borders are closed.** A unit cannot enter another player's territory unless the two are at war, or the owner has opened their borders to it. Movement goes by the borders the player knows of, so one not yet seen stops the unit when it gets there. A unit caught inside, after peace is made, an agreement ends or borders grow over it, is moved to the nearest free tile it may be on, on land or water as it was if it can. A new unit never appears in closed territory, and a civilian cannot be captured inside a third player's borders.
 - **Declaring war from the map.** Ordering a unit to a tile in closed territory asks whether to declare war on its owner, if war is all that stands in the way. Confirming declares it and carries out the order, queued if it takes more than a turn. A tile holding one of their units or cities is only marked as a target, and the attack is left to the player. There is no prompt for land merely crossed, for an owner not met or not known to the player, or while the player cannot act, and while a peace treaty holds the player is told for how long instead. A queued move that finds borders closed stops, without asking.
@@ -91,7 +91,7 @@ A **turn** ends when every living player has finished it.
 **Embarked units.** With Sailing, military and civilian land units can move onto water, where they are embarked, and from there back onto land. A unit whose file sets `can_embark` to false cannot, which is meant for trade units. The numbers are in `data/rules/embark.tres`.
 
 - Embarked units have 2 movement, whatever they have on land, and 3 with Navigation, from the turn it is researched. Getting on or off the water uses up the rest of a unit's movement. Nobody puts to sea on finding that unexplored ground is water.
-- A water tile holds one ship and one embarked unit of each kind, military and civilian, of the same player. The ship shields the others: it has to be sunk first.
+- A water tile holds one ship, one embarked military unit and any number of embarked civilians, of the same player. The ship shields the others: it has to be sunk first.
 - Embarked units cannot build, found cities, fortify or attack at sea, and they exert no zone of control. They can sleep and go on alert.
 - An embarked military unit defends with strength 5, without bonuses, and does not hit back. Galleys, triremes, land ranged units and cities can attack it. Land melee units cannot. A ship captures an embarked civilian.
 - **Landing attack:** an embarked melee unit can attack an adjacent unit or city on land, doing 30% less damage. If it wins it goes ashore; otherwise it stays embarked. Either way its turn is over.
@@ -169,6 +169,7 @@ A worker builds on the tile it stands on, over several turns, and is not used up
 - **Why roads cost gold.** Road upkeep and city connections (section 4.5) are there to discourage filling your land with roads: build connections only where they are needed, and when you can afford them.
 - **Road upkeep.** Each tile of road costs gold a turn (`upkeep` in the road's file, 1). The road under a city is free. The owner of the land pays, whoever built it, and on unowned land the player who built it does, so a later claim moves the cost. The tile panel says who pays.
 - **Removing a road.** A worker can remove the road where it stands, if it is on its owner's land, or unowned land and its owner built it. Never under a city. It takes 1 turn (`removal_turns`).
+- **One worker at work on a tile.** Several workers can share a tile, but only one works it. Another told to start anything there, to build or to remove the road, takes over: the first is active again, and the work done stays.
 - A Fort's bonus adds to the terrain and fortify bonuses, whoever owns the land.
 - Improvements cannot be damaged yet.
 

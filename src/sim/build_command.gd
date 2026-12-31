@@ -1,7 +1,8 @@
 class_name BuildCommand
 extends Command
 ## A worker starts on an improvement where it stands, or takes up work left
-## there. The work advances at the end of each turn the worker stays at it.
+## there. The work advances at the end of each turn the worker stays at it. A tile
+## has one worker at work: another told to start there takes over.
 
 var unit_id: int
 var improvement_id: String
@@ -50,6 +51,14 @@ static func site_problem(
 	if (tile.road_id if type.road else tile.improvement_id) == improvement:
 		return "Already built here"
 	return ""
+
+
+## Wakes whoever else of the worker's owner is at work where it stands.
+static func relieve(state: GameState, worker: Unit) -> void:
+	for other: Unit in state.units_at(worker.position):
+		if other != worker and other.owner_id == worker.owner_id \
+				and other.order in [Unit.Order.BUILD, Unit.Order.REMOVE_ROAD]:
+			other.stir()
 
 
 ## Adds a turn of work for every unit building or removing a road, finishing what
@@ -126,6 +135,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
+	relieve(state, unit)
 	unit.stir()
 	unit.order = Unit.Order.BUILD
 	unit.building = improvement_id

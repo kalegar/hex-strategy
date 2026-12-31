@@ -50,6 +50,7 @@ func validate(state: GameState, rules: Ruleset) -> String:
 
 func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
+	BuildCommand.relieve(state, unit)
 	unit.stir()
 	unit.order = Unit.Order.REMOVE_ROAD
 	return [GameEvent.new("unit_ordered", {"unit_id": unit_id, "order": unit.order}, player_id)]
