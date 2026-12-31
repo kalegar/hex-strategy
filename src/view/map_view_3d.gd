@@ -521,6 +521,8 @@ func _build_markings() -> void:
 		_add_patch("reachable", hex, MapView.REACHABLE_COLOR)
 	for hex: Vector2i in _map_view.target_hexes():
 		_add_patch("target", hex, MapView.TARGET_COLOR)
+	for hex: Vector2i in _map_view.swap_hexes():
+		_add_patch("swap", hex, MapView.SWAP_COLOR)
 	_add_route("queued", _map_view.queued_path, MapView.QUEUED_COLOR)
 	_add_route("path", _map_view.path_shown(), MapView.PATH_COLOR)
 	if not _map_view.queued_path.is_empty():

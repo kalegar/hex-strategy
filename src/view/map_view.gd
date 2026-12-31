@@ -42,6 +42,7 @@ const REACHABLE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.25)
 const PATH_COLOR: Color = Color.WHITE
 const QUEUED_COLOR: Color = Color("5ad1ff")
 const TARGET_COLOR: Color = Color(1.0, 0.1, 0.1, 0.45)
+const SWAP_COLOR: Color = Color(1.0, 0.85, 0.2, 0.5)
 ## A right press that moves further than this, in screen pixels, is a drag.
 const CLICK_SLOP: float = 8.0
 
@@ -76,6 +77,7 @@ var _visible: Dictionary[Vector2i, bool] = {}
 var _highlights: Node2D = Node2D.new()
 var _reachable: Array[Vector2i] = []
 var _targets: Array[Vector2i] = []
+var _swaps: Array[Vector2i] = []
 var _path: Array[Vector2i] = []
 ## Set while a unit that can be ordered to move is selected. The right button
 ## then aims the move for as long as it is held.
@@ -208,6 +210,12 @@ func show_targets(hexes: Array[Vector2i]) -> void:
 	_redraw_markings()
 
 
+## Highlights the units the selected one could swap places with. Empty to clear.
+func show_swaps(hexes: Array[Vector2i]) -> void:
+	_swaps = hexes
+	_redraw_markings()
+
+
 ## Draws a line through these hexes. Empty to clear.
 func show_path(hexes: Array[Vector2i]) -> void:
 	_path = hexes
@@ -319,6 +327,10 @@ func reachable_hexes() -> Array[Vector2i]:
 
 func target_hexes() -> Array[Vector2i]:
 	return _targets
+
+
+func swap_hexes() -> Array[Vector2i]:
+	return _swaps
 
 
 func path_shown() -> Array[Vector2i]:
@@ -503,6 +515,8 @@ func _draw_highlights() -> void:
 		_highlights.draw_colored_polygon(layout.corners(hex), REACHABLE_COLOR)
 	for hex: Vector2i in _targets:
 		_highlights.draw_colored_polygon(layout.corners(hex), TARGET_COLOR)
+	for hex: Vector2i in _swaps:
+		_highlights.draw_colored_polygon(layout.corners(hex), SWAP_COLOR)
 	if queued_path.size() > 1:
 		_draw_route(queued_path, QUEUED_COLOR)
 		_highlights.draw_arc(layout.hex_to_pixel(queued_path.back()), HEX_SIZE * 0.35, 0.0, TAU,

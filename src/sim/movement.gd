@@ -5,7 +5,7 @@ class_name Movement
 ## more than it has left, which then uses up the rest. It can pass through any
 ## unit not at war with its owner, but cannot end on another player's unit, nor on
 ## one of its own of the same class, except that on water a ship and an embarked
-## unit can share. Entering a tile next to a military unit of a
+## unit can share. Two military units can change places; see Swap. Entering a tile next to a military unit of a
 ## player at war with its owner uses up the rest of its movement. A step from one
 ## road to another costs what
 ## the road says instead of what the ground does.
@@ -204,7 +204,8 @@ static func _sooner(turn: int, left: float, other_turn: int, other_left: float) 
 	return turn < other_turn or (turn == other_turn and left > other_left)
 
 
-static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
+## With a `partner`, the unit may end where that one stands, as when they swap.
+static func search(state: GameState, rules: Ruleset, unit: Unit, partner: Unit = null) -> Search:
 	var visible: Dictionary[Vector2i, bool] = Visibility.visible_hexes(state, rules, unit.owner_id)
 	var explored: Dictionary = state.explored.get(unit.owner_id, {})
 	var memory: PlayerMemory = state.memory.get(unit.owner_id, PlayerMemory.new())
@@ -253,7 +254,7 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 			frontier.push(next, 1, left)
 
 	for hex: Vector2i in result.remaining:
-		if hex != unit.position and (not visible.has(hex) or _can_stop(state, rules, unit, hex)):
+		if hex != unit.position and (not visible.has(hex) or _can_stop(state, rules, unit, hex, partner)):
 			result.destinations.append(hex)
 	return result
 
@@ -262,7 +263,7 @@ static func search(state: GameState, rules: Ruleset, unit: Unit) -> Search:
 ## ends on the last free hex before anything in the way, keeping the movement it
 ## has not used. Returns the hexes it entered.
 static func follow(
-	state: GameState, rules: Ruleset, unit: Unit, path: Array[Vector2i]
+	state: GameState, rules: Ruleset, unit: Unit, path: Array[Vector2i], partner: Unit = null
 ) -> Array[Vector2i]:
 	var moves: float = unit.moves_left
 	var steps: int = 0
@@ -289,7 +290,7 @@ static func follow(
 		if _in_enemy_zone(state, rules, unit, threats, path[i], tile):
 			moves = 0.0
 		previous = path[i]
-		if _can_stop(state, rules, unit, path[i]):
+		if _can_stop(state, rules, unit, path[i], partner):
 			steps = i + 1
 			moves_after = moves
 	var walked: Array[Vector2i] = path.slice(0, steps)
@@ -449,13 +450,15 @@ static func _in_enemy_zone(
 	return state.map.neighbors(hex).any(func(next: Vector2i) -> bool: return controllers.has(next))
 
 
-static func _can_stop(state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i) -> bool:
+static func _can_stop(
+	state: GameState, rules: Ruleset, unit: Unit, hex: Vector2i, partner: Unit = null
+) -> bool:
 	var city: City = state.city_at(hex)
 	if city != null and city.owner_id != unit.owner_id:
 		return false
 	var type: UnitType = rules.units[unit.type_id]
 	for other: Unit in state.units_at(hex):
-		if TradeRoutes.is_trade(rules, other):
+		if TradeRoutes.is_trade(rules, other) or other == partner:
 			continue
 		if other.owner_id != unit.owner_id \
 				or Embarking.crowds(state, rules, type, rules.units[other.type_id], hex):

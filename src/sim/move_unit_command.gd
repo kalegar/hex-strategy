@@ -1,7 +1,8 @@
 class_name MoveUnitCommand
 extends Command
 ## Moves a unit toward a hex it can reach this turn. Something its owner could
-## not see may stop it short.
+## not see may stop it short. Onto one of the owner's military units, the two swap
+## places, or if that one cannot make the trip this one stops short of it.
 
 var unit_id: int
 var destination: Vector2i
@@ -26,14 +27,26 @@ func validate(state: GameState, rules: Ruleset) -> String:
 		return "No such unit"
 	if unit.moves_left <= 0:
 		return "The unit has no movement left"
-	if Movement.search(state, rules, unit).path_to(destination).is_empty():
+	var partner: Unit = Swap.partner_at(state, rules, unit, destination)
+	var path: Array[Vector2i] = Movement.search(state, rules, unit, partner).path_to(destination)
+	if path.is_empty():
 		return "The unit cannot move there"
+	if partner != null and Swap.path(state, rules, unit, partner).is_empty():
+		var stops: Array[Vector2i] = Movement.search(state, rules, unit).destinations
+		if not path.any(stops.has):
+			return "The other unit cannot make the trip to swap places"
 	return ""
 
 
 func apply(state: GameState, rules: Ruleset) -> Array[GameEvent]:
 	var unit: Unit = state.get_entity(unit_id) as Unit
-	var path: Array[Vector2i] = Movement.search(state, rules, unit).path_to(destination)
+	var partner: Unit = Swap.partner_at(state, rules, unit, destination)
+	if partner != null:
+		var swapped: Array[GameEvent] = Swap.perform(state, rules, unit, partner)
+		if not swapped.is_empty():
+			swapped[0].data["blocked"] = false
+			return swapped
+	var path: Array[Vector2i] = Movement.search(state, rules, unit, partner).path_to(destination)
 	unit.stir()
 	var walked: Array[Vector2i] = Movement.follow(state, rules, unit, path)
 	var events: Array[GameEvent] = movement_events(state, rules, unit, walked)

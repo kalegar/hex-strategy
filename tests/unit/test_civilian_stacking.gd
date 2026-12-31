@@ -72,7 +72,8 @@ func test_embarked_civilians_share_water() -> void:
 
 
 func test_military_units_still_cannot_share() -> void:
-	_add("warrior", _a, _at(3, 2))
+	# With no movement, so that they cannot swap places either.
+	_add("warrior", _a, _at(3, 2)).moves_left = 0
 	var other: Unit = _add("warrior", _a, _at(2, 2))
 	assert_ne(_submit(MoveUnitCommand.create(_a, other.id, _at(3, 2))), "")
 

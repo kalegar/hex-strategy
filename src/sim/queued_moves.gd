@@ -4,7 +4,8 @@ class_name QueuedMoves
 ##
 ## A unit goes as far along its route as its movement allows, taking another way
 ## if the ground turns out to be impassable. If it cannot end where it should, its
-## queue is dropped and it waits for orders.
+## queue is dropped and it waits for orders. Two queued onto each other's tiles
+## swap places.
 
 
 ## Moves every queued unit of the player. Returns what happened, ending with a
@@ -18,6 +19,20 @@ static func run(state: GameState, rules: Ruleset, player_id: int) -> Array[GameE
 				and unit.moves_left > 0:
 			pending.append(unit)
 	var idle: Array[Unit] = []
+	for unit: Unit in pending.duplicate():
+		if not pending.has(unit):
+			continue
+		var partner: Unit = Swap.partner_at(state, rules, unit, unit.goal)
+		if partner == null or not pending.has(partner) or partner.goal != unit.position:
+			continue
+		var swapped: Array[GameEvent] = Swap.perform(state, rules, unit, partner)
+		if swapped.is_empty():
+			continue
+		events.append_array(swapped)
+		for done: Unit in [unit, partner]:
+			pending.erase(done)
+			if done.moves_left > 0:
+				idle.append(done)
 	# Those behind another queued unit go after it has made room.
 	var forced: bool = false
 	while not pending.is_empty():
