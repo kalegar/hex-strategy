@@ -451,6 +451,8 @@ static func requirement_problem(rules: Ruleset, city: City, item: String) -> Str
 		return ""
 	if rules.buildings[item].moves_capital and city.capital:
 		return "%s is the capital already" % city.name
+	if rules.buildings[item].only_captured and not city.occupied:
+		return "%s was not captured" % city.name
 	var needed: String = rules.buildings[item].requires
 	if needed.is_empty() or city.buildings.has(needed):
 		return ""

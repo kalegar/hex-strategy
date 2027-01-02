@@ -12,6 +12,6 @@ overrides = {
 "peace_outmatched_percent": 90,
 "peace_price_percent": 20,
 "war_score_give_in": 200,
-"research_order": ["agriculture", "writing", "roads", "currency", "mining", "masonry", "sailing", "navigation", "iron_working", "animal_husbandry", "archery"],
+"research_order": ["agriculture", "writing", "code_of_laws", "roads", "currency", "mining", "masonry", "sailing", "navigation", "iron_working", "animal_husbandry", "archery"],
 "build_order": ["monument", "burial_site", "granary", "library", "market", "workshop", "walls", "well", "palisade", "watchtower", "trading_post", "hunting_lodge", "forge", "alehouse", "theatre"]
 }

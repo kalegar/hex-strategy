@@ -156,7 +156,7 @@ func test_only_the_basics_can_be_built_before_researching_anything() -> void:
 				open.append(id)
 	open.sort()
 	assert_eq(open, [
-		"alehouse", "burial_site", "courthouse", "hunting_lodge", "monument", "palisade", "settler",
+		"alehouse", "burial_site", "hunting_lodge", "monument", "palisade", "settler",
 		"trading_post", "warrior", "watchtower", "well", "worker",
 	] as Array[String])
 

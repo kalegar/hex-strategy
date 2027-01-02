@@ -19,6 +19,8 @@ extends Resource
 @export var happiness: int
 ## Ends the unrest of a captured city.
 @export var ends_occupation: bool
+## It can be built only in a city its owner took by force from whoever founded it.
+@export var only_captured: bool
 ## Finishing it makes its city the capital.
 @export var moves_capital: bool
 ## It has to be produced.
