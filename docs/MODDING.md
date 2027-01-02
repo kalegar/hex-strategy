@@ -71,7 +71,7 @@ A building's `culture` is what it adds each turn to its city's Culture, which gr
 {"id": "theatre", "name": "Theatre", "cost": 30, "culture": 3}
 ```
 
-A building with `"moves_capital": true` makes its city the capital, and one with `"cannot_be_bought": true` has to be produced.
+A building with `"only_captured": true` can be built only in a city its owner captured. A building with `"moves_capital": true` makes its city the capital, and one with `"cannot_be_bought": true` has to be produced.
 
 A building's `faith` is what it adds each turn to its owner's Faith. Its `military_production_percent` speeds land military units, and its `city_sight` lets its owner see that much further around the city's land.
 

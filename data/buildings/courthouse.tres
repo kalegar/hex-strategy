@@ -8,3 +8,5 @@ id = "courthouse"
 name = "Courthouse"
 cost = 30
 ends_occupation = true
+requires_technology = "code_of_laws"
+only_captured = true

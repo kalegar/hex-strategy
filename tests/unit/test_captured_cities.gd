@@ -44,7 +44,7 @@ func test_the_games_data() -> void:
 	var courthouse: BuildingType = rules.buildings["courthouse"]
 	assert_eq(
 		[courthouse.cost, courthouse.requires_technology, courthouse.ends_occupation],
-		[30, "", true]
+		[30, "code_of_laws", true]
 	)
 
 
