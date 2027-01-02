@@ -10,6 +10,12 @@ var _wars: Dictionary[Vector2i, bool] = {}
 var _truces: Dictionary[Vector2i, int] = {}
 ## The war scores of each pair at war: the lower player ID's, then the other's.
 var _scores: Dictionary[Vector2i, Vector2i] = {}
+## How many turns each war has gone on, by pair.
+var _war_turns: Dictionary[Vector2i, int] = {}
+## How many turns ago a score of each war first stood at the most it can.
+var _maxed: Dictionary[Vector2i, int] = {}
+## The turn each player last made each other an offer, by (maker, other).
+var _offered_on: Dictionary[Vector2i, int] = {}
 ## The standing offer between a pair, at most one.
 var _offers: Dictionary[Vector2i, Deal] = {}
 var _agreements: Array[Agreement] = []
@@ -36,6 +42,8 @@ func declare_war(a: int, b: int) -> void:
 	meet(a, b)
 	if not at_war(a, b):
 		_scores.erase(_pair(a, b))
+		_war_turns.erase(_pair(a, b))
+		_maxed.erase(_pair(a, b))
 	_wars[_pair(a, b)] = true
 	_truces.erase(_pair(a, b))
 	withdraw_offers(a, b)
@@ -51,6 +59,8 @@ func truce_turns(a: int, b: int) -> int:
 func make_peace(a: int, b: int, truce: int = 0) -> void:
 	_wars.erase(_pair(a, b))
 	_scores.erase(_pair(a, b))
+	_war_turns.erase(_pair(a, b))
+	_maxed.erase(_pair(a, b))
 	if truce > 0:
 		_truces[_pair(a, b)] = truce
 	withdraw_offers(a, b)
@@ -62,13 +72,50 @@ func war_score(player: int, against: int) -> int:
 	return both.x if player < against else both.y
 
 
-## Nothing to players at peace.
-func add_war_score(player: int, against: int, amount: int) -> void:
+## Nothing to players at peace. No score goes further than `limit` either way.
+func add_war_score(player: int, against: int, amount: int, limit: int) -> void:
 	if not at_war(player, against):
 		return
 	var both: Vector2i = _scores.get(_pair(player, against), Vector2i.ZERO)
 	both += Vector2i(amount, 0) if player < against else Vector2i(0, amount)
-	_scores[_pair(player, against)] = both
+	_scores[_pair(player, against)] = both.clampi(-limit, limit)
+
+
+## The turns since either score in the war first stood at the limit.
+func turns_maxed(a: int, b: int) -> int:
+	return _maxed.get(_pair(a, b), 0)
+
+
+## The turns of attrition a player has been through, in all their wars together,
+## once each has gone on for more than `after` turns.
+func worn_turns(player: int, after: int) -> int:
+	var total: int = 0
+	for pair: Vector2i in _war_turns:
+		if pair.x == player or pair.y == player:
+			total += maxi(0, _war_turns[pair] - after)
+	return total
+
+
+## Counts a turn of every war. Once one has gone on for more than `after` turns,
+## each score in it that is not nothing moves `amount` further from it, up to
+## `limit`. From when one first stands there, the turns since are counted too.
+func wear_down(after: int, amount: int, limit: int) -> void:
+	for pair: Vector2i in _wars:
+		_war_turns[pair] = _war_turns.get(pair, 0) + 1
+		var both: Vector2i = _scores.get(pair, Vector2i.ZERO)
+		if _maxed.has(pair) or maxi(absi(both.x), absi(both.y)) >= limit:
+			_maxed[pair] = _maxed.get(pair, 0) + 1
+		if _war_turns[pair] > after and _scores.has(pair):
+			_scores[pair] = (both + both.sign() * amount).clampi(-limit, limit)
+
+
+## The turn `from` last made `to` an offer, or 0 if never.
+func offered_on(from: int, to: int) -> int:
+	return _offered_on.get(Vector2i(from, to), 0)
+
+
+func note_offer(from: int, to: int, turn: int) -> void:
+	_offered_on[Vector2i(from, to)] = turn
 
 
 ## The offer standing between two players, whichever made it, or null.
@@ -178,9 +225,17 @@ func known_to(player_id: int, known: Dictionary[int, PlayerState]) -> Diplomacy:
 			result._wars[pair] = true
 			if _scores.has(pair) and (pair.x == player_id or pair.y == player_id):
 				result._scores[pair] = _scores[pair]
+			if pair.x == player_id or pair.y == player_id:
+				if _war_turns.has(pair):
+					result._war_turns[pair] = _war_turns[pair]
+				if _maxed.has(pair):
+					result._maxed[pair] = _maxed[pair]
 	for pair: Vector2i in _truces:
 		if (pair.x == player_id or pair.y == player_id) and known.has(pair.x) and known.has(pair.y):
 			result._truces[pair] = _truces[pair]
+	for made: Vector2i in _offered_on:
+		if made.x == player_id and known.has(made.y):
+			result._offered_on[made] = _offered_on[made]
 	for pair: Vector2i in _offers:
 		if pair.x == player_id or pair.y == player_id:
 			result._offers[pair] = _offers[pair]
@@ -206,6 +261,21 @@ func write_data(data: Dictionary) -> void:
 		func(agreement: Agreement) -> Dictionary: return agreement.to_dict()
 	)
 	data["next_offer"] = _next_offer
+	var fought: Array[Vector2i] = _war_turns.keys()
+	fought.sort()
+	data["war_turns"] = fought.map(
+		func(pair: Vector2i) -> Array[int]: return [pair.x, pair.y, _war_turns[pair]]
+	)
+	var over: Array[Vector2i] = _maxed.keys()
+	over.sort()
+	data["war_maxed"] = over.map(
+		func(pair: Vector2i) -> Array[int]: return [pair.x, pair.y, _maxed[pair]]
+	)
+	var made: Array[Vector2i] = _offered_on.keys()
+	made.sort()
+	data["offered_on"] = made.map(
+		func(by: Vector2i) -> Array[int]: return [by.x, by.y, _offered_on[by]]
+	)
 	var truced: Array[Vector2i] = _truces.keys()
 	truced.sort()
 	data["truces"] = truced.map(
@@ -223,7 +293,10 @@ static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -
 	# Older saves have none.
 	var truces: Variant = _read_truces(data.get("truces", []), players)
 	var scores: Variant = _read_scores(data.get("war_scores", []), players)
-	if scores == null or truces == null or met == null or wars == null or offers == null or held == null or next_offer == null:
+	var offered: Variant = _read_offered(data.get("offered_on", []), players)
+	var fought: Variant = _read_truces(data.get("war_turns", []), players)
+	var maxed: Variant = _read_truces(data.get("war_maxed", []), players)
+	if maxed == null or fought == null or offered == null or scores == null or truces == null or met == null or wars == null or offers == null or held == null or next_offer == null:
 		return null
 	var result: Diplomacy = Diplomacy.new()
 	var met_pairs: Array = met
@@ -247,6 +320,25 @@ static func from_data(data: Dictionary, players: Dictionary[int, PlayerState]) -
 	result._next_offer = next_offer
 	result._truces = truces
 	result._scores = scores
+	result._offered_on = offered
+	result._war_turns = fought
+	result._maxed = maxed
+	return result
+
+
+## Turns by (maker, other), from a list of [maker, other, turn], or null.
+static func _read_offered(input: Variant, players: Dictionary[int, PlayerState]) -> Variant:
+	if typeof(input) != TYPE_ARRAY:
+		return null
+	var result: Dictionary[Vector2i, int] = {}
+	var entries: Array = input
+	for entry_input: Variant in entries:
+		if typeof(entry_input) != TYPE_ARRAY or (entry_input as Array).size() != 3:
+			return null
+		var values: Array = (entry_input as Array).map(PlainData.to_int_or_null)
+		if values.has(null) or not _between_two(values[0], values[1], players):
+			return null
+		result[Vector2i(values[0], values[1])] = values[2]
 	return result
 
 
@@ -296,7 +388,8 @@ static func _read_pairs(input: Variant, players: Dictionary[int, PlayerState]) -
 	return result
 
 
-## Truces as turns left by pair, from a list of [player, player, turns], or null.
+## Turns by pair, from a list of [player, player, turns], or null. For truces and
+## wars.
 static func _read_truces(input: Variant, players: Dictionary[int, PlayerState]) -> Variant:
 	if typeof(input) != TYPE_ARRAY:
 		return null

@@ -350,6 +350,7 @@ static func _check_ai(settings: AiSettings, label: String, found: Array[String])
 		"city_value_strategic", "city_value_luxury", "city_value_building_percent",
 		"city_value_upkeep_turns",
 		"war_score_price_percent", "war_score_give_in",
+		"war_weariness_give_in", "war_price_fade_turns",
 		"workers_per_city", "max_workers", "worker_strategic_value", "worker_luxury_value",
 		"worker_yield_value", "worker_worked_bonus", "worker_road_value",
 		"worker_distance_penalty", "worker_caution_turns",

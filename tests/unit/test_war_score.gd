@@ -8,9 +8,11 @@ var _simulation: Simulation
 
 func before_each() -> void:
 	_rules = TestRules.load()
-	_rules.combat.set("war_score_losing_gold", 10)
+	_rules.combat.set("war_score_losing_gold", 1)
+	_rules.combat.set("war_score_gold_per_point", 10)
+	_rules.combat.set("war_score_max", 100)
 	_rules.ai.set("war_score_price_percent", 50)
-	_rules.ai.set("war_score_give_in", 300)
+	_rules.ai.set("war_score_give_in", 30)
 	var rows: Array[String] = []
 	for row: int in 9:
 		rows.append("G ".repeat(24).strip_edges())
@@ -29,12 +31,12 @@ func before_each() -> void:
 func test_the_games_numbers() -> void:
 	var rules: Ruleset = Ruleset.load_from("res://data/")
 	assert_eq(rules.problems, [] as Array[String])
-	assert_eq(rules.combat.get("war_score_losing_gold"), 10)
+	assert_eq(rules.combat.get("war_score_losing_gold"), 1)
 	assert_eq(rules.ai.get("war_score_price_percent"), 50)
 	var limits: Array = ["aggressive", "neutral", "wary", "defensive"].map(
 		func(id: String) -> int: return rules.for_personality(id).ai.get("war_score_give_in")
 	)
-	assert_eq(limits, [500, 300, 200, 150])
+	assert_eq(limits, [50, 30, 20, 15])
 
 
 # Fighting
@@ -97,7 +99,7 @@ func test_capturing_a_city_counts_its_worth_as_it_stood_and_its_garrison() -> vo
 			+ Economy.price(_rules, "walls") / 4
 	_attack(_unit(1, "warrior", 5, 4), 6, 4)
 	assert_eq(city.owner_id, 1)
-	var gained: int = worth + _price("warrior")
+	var gained: int = roundi(worth / 10.0) + _price("warrior")
 	assert_eq(_scores(), [gained, -gained])
 
 
@@ -124,9 +126,9 @@ func test_each_turn_of_losing_gold_lowers_the_loser_alone() -> void:
 	_war()
 	_broke()
 	_turn()
-	assert_eq(_scores(), [-10, 0])
+	assert_eq(_scores(), [-1, 0])
 	_turn()
-	assert_eq(_scores(), [-20, 0])
+	assert_eq(_scores(), [-2, 0])
 
 
 func test_earning_enough_costs_nothing() -> void:
@@ -144,12 +146,74 @@ func test_losing_gold_at_peace_costs_nothing() -> void:
 	assert_eq(_scores(), [0, 0])
 
 
+# Attrition
+
+
+func test_the_games_attrition() -> void:
+	var combat: CombatSettings = Ruleset.load_from("res://data/").combat
+	assert_eq([combat.get("war_score_attrition_after"), combat.get("war_score_attrition")], [15, 1])
+
+
+func test_a_long_war_pushes_each_score_further_from_nothing() -> void:
+	_attrition(3, 2)
+	_war()
+	_state.diplomacy.call("add_war_score", 1, 2, 50, 100)
+	_state.diplomacy.call("add_war_score", 2, 1, -40, 100)
+	for i: int in 3:
+		_turn()
+	assert_eq(_scores(), [50, -40], "not before it has gone on long enough")
+	_turn()
+	assert_eq(_scores(), [52, -42])
+	_turn()
+	assert_eq(_scores(), [54, -44])
+
+
+func test_a_score_of_nothing_stays_there() -> void:
+	_attrition(1, 2)
+	_war()
+	for i: int in 3:
+		_turn()
+	assert_eq(_scores(), [0, 0])
+
+
+func test_attrition_starts_over_with_each_war() -> void:
+	_attrition(2, 1)
+	_war()
+	for i: int in 4:
+		_turn()
+	_state.diplomacy.make_peace(1, 2)
+	_war()
+	_state.diplomacy.call("add_war_score", 1, 2, 10, 100)
+	for i: int in 2:
+		_turn()
+	assert_eq(_scores(), [10, 0])
+	_turn()
+	assert_eq(_scores(), [11, 0])
+
+
+func test_how_long_a_war_has_gone_on_is_saved() -> void:
+	_attrition(2, 1)
+	_war()
+	_state.diplomacy.call("add_war_score", 1, 2, 10, 100)
+	_turn()
+	_turn()
+	_state = GameState.from_dict(_state.to_dict(), GameTypes.entities())
+	_simulation = Simulation.new(_state, GameTypes.commands(), _rules)
+	_turn()
+	assert_eq(_scores(), [11, 0])
+
+
+func _attrition(after: int, amount: int) -> void:
+	_rules.combat.set("war_score_attrition_after", after)
+	_rules.combat.set("war_score_attrition", amount)
+
+
 # The score itself
 
 
 func test_it_starts_again_with_each_war() -> void:
 	_war()
-	_state.diplomacy.call("add_war_score", 1, 2, 50)
+	_state.diplomacy.call("add_war_score", 1, 2, 50, 100)
 	_state.diplomacy.make_peace(1, 2)
 	assert_eq(_scores(), [0, 0])
 	_war()
@@ -158,7 +222,7 @@ func test_it_starts_again_with_each_war() -> void:
 
 func test_it_is_saved_and_older_saves_have_none() -> void:
 	_war()
-	_state.diplomacy.call("add_war_score", 2, 1, -70)
+	_state.diplomacy.call("add_war_score", 2, 1, -70, 100)
 	var loaded: GameState = GameState.from_dict(_state.to_dict(), GameTypes.entities())
 	assert_eq(loaded.diplomacy.call("war_score", 2, 1), -70)
 	assert_eq(loaded.diplomacy.call("war_score", 1, 2), 0)
@@ -171,8 +235,8 @@ func test_it_is_saved_and_older_saves_have_none() -> void:
 
 func test_both_sides_see_both_scores_and_nobody_else_does() -> void:
 	_war()
-	_state.diplomacy.call("add_war_score", 1, 2, 80)
-	_state.diplomacy.call("add_war_score", 2, 1, -90)
+	_state.diplomacy.call("add_war_score", 1, 2, 80, 100)
+	_state.diplomacy.call("add_war_score", 2, 1, -90, 100)
 	for viewer: int in [1, 2]:
 		var view: GameState = _view(viewer)
 		assert_eq(
@@ -184,8 +248,8 @@ func test_both_sides_see_both_scores_and_nobody_else_does() -> void:
 
 func test_the_diplomacy_screen_shows_both() -> void:
 	_war()
-	_state.diplomacy.call("add_war_score", 1, 2, 80)
-	_state.diplomacy.call("add_war_score", 2, 1, -90)
+	_state.diplomacy.call("add_war_score", 1, 2, 80, 100)
+	_state.diplomacy.call("add_war_score", 2, 1, -90, 100)
 	var screen: DiplomacyScreen = DiplomacyScreen.new()
 	add_child_autofree(screen)
 	screen.open_for(_view(1), 1, 2)
@@ -201,16 +265,16 @@ func test_the_diplomacy_screen_shows_both() -> void:
 func test_the_price_of_peace_rises_and_falls_with_the_score() -> void:
 	_strong_ai()
 	var base: int = _asked()
-	_state.diplomacy.call("add_war_score", 2, 1, 100)
+	_state.diplomacy.call("add_war_score", 2, 1, 10, 100)
 	assert_eq(_asked(), base + 50)
-	_state.diplomacy.call("add_war_score", 2, 1, -200)
+	_state.diplomacy.call("add_war_score", 2, 1, -20, 100)
 	assert_eq(_asked(), base - 50)
 
 
 func test_the_price_is_never_below_nothing() -> void:
 	_strong_ai()
 	_rules.ai.set("war_score_price_percent", 500)
-	_state.diplomacy.call("add_war_score", 2, 1, -299)
+	_state.diplomacy.call("add_war_score", 2, 1, -29, 100)
 	assert_eq(_asked(), 0)
 	_state.players[2].gold = 100
 	assert_false(_takes([], [GoldItem.new(10)]), "it still pays nothing")
@@ -218,9 +282,9 @@ func test_the_price_is_never_below_nothing() -> void:
 
 func test_beaten_badly_enough_it_takes_plain_peace_though_stronger() -> void:
 	_strong_ai()
-	_state.diplomacy.call("add_war_score", 2, 1, -299)
+	_state.diplomacy.call("add_war_score", 2, 1, -29, 100)
 	assert_false(_takes([], []))
-	_state.diplomacy.call("add_war_score", 2, 1, -1)
+	_state.diplomacy.call("add_war_score", 2, 1, -1, 100)
 	assert_true(_takes([], []))
 
 
@@ -228,7 +292,7 @@ func test_beaten_badly_enough_it_offers_peace() -> void:
 	_strong_ai()
 	_state.turn = 5
 	assert_eq(AiPeace.offers(_view(2), _rules, 2).size(), 0)
-	_state.diplomacy.call("add_war_score", 2, 1, -300)
+	_state.diplomacy.call("add_war_score", 2, 1, -30, 100)
 	assert_eq(AiPeace.offers(_view(2), _rules, 2).size(), 1)
 
 
@@ -243,8 +307,9 @@ func _scores() -> Array:
 	return [_state.diplomacy.call("war_score", 1, 2), _state.diplomacy.call("war_score", 2, 1)]
 
 
+## What losing one is worth to a war score.
 func _price(type_id: String) -> int:
-	return Economy.price(_rules, type_id)
+	return roundi(Economy.price(_rules, type_id) / 10.0)
 
 
 func _city(owner: int, column: int, row: int) -> City:
