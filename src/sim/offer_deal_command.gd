@@ -63,6 +63,7 @@ func apply(state: GameState, _rules: Ruleset) -> Array[GameEvent]:
 	for item: DealItem in asks:
 		item.describe_from(state)
 	state.diplomacy.set_offer(deal)
+	state.diplomacy.note_offer(player_id, target_id, state.turn)
 	return GameEvent.for_each(
 		[player_id, target_id], "deal_offered", {"player_id": player_id, "target_id": target_id}
 	)

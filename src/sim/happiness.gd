@@ -91,6 +91,7 @@ static func _without_luxuries(
 		"Cities": -rules.city.happiness_per_city * maxi(0, cities - 1),
 		"Captured cities": -rules.city.happiness_per_captured * unsettled,
 		"Unpaid upkeep": -rules.city.happiness_unpaid if unpaid else 0,
+		"War weariness": -WarScore.weariness(state, rules, player_id),
 	}
 
 

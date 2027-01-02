@@ -98,7 +98,12 @@ extends Resource
 @export var war_score_price_percent: int = 50
 ## With a war score this far below nothing, it gives in: it takes and offers plain
 ## peace, however its army compares.
-@export var war_score_give_in: int = 300
+@export var war_score_give_in: int = 30
+## It gives in too once war weariness takes this much Happiness, winning or not.
+@export var war_weariness_give_in: int = 15
+## Once a score in a war can go no further, what it asks for peace falls to
+## nothing over this many turns.
+@export var war_price_fade_turns: int = 20
 ## Deals at peace are judged by the values above. What comes to it over time counts
 ## for this many turns, as war can end it, and what it gives for all of them.
 @export var deal_receive_turns: int = 15

@@ -19,8 +19,18 @@ extends Resource
 @export var city_range: int = 2
 @export var city_ranged_strength: int = 15
 @export_group("War score")
-## What a turn of spending more gold than comes in takes from a war score.
-@export var war_score_losing_gold: int = 10
+## The gold that a point of war score stands for.
+@export var war_score_gold_per_point: int = 10
+## No war score goes further than this either way.
+@export var war_score_max: int = 100
+## The points that a turn of spending more gold than comes in takes from one.
+@export var war_score_losing_gold: int = 1
+## After a war has gone on this many turns, each score in it moves this much
+## further from nothing each turn.
+@export var war_score_attrition_after: int = 15
+@export var war_score_attrition: int = 1
+## The percent of the attrition of a player's wars that comes off their Happiness.
+@export var war_weariness_percent: int = 25
 @export_group("Units")
 ## Health regained each turn by a unit that does nothing, by whose territory it
 ## stands in. Hostile is a player at war with the unit's owner; neutral is
